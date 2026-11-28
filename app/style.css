@@ -1052,3 +1052,25 @@ fieldset { background: var(--papier-formular); }
   .start-steuerung select { width: 100%; }
   .start-steuerung .knopf-pdf { flex: 1 1 100%; }
 }
+/* Austritt und Sammelmail an die Lohnverrechner */
+.punkt-ueberfaellig, .punkt-storno { color: var(--fehler); font-weight: 600; }
+.akte-austritt { margin: .75rem 0 1rem; display: grid; gap: .75rem; }
+.akte-austritt:empty, .akte-austritt #austritt-hinweis:empty, .akte-austritt #austritt-dialog:empty { display: none; }
+.austritt-verlauf ul { margin: .5rem 0 0; padding-left: 1.25rem; }
+.austritt-verlauf li { margin: .25rem 0; }
+.verlauf-ersetzt { color: var(--tinte-leise); }
+.uebermittlung { margin-bottom: 1.5rem; }
+.uebermittlung h3 small { font-weight: 400; color: var(--tinte-leise); }
+.lv-bereich { margin-top: 1rem; }
+.lv-bereich input[type=checkbox] { width: 1.375rem; height: 1.375rem; accent-color: var(--tanne); }
+.gespeichert-liste { margin: .5rem 0; padding-left: 1.25rem; }
+.gespeichert-liste code { word-break: break-all; }
+.lv-bereich .knopf-reihe { margin-top: .75rem; }
+.austritt-verlauf summary { cursor: pointer; font-weight: 600; }
+
+/* Kleinigkeiten: Abstände und Links */
+/* Links ohne eigene Regel bekamen die Standardfarbe des Browsers (dunkelblau, auf dunklem Grund unlesbar) */
+a { color: var(--tanne-dunkel); text-underline-offset: 3px; }
+a:hover { color: var(--tanne); }
+.chip-reihe { gap: .5rem .65rem; margin-top: .6rem; }
+.akte-block .angaben + .knopf, .akte-block .angaben + div > .knopf, .akte-block .frueher-angaben + .knopf { margin-top: 1.1rem; }
