@@ -85,7 +85,14 @@
 
 * { box-sizing: border-box; }
 
-html { background: var(--himmel-fuss) var(--himmel) fixed; }
+/* Hintergrund scrollt mit und besteht aus einem einzigen Bild (Verlauf + zwei Lichtflecken): ein fest stehender Hintergrund
+   mit schwebenden Flecken hinter vielen unscharfen Karten ließ in Chrome am PC senkrechte Streifen aufblitzen. */
+html {
+  background:
+    var(--licht-1) no-repeat right -120px top -160px / 620px 620px,
+    var(--licht-2) no-repeat left 25% top 55vh / 720px 720px,
+    var(--himmel-fuss) var(--himmel) no-repeat;
+}
 body {
   margin: 0;
   min-height: 100vh;
@@ -96,17 +103,6 @@ body {
   font-variant-numeric: tabular-nums;
   position: relative;
 }
-/* Zwei weiche Lichtflecken im Hintergrund, nur Dekoration */
-body::before, body::after {
-  content: "";
-  position: fixed;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: -1;
-}
-body::before { top: -160px; right: -120px; width: 620px; height: 620px; background: var(--licht-1); }
-body::after { bottom: -240px; left: 25%; width: 720px; height: 720px; background: var(--licht-2); }
-
 [hidden] { display: none !important; }
 
 :focus-visible {
@@ -1084,3 +1080,15 @@ a:hover { color: var(--tanne); }
 .marke-staff { font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
 .marke-solutions { font-weight: 500; font-size: .5em; text-transform: uppercase; letter-spacing: .32em; margin-top: .35em; opacity: .85; }
 .anmelde-marke .marke-zeichen { width: 3rem; }
+
+/* Dienstzettel: Fehlermeldungen unter einem Feld dürfen die anderen Felder der Reihe nicht verschieben.
+   Jede Reihe ist ein Raster mit drei Zeilen (Beschriftung, Feld, Meldung), die alle Felder der Reihe teilen. */
+#dienstzettel .reihe {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .3rem 1rem; align-items: start; margin-top: .9rem;
+}
+#dienstzettel .reihe > .feld {
+  display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 0; margin-bottom: .9rem; min-width: 0;
+}
+#dienstzettel .reihe > .feld > span { align-self: end; padding-bottom: .3rem; }
+#dienstzettel .reihe > .feld > .feld-fehler { padding-top: .3rem; }
+@media (min-width: 640px) { #dienstzettel .reihe > .feld.breit { grid-column: span 2; } }
