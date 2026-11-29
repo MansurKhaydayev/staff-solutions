@@ -50,6 +50,8 @@ export async function akteZeigen(stand, dvId, reiter = "uebersicht") {
   hinweiseZeichnen(kopf);
   $("#akte-reiter").innerHTML = erlaubt.map((r) =>
     `<a href="#akte/${text(dvId)}/${r.name}"${r === aktiv ? ' aria-current="page"' : ""}>${text(r.titel)}</a>`).join("");
+  const aktivLink = $("#akte-reiter [aria-current]");
+  if (aktivLink) { const leiste = $("#akte-reiter"); leiste.scrollLeft = aktivLink.offsetLeft - (leiste.clientWidth - aktivLink.offsetWidth) / 2; }
   await austrittZeigen($("#akte-austritt"), kopf, stand, neuLaden);
   if (aktiv.name === "uebersicht") return uebersichtZeichnen(ziel, kopf, stand, neuLaden);
   if (aktiv.name === "stunden") {
