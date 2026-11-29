@@ -1074,3 +1074,13 @@ a { color: var(--tanne-dunkel); text-underline-offset: 3px; }
 a:hover { color: var(--tanne); }
 .chip-reihe { gap: .5rem .65rem; margin-top: .6rem; }
 .akte-block .angaben + .knopf, .akte-block .angaben + div > .knopf, .akte-block .frueher-angaben + .knopf { margin-top: 1.1rem; }
+
+/* ---------- Logo: Schild mit S (Dunkelblau mit Silber) ---------- */
+.marke-zeichen {
+  width: 2.5rem; height: auto; aspect-ratio: 48 / 58; border-radius: 0; background: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 29, 57, .35));
+}
+.marke-text { display: inline-flex; flex-direction: column; line-height: 1; }
+.marke-staff { font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.marke-solutions { font-weight: 500; font-size: .5em; text-transform: uppercase; letter-spacing: .32em; margin-top: .35em; opacity: .85; }
+.anmelde-marke .marke-zeichen { width: 3rem; }
