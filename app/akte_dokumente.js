@@ -3,7 +3,7 @@
 import * as api from "./api.js";
 import { dateiPruefen, dateiPfad, sha256 } from "./datei.js";
 import { checklistenZeile } from "./akte.js";
-import { $, text, datum } from "./hilfen.js";
+import { $, text, datum, wartetext } from "./hilfen.js";
 
 export const KATEGORIEN = [
   { wert: "anmeldung", titel: "Anmeldung" },
@@ -201,6 +201,7 @@ function gruppenHtml(doks, r) {
 // Den Tab sofort öffnen (sonst blockiert Safari am iPad das Fenster) und danach die Adresse setzen.
 async function dateiOeffnen(knopf, pfad, herunterladen) {
   const fenster = window.open("", "_blank");
+  wartetext(fenster);
   knopf.disabled = true;
   try {
     const url = await api.dateiLink(pfad, herunterladen);
