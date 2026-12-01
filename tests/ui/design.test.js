@@ -38,6 +38,8 @@ function ordnung() {
       if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) v.push("Felder überlappen sich");
     }
   }
+  const unscharf = [...document.querySelectorAll("body *")].filter((e) => { const b = getComputedStyle(e).backdropFilter; return b && b !== "none"; });
+  if (unscharf.length) v.push(`Unschärfe hinter Karten (backdrop-filter) bei ${unscharf.length} Elementen, z. B. ${unscharf[0].className}`);
   const dd = [...document.querySelectorAll(".rechte-legende dd")].filter(sicht).map((e) => Math.round(e.getBoundingClientRect().left));
   if (dd.length && Math.max(...dd) - Math.min(...dd) > 1) v.push("Erklärungen in der Rechte-Liste stehen nicht bündig");
   const haken = [...document.querySelectorAll(".analyse-rechte input")].filter(sicht).map((e) => Math.round(e.getBoundingClientRect().left));
