@@ -85,7 +85,14 @@
 
 * { box-sizing: border-box; }
 
-html { background: var(--himmel-fuss) var(--himmel) fixed; }
+/* Hintergrund scrollt mit und besteht aus einem einzigen Bild (Verlauf + zwei Lichtflecken): ein fest stehender Hintergrund
+   mit schwebenden Flecken hinter vielen unscharfen Karten ließ in Chrome am PC senkrechte Streifen aufblitzen. */
+html {
+  background:
+    var(--licht-1) no-repeat right -120px top -160px / 620px 620px,
+    var(--licht-2) no-repeat left 25% top 55vh / 720px 720px,
+    var(--himmel-fuss) var(--himmel) no-repeat;
+}
 body {
   margin: 0;
   min-height: 100vh;
@@ -95,18 +102,8 @@ body {
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
   position: relative;
+  word-spacing: .12em;   /* Plus Jakarta Sans setzt Wörter sehr eng: „Stand 01.12.2026“ las sich wie ein Wort */
 }
-/* Zwei weiche Lichtflecken im Hintergrund, nur Dekoration */
-body::before, body::after {
-  content: "";
-  position: fixed;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: -1;
-}
-body::before { top: -160px; right: -120px; width: 620px; height: 620px; background: var(--licht-1); }
-body::after { bottom: -240px; left: 25%; width: 720px; height: 720px; background: var(--licht-2); }
-
 [hidden] { display: none !important; }
 
 :focus-visible {
@@ -169,8 +166,6 @@ mark {
   border-radius: 32px;
   color: #fff;
   background: var(--seitenleiste);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, .16);
   box-shadow: 0 20px 50px rgba(0, 29, 57, .45), inset 0 1px 0 rgba(255, 255, 255, .18);
 }
@@ -625,8 +620,6 @@ tr.inaktiv th input, tr.inaktiv td { opacity: .6; }
 .anmelde-karte, fieldset, .ableitung, .tabelle-rahmen, .akte-block, .dialog, .hinweise, .ag-eintrag,
 .baustein, .gespeichert, .mappe-fortschritt li, .einstellung .tabelle-rahmen {
   background: var(--papier);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
   border: 1px solid var(--kante);
   box-shadow: 0 12px 40px var(--schatten), inset 0 1px 0 rgba(255, 255, 255, .5);
 }
@@ -642,18 +635,14 @@ legend { font-size: 1.1875rem; font-weight: 700; padding: 0 .5rem; margin-left: 
 .gespeichert { border-left-width: 1px; }
 .ableitung h2 { font-size: 1.1875rem; font-weight: 700; }
 
-/* Karten ohne Glas, wenn das Gerät Transparenz reduziert oder keine Unschärfe kann */
+/* Karten ohne Durchsicht, wenn das Gerät Transparenz reduziert. Es gibt bewusst keine Unschärfe (backdrop-filter) mehr:
+   sie ließ in Chrome am PC senkrechte Streifen aufblitzen und in Safari Überschriften verwischen, sah auf dem glatten Hintergrund aber kaum anders aus. */
 @media (prefers-reduced-transparency: reduce) {
   :root { --papier: #ffffff; }
   :root[data-theme="dark"] { --papier: #14233b; }
-  .anmelde-karte, fieldset, .ableitung, .tabelle-rahmen, .akte-block, .dialog, .hinweise, .ag-eintrag,
-  .baustein, .gespeichert, .mappe-fortschritt li { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --papier: #14233b; }
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root { --papier: rgba(255, 255, 255, .92); }
 }
 
 /* Überschriften */
@@ -694,8 +683,6 @@ input[type="checkbox"], input[type="radio"] { min-height: 0; accent-color: var(-
   background: var(--papier);
   color: var(--tinte);
   border-color: var(--kante);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 .knopf-leise:hover { border-color: var(--tanne); transform: translateY(-1px); }
 .knopf, .navigation a { min-height: 3rem; }
@@ -720,8 +707,6 @@ a.name { font-weight: 700; text-decoration: underline; text-underline-offset: 3p
 .reiter {
   border-bottom: 0;
   background: var(--papier);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
   border: 1px solid var(--kante);
   border-radius: 999px;
   padding: 6px;
@@ -747,7 +732,7 @@ a.name { font-weight: 700; text-decoration: underline; text-underline-offset: 3p
 .avatar::before { content: attr(data-i); }
 .avatar-gross { width: 5rem; height: 5rem; font-size: 1.75rem; margin-right: 1.25rem; }
 #seite-mitarbeiter .tabelle-rahmen {
-  background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0;
+  background: none; border: 0; box-shadow: none; border-radius: 0;
   margin: 0 -.25rem; padding: 0 .25rem;
 }
 #seite-mitarbeiter .tabelle { border-collapse: separate; border-spacing: 0 .625rem; }
@@ -924,10 +909,10 @@ textarea, .baustein textarea, .text-zeile textarea, .mappe-dringend textarea {
   .anmelde-karte { align-self: center; width: min(100% - 2rem, 26rem); margin: 0 auto; padding: 1.75rem 1.5rem; }
 }
 @media (max-width: 900px) {
-  .anmelde-karte { background: rgba(255, 255, 255, .96); backdrop-filter: none; }
+  .anmelde-karte { background: rgba(255, 255, 255, .96); }
 }
-@media (max-width: 900px) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .anmelde-karte { background: var(--papier); backdrop-filter: blur(18px); } }
-@media (max-width: 900px) { :root[data-theme="dark"] .anmelde-karte { background: var(--papier); backdrop-filter: blur(18px); } }
+@media (max-width: 900px) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .anmelde-karte { background: var(--papier); } }
+@media (max-width: 900px) { :root[data-theme="dark"] .anmelde-karte { background: var(--papier); } }
 @media (max-width: 480px) {
   .anmelde-satz { display: none; }
   .anmelde-willkommen { padding: 0 1.5rem; }
@@ -1005,7 +990,7 @@ input[type="checkbox"], input[type="radio"] { flex: none; }
 .feld { align-content: end; }
 
 /* Safari verwischt Überschriften (legend) in Karten mit Unschärfe: Formularkarten ohne Backdrop-Filter, etwas deckender */
-fieldset { -webkit-backdrop-filter: none; backdrop-filter: none; }
+fieldset { }
 :root { --papier-formular: rgba(255, 255, 255, .78); }
 fieldset { background: var(--papier-formular); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --papier-formular: rgba(12, 40, 74, .72); } }
@@ -1084,3 +1069,15 @@ a:hover { color: var(--tanne); }
 .marke-staff { font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
 .marke-solutions { font-weight: 500; font-size: .5em; text-transform: uppercase; letter-spacing: .32em; margin-top: .35em; opacity: .85; }
 .anmelde-marke .marke-zeichen { width: 3rem; }
+
+/* Dienstzettel: Fehlermeldungen unter einem Feld dürfen die anderen Felder der Reihe nicht verschieben.
+   Jede Reihe ist ein Raster mit drei Zeilen (Beschriftung, Feld, Meldung), die alle Felder der Reihe teilen. */
+#dienstzettel .reihe {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .3rem 1rem; align-items: start; margin-top: .9rem;
+}
+#dienstzettel .reihe > .feld {
+  display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 0; margin-bottom: .9rem; min-width: 0;
+}
+#dienstzettel .reihe > .feld > span { align-self: end; padding-bottom: .3rem; }
+#dienstzettel .reihe > .feld > .feld-fehler { padding-top: .3rem; }
+@media (min-width: 640px) { #dienstzettel .reihe > .feld.breit { grid-column: span 2; } }

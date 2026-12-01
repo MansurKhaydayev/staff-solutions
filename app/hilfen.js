@@ -36,3 +36,16 @@ export function tagesgruss(stunde = new Date().getHours()) {
   if (stunde < 18) return "Schönen Tag";
   return "Guten Abend";
 }
+
+// Schreibt in den gerade geöffneten, noch leeren Tab einen kurzen Text, damit er nicht weiß und leer wirkt,
+// bis die Datei geladen ist. Schlägt still fehl, falls der Browser das Schreiben nicht erlaubt.
+export function wartetext(fenster) {
+  try {
+    fenster?.document.write(
+      '<!doctype html><meta charset="utf-8"><title>Datei wird geöffnet …</title>' +
+      '<body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#0a4174;color:#fff;' +
+      'font:500 18px system-ui,sans-serif"><p>Datei wird geöffnet …</p></body>'
+    );
+    fenster?.document.close();
+  } catch { /* egal */ }
+}

@@ -1,7 +1,7 @@
 // Seite „Zu unterschreiben“ (#unterschreiben): Geschäftsführung unterschreibt Dienstzettel als Arbeitgeber.
 // Sichtbar nur mit dem Recht „Arbeitgeber-Unterschrift“ (prüft auch die Datenbank).
 import * as api from "./api.js";
-import { $, text, datum } from "./hilfen.js";
+import { $, text, datum, wartetext } from "./hilfen.js";
 import { heuteWien } from "./frist.js";
 import { blatt, base64 } from "./mappe.js";
 import { unterschriftsFeld } from "./unterschrift.js";
@@ -58,6 +58,7 @@ async function klick(ev) {
 // Den Tab sofort öffnen (Safari am iPad blockiert sonst das Fenster), dann die Adresse setzen
 async function ansehen(knopf, pfad) {
   const fenster = window.open("", "_blank");
+  wartetext(fenster);
   knopf.disabled = true;
   try {
     const url = await api.dateiLink(pfad);

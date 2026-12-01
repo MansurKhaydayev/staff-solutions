@@ -73,7 +73,7 @@
 
 .karte, .kachel {
   background: var(--sz-karte); border: 1px solid var(--sz-rand); border-radius: var(--sz-radius);
-  box-shadow: var(--sz-schatten); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: var(--sz-schatten);
 }
 .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
 .kachel { padding: 20px 22px; }
