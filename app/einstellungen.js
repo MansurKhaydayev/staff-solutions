@@ -381,6 +381,8 @@ function zeichnen() {
         aria-label="${text(r.bezeichnung)}: darf anlegen"${r.darf_anlegen ? " checked" : ""}${gesperrt}></td>
       <td><input type="checkbox" data-rolle="${r.rolle}" data-feld="darf_arbeitgeber_unterschreiben"
         aria-label="${text(r.bezeichnung)}: Arbeitgeber-Unterschrift"${r.darf_arbeitgeber_unterschreiben ? " checked" : ""}${gesperrt}></td>
+      <td><input type="checkbox" data-rolle="${r.rolle}" data-feld="darf_liste_export"
+        aria-label="${text(r.bezeichnung)}: Liste exportieren"${r.darf_liste_export ? " checked" : ""}${gesperrt}></td>
     </tr>`;
   }).join("");
 

@@ -173,3 +173,14 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 
 .start-steuerung .knopf-pdf:disabled { opacity: .7; cursor: wait; }
 #start-pdf-meldung { margin: 8px 0 0; }
+
+/* Offene Punkte und Zu unterschreiben direkt auf der Startseite */
+.zu-tun-raster { display: grid; align-items: start; gap: 14px; margin-bottom: 14px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.zu-tun-kasten h3 a { color: inherit; text-decoration: none; }
+.zu-tun-kasten h3 a:hover { text-decoration: underline; }
+.zu-tun-liste li { flex-wrap: wrap; }
+.zu-tun-liste li .was { white-space: normal; text-align: right; }
+.zu-tun-liste li.ueberfaellig { border-left: 4px solid var(--fehler); padding-left: 8px; }
+.zu-tun-liste li.ueberfaellig .was { color: var(--fehler); font-weight: 600; }
+.zu-tun-liste li a { display: inline-flex; align-items: center; min-height: 48px; }
+.zu-tun-kasten .alle { display: inline-flex; align-items: center; min-height: 48px; margin-top: 4px; color: var(--sz-akzent); font-weight: 600; }

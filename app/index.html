@@ -50,6 +50,14 @@
         <button type="button" class="menue-knopf" id="menue-knopf" aria-expanded="false" aria-controls="hauptnavigation">Menü</button>
       </div>
       <div class="kopf-menue" id="hauptnavigation">
+      <div class="schnellsuche" role="search">
+        <label class="sr-only" for="schnellsuche">Mitarbeiter suchen</label>
+        <svg class="symbol schnellsuche-lupe" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" id="schnellsuche" role="combobox" aria-autocomplete="list" aria-expanded="false"
+          aria-controls="schnellsuche-treffer" placeholder="Suchen (Strg+K)" autocomplete="off" spellcheck="false">
+        <ul id="schnellsuche-treffer" class="schnellsuche-treffer" role="listbox" aria-label="Gefundene Mitarbeiter"></ul>
+        <p id="schnellsuche-status" class="sr-only" aria-live="polite"></p>
+      </div>
       <nav class="navigation" aria-label="Hauptnavigation">
         <a href="#start" data-ziel="start"><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M6 10v9.5h12V10"/></svg><span>Startseite</span></a>
         <a href="#erfassen" data-ziel="erfassen"><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Neuer Mitarbeiter</span></a>
@@ -310,7 +318,11 @@
         </label>
       </form>
 
-      <p class="anzahl" id="anzahl" aria-live="polite"></p>
+      <div class="liste-leiste">
+        <p class="anzahl" id="anzahl" aria-live="polite"></p>
+        <button type="button" class="knopf knopf-leise" id="liste-export" hidden>Als Excel herunterladen</button>
+      </div>
+      <p class="fehler" id="liste-export-meldung" role="alert" hidden></p>
       <div class="tabelle-rahmen">
         <table class="tabelle">
           <thead>
@@ -397,6 +409,7 @@
                 <th scope="col">Für welche Standorte</th>
                 <th scope="col">Darf anlegen</th>
                 <th scope="col">Arbeitgeber-Unter&shy;schrift</th>
+                <th scope="col">Liste expor&shy;tieren</th>
               </tr>
             </thead>
             <tbody id="rechte"></tbody>

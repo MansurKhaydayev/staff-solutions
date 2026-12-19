@@ -11,6 +11,8 @@ import { menueEinrichten } from "./menue.js";
 import { avatarFarbe, tagesgruss } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
 import { fehlerzeilenAnlegen } from "./feldfehler.js";
+import { sucheEinrichten, normalisieren } from "./suche.js";
+import { csvAus, exportDateiname } from "./export.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -58,6 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
     aktualisieren();
   });
   form.addEventListener("submit", speichern);
+  $("#liste-export").addEventListener("click", listeExportieren);
   $("#naechster").addEventListener("click", neuesFormular);
 
   const filter = $("#filter");
@@ -115,6 +118,11 @@ function zeigeAnmeldeFehler(text) {
 
 async function abmelden() {
   await api.abmelden().catch(() => {});
+  // die nächste Person sieht nichts von der vorigen (Liste, Export, Suche)
+  stand.liste = [];
+  stand.angezeigt = null;
+  stand.listeGeladenAm = 0;
+  sucheZuruecksetzen();
   location.hash = "";
   ansicht("anmeldung");
 }
@@ -180,10 +188,33 @@ async function stammdatenLaden() {
   document.querySelector('[data-ziel="offen"]').hidden = !darfOffenePunkte();
   document.querySelector('[data-ziel="unterschreiben"]').hidden = !stand.recht.darf_arbeitgeber_unterschreiben;
   $('#filter option[value="befristung"]').hidden = !stand.recht.sieht_personendaten;
+  $("#liste-export").hidden = !stand.recht.darf_liste_export;
 
   funktionenFuellen();
   standorteFuellen();
   filterFuellen();
+  sucheZuruecksetzen = sucheEinrichten({
+    liste: () => stand.liste || [],
+    laden: verzeichnisLaden,
+    veraltet: () => Date.now() - (stand.listeGeladenAm || 0) > 60000,
+    aktiv: (z) => imDienst(z.status, z.austritt, heuteIso()),
+    beschreiben: trefferText,
+    oeffnen: (id) => { location.hash = `#akte/${id}/uebersicht`; },
+  });
+}
+
+let sucheZuruecksetzen = () => {};
+
+// Zweite Zeile eines Suchtreffers: Funktion · Arbeitsort · Status
+function trefferText(z) {
+  const heute = heuteIso();
+  const s = stand.standorte.find((x) => x.id === z.heimstandort_id);
+  const etikett = statusEtikett(z.status, z, heute);
+  const status = etikett ? etikett.text
+    : z.austritt && z.austritt < heute ? `Austritt ${datumAT(z.austritt)}`
+      : z.angemeldet === false ? "noch nicht angemeldet" : "";
+  return [stand.funktionen.find((f) => f.id === z.funktion_id)?.name, s?.name || s?.vertragsbezeichnung, status]
+    .filter(Boolean).join(" · ");
 }
 
 // Anzeigewörter der Firma (Tabelle begriff); fehlt eine Zeile, gelten die bisherigen Wörter
@@ -465,9 +496,8 @@ function filterFuellen() {
     stand.standorte.map((s) => `<option value="${s.id}">${text(s.vertragsbezeichnung || s.name)}</option>`).join("");
 }
 
-async function listeLaden() {
-  akteVergessen();
-  try {
+// Verzeichnis und Status laden (für Liste und Suche)
+async function verzeichnisLaden() {
     // Das Verzeichnis liefert nur die Spalten, die diese Rolle sehen darf
     // Status (Austritt gemeldet, abgemeldet, nicht angetreten …) kommt getrennt; fehlt er, gilt das Austrittsdatum
     const [zeilen, status] = await Promise.all([
@@ -484,9 +514,19 @@ async function listeLaden() {
       created_at: z.erfasst_am,
       person: { vorname: z.vorname, nachname: z.nachname },
     }));
+    stand.listeGeladenAm = Date.now();
+}
+
+async function listeLaden() {
+  akteVergessen();
+  stand.angezeigt = null;   // bis die neue Liste da ist, gibt es keinen Export
+  $("#liste-export").disabled = true;
+  try {
+    await verzeichnisLaden();
     listeZeigen();
   } catch (fehler) {
     stand.liste = [];
+    stand.angezeigt = null;
     $("#liste").innerHTML = "";
     $("#anzahl").textContent = "";
     $("#liste-leer").hidden = false;
@@ -498,7 +538,7 @@ const tageBis = (iso, heute) => Math.round((new Date(`${iso}T00:00:00Z`) - new D
 
 function listeZeigen() {
   const f = $("#filter").elements;
-  const suche = f.suche.value.trim().toLowerCase();
+  const suche = normalisieren(f.suche.value);
   const heute = heuteIso();
   const studio = new Map(stand.standorte.map((s) => [s.id, s]));
   const funktion = new Map(stand.funktionen.map((x) => [x.id, x]));
@@ -526,7 +566,7 @@ function listeZeigen() {
     if (!passt(d)) return false;
     if (f.standort.value && d.heimstandort_id !== f.standort.value) return false;
     if (suche) {
-      const name = `${d.person?.vorname || ""} ${d.person?.nachname || ""}`.toLowerCase();
+      const name = normalisieren(`${d.person?.vorname || ""} ${d.person?.nachname || ""}`);
       if (!suche.split(/\s+/).every((teil) => name.includes(teil))) return false;
     }
     return true;
@@ -542,6 +582,8 @@ function listeZeigen() {
     },
   }[f.sortierung.value];
   zeilen = zeilen.sort(sortierer);
+  stand.angezeigt = zeilen;   // für den Export: genau das, was gerade zu sehen ist
+  $("#liste-export").disabled = false;
 
   const gesamt = stand.liste.length;
   $("#anzahl").textContent = !gesamt ? "" : zeilen.length === gesamt ? `${gesamt} Mitarbeiter` : `${zeilen.length} von ${gesamt} Mitarbeitern`;
@@ -607,4 +649,73 @@ function text(wert) {
   return String(wert ?? "").replace(/[&<>"']/g, (z) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[z]);
+}
+
+// ------------------------------------------------------------------ Export der Mitarbeiterliste
+
+// Spalten je nach Recht; Versicherungsnummer und IBAN kommen nie in den Export.
+function exportSpalten() {
+  const r = stand.recht;
+  const heute = heuteIso();
+  const art = { vollzeit: "Vollzeit", teilzeit: "Teilzeit", geringfuegig: "Geringfügig" };
+  const ort = (d) => { const s = stand.standorte.find((x) => x.id === d.heimstandort_id); return s?.name || s?.vertragsbezeichnung; };
+  const status = (d) => {
+    const e = statusEtikett(d.status, d, heute);
+    if (e) return e.text;
+    if (!imDienst(d.status, d.austritt, heute)) return "ausgetreten";
+    return d.angemeldet === false ? "noch nicht angemeldet" : "aktiv";
+  };
+  const datum = (iso) => (iso ? datumAT(iso) : "");
+  return [
+    { titel: "Nachname", wert: (d) => d.person?.nachname },
+    { titel: "Vorname", wert: (d) => d.person?.vorname },
+    { titel: "Funktion", wert: (d) => stand.funktionen.find((f) => f.id === d.funktion_id)?.name },
+    { titel: "Arbeitsort", wert: ort },
+    { titel: "Status", wert: status },
+    { titel: "Dienstantritt", wert: (d) => datum(d.eintritt) },
+    ...(r.sieht_personendaten ? [
+      { titel: "Befristet bis", wert: (d) => datum(d.befristet_bis) },
+      { titel: "Wochenstunden", wert: (d) => (d.wochenstunden == null ? "" : Number(d.wochenstunden).toLocaleString("de-AT")) },
+      { titel: "Beschäftigungsart", wert: (d) => art[d.beschaeftigungsart] || "" },
+    ] : []),
+    { titel: "Austritt", wert: (d) => datum(d.austritt) },
+    ...(r.sieht_kontakt ? [
+      // „+43 …“ würde der Formelschutz mit Hochkomma versehen; „0043 …“ bleibt lesbar und wird kein Zahlenwert
+      { titel: "Telefon", wert: (d) => (d.telefon ? `${d.telefon.trim().replace(/^\+/, "00")}` : "") },
+      { titel: "E-Mail", wert: (d) => d.email },
+    ] : []),
+  ];
+}
+
+// Erst vermerken (die Datenbank prüft das Recht), dann die Datei erzeugen
+async function listeExportieren() {
+  const knopf = $("#liste-export");
+  const meldung = $("#liste-export-meldung");
+  if (!stand.angezeigt) return;
+  const zeilen = stand.angezeigt;
+  const f = $("#filter").elements;
+  const einaus = f.status.value === "einaus";
+  knopf.disabled = true;
+  meldung.hidden = true;
+  try {
+    await api.funktion("liste_export_vermerken", {
+      p_anzahl: zeilen.length,
+      p_filter: { status: f.status.value, standort: f.standort.value || null, suche: f.suche.value.trim() || null,
+        sortierung: f.sortierung.value, von: einaus ? f.von.value || null : null, bis: einaus ? f.bis.value || null : null },
+    });
+    const datei = new Blob([csvAus(exportSpalten(), zeilen)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(datei);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = exportDateiname(heuteIso());
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (fehler) {
+    meldung.textContent = `Export nicht möglich: ${fehler.message}`;
+    meldung.hidden = false;
+  } finally {
+    knopf.disabled = false;
+  }
 }
