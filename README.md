@@ -38,7 +38,7 @@ Danach im Browser `http://localhost:8000` öffnen.
 - **Personal:** Mitarbeiter, Dienstverhältnis, Entgelt mit Verlauf, Zulagen. SV-Nummer und Bankdaten liegen getrennt in `mitarbeiter_sensibel` (nur Büro).
 - **Dokumente:** Vorlagen je Funktion, Dokumente mit Status (`entwurf` → `freigegeben` → `unterschrieben` → `abgeschlossen`), Unterschriften mit Ort und Zeitpunkt (unveränderbar).
 - **Automatisch:** Befristungsende (`app.fristende`), GmbH aus dem Standort, Brutto aus der Brutto-Tabelle, Änderungsprotokoll (`audit_log`).
-- **Rollen:** admin, geschaeftsfuehrung, hr, regionalleitung, studioleitung, mitarbeiter.
+- **Rollen:** admin, geschaeftsfuehrung, hr, verwaltung, buchhaltung, bereichsleitung (angezeigt als Regionalleitung), standortleitung (angezeigt als Studioleitung), mitarbeiter. Gruppen: zentrale, leitung, sonstige.
 
 ## Vorlage befüllen (Test)
 

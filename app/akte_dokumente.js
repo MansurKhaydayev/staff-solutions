@@ -20,7 +20,7 @@ const NAMEN = { nachweis_personendaten: "Nachweis Personendaten", nachweis_lohnv
 
 // Welche Kategorien darf diese Rolle hochladen? (Die Datenbank prüft es noch einmal.)
 function erlaubteKategorien(r) {
-  if (!r.buero) return r.hochladen_onboarding ? ["onboarding"] : [];
+  if (!r.zentrale) return r.hochladen_onboarding ? ["onboarding"] : [];
   const liste = KATEGORIEN.map((k) => k.wert).filter((k) => {
     if (k === "vereinbarung") return r.entgelt;
     if (["anmeldung", "abmeldung", "storno", "nachweis_lohnverrechnung"].includes(k)) return r.lohnverrechnung;
@@ -44,7 +44,7 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
     ${erlaubt.length ? '<div class="aktionen"><button type="button" class="knopf knopf-haupt" id="hochladen-oeffnen">Unterlage hochladen</button></div>' : ""}
     <div id="hochladen-bereich"></div>
     <section class="akte-block" id="dokumente-onboarding"><h2>Onboarding-Unterlagen</h2>
-      <ul class="checkliste">${checkliste.map((u) => checklistenZeile(u) + (r.buero && u.status === "klaerung"
+      <ul class="checkliste">${checkliste.map((u) => checklistenZeile(u) + (r.zentrale && u.status === "klaerung"
         ? `<li class="klaerung-aktion"><button type="button" class="knopf knopf-leise" data-klaerung="${text(u.unterlage_id)}">Klärung schließen</button></li>`
         : "")).join("")}</ul>
       <div id="klaerung-bereich"></div></section>
@@ -157,19 +157,19 @@ function gruppenHtml(doks, r) {
     if (!g) gruppen.push(g = { schluessel, titel: k.titel, doks: [] });
     g.doks.push(...doks.filter((d) => d.kategorie === k.wert));
   }
-  const darfHochladen = (d) => r.buero || (r.hochladen_onboarding && d.kategorie === "onboarding");
+  const darfHochladen = (d) => r.zentrale || (r.hochladen_onboarding && d.kategorie === "onboarding");
   const zeile = (d) => {
     const knoepfe = [];
     if (d.datei_pfad) {
       knoepfe.push(`<button type="button" class="knopf knopf-leise" data-ansehen="${text(d.id)}">Ansehen</button>`);
       knoepfe.push(`<button type="button" class="knopf knopf-leise" data-laden="${text(d.id)}">Herunterladen</button>`);
       // Dienstzettel werden nicht ersetzt, sondern neu unterschrieben (Mappe) oder als Papier abgelegt
-      if (r.buero && !d.ersetzt_durch && d.typ !== "dienstzettel") {
+      if (r.zentrale && !d.ersetzt_durch && d.typ !== "dienstzettel") {
         knoepfe.push(`<button type="button" class="knopf knopf-leise" data-ersetzen="${text(d.id)}">Ersetzen</button>`);
       }
-      if (r.buero && d.typ === "dienstzettel") knoepfe.push(...dienstzettelKnoepfe(d));
+      if (r.zentrale && d.typ === "dienstzettel") knoepfe.push(...dienstzettelKnoepfe(d));
       // Abschrift der Abmeldebestätigung an den Mitarbeiter (nicht bei den selbst erzeugten Meldungs-PDFs)
-      if (r.buero && d.kategorie === "abmeldung" && !d.ersetzt_durch && !d.ausgehaendigt_am && !GEMELDET.includes(d.typ)) {
+      if (r.zentrale && d.kategorie === "abmeldung" && !d.ersetzt_durch && !d.ausgehaendigt_am && !GEMELDET.includes(d.typ)) {
         knoepfe.push(`<button type="button" class="knopf knopf-leise" data-abschrift="${text(d.id)}">Abschrift ausgehändigt …</button>`);
       }
     } else if (darfHochladen(d) && !d.ersetzt_durch && !(d.kategorie === "onboarding" && d.onboarding_ergebnis === "abgelehnt")) {
@@ -247,7 +247,7 @@ export function hochladenDialog(bereich, vorgabe, kopf, stand, fertig, checklist
       </div>
       <label class="feld"><span>Datei (PDF, JPG oder PNG, höchstens 10 MB)</span>
         <input type="file" name="datei" accept="application/pdf,image/jpeg,image/png"></label>
-      ${r.buero && !fest ? '<p class="einleitung klein" data-nur="onboarding">Abgelehnt ohne Bogen? <button type="button" class="knopf knopf-leise" data-aktion="vermerk">Ablehnung ohne Datei vermerken</button></p>' : ""}
+      ${r.zentrale && !fest ? '<p class="einleitung klein" data-nur="onboarding">Abgelehnt ohne Bogen? <button type="button" class="knopf knopf-leise" data-aktion="vermerk">Ablehnung ohne Datei vermerken</button></p>' : ""}
       <p class="fehler" role="alert"></p>
       <div class="knopf-reihe">
         <button type="submit" class="knopf knopf-haupt">Hochladen</button>

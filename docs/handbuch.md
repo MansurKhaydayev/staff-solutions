@@ -103,9 +103,21 @@ Dazu kommt die **Reichweite**: alle Standorte, nur zugeordnete Standorte oder nu
 | Personalbüro | ✅ | ✅ | ✅ | ✅ | ✅ | alle | ✅ | – |
 | Buchhaltung | ✅ | ✅ | ✅ | ✅ | – | alle | – | – |
 | Verwaltung | ✅ | – | – | – | – | alle | – | – |
-| Regionalleitung | ✅ | ✅ | ✅ | – | ✅ | zugeordnete | ✅ | – |
-| Studioleitung | ✅ | – | – | – | ✅ | zugeordnete | ✅ | – |
+| Bereichsleitung (bei uns: Regionalleitung) | ✅ | ✅ | ✅ | – | ✅ | zugeordnete | ✅ | – |
+| Standortleitung (bei uns: Studioleitung) | ✅ | – | – | – | ✅ | zugeordnete | ✅ | – |
 | Mitarbeiter | – | – | – | – | – | eigene | – | – |
+
+### Rollen, Gruppen und Begriffe (seit 29.11.2026)
+
+Intern heißen die Leitungsrollen neutral `standortleitung` und `bereichsleitung`. Was in der App steht, kommt
+aus der Spalte `bezeichnung` in `rollen_recht` (bei uns „Studioleitung“ und „Regionalleitung“).
+Jede Rolle gehört zu einer **Gruppe** (`rollen_recht.gruppe`): `zentrale` (Admin, Geschäftsführung, Personalbüro),
+`leitung` (Standort- und Bereichsleitung) oder `sonstige`. Die App und die Datenbank fragen nur die Gruppe ab,
+nicht den Rollennamen. Die Gruppe lässt sich in der App nicht ändern.
+
+Arbeitsorte und Funktionen haben die Werte `standort` und `zentrale` (früher `studio` und `buero`). Die Wörter,
+die man sieht, stehen je Firma in der Tabelle `begriff` (bei uns `standort` = „Studio / Studios“,
+`zentrale` = „Büro“).
 
 ### Rechte ändern
 
@@ -142,7 +154,7 @@ Noch ohne eigene Seite in der App. So geht es über Supabase:
 insert into public.profil (user_id, organisation_id, rolle)
 values ('USER-UID', (select id from public.organisation where name = 'Demo Fitness Gruppe'), 'verwaltung');
 -- rolle: admin, geschaeftsfuehrung, hr, verwaltung, buchhaltung,
---        regionalleitung, studioleitung, mitarbeiter
+--        bereichsleitung (Regionalleitung), standortleitung (Studioleitung), mitarbeiter
 ```
 
 4. Nur bei Regional- oder Studioleitung: die betreuten Studios zuordnen.

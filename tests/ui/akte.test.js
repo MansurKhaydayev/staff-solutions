@@ -41,11 +41,11 @@ function kopfFuer(d, rolle) {
   const r = d.rollen_recht.find((x) => x.rolle === rolle);
   const k = {
     dienstverhaeltnis_id: "d1", mitarbeiter_id: "m1", vorname: "Anna", nachname: "Berger", funktion: "Servicekraft",
-    arbeitsort: "DemoFit Leoben", standort_id: "s1", standort_art: "studio", gesellschaft: "DemoFit Steiermark GmbH",
+    arbeitsort: "DemoFit Leoben", standort_id: "s1", standort_art: "standort", gesellschaft: "DemoFit Steiermark GmbH",
     eintritt: plus(-40), austritt: null, befristet_bis: plus(20),
     rechte: { kontakt: r.sieht_kontakt, personendaten: r.sieht_personendaten, entgelt: r.sieht_entgelt,
       lohnverrechnung: r.sieht_lohnverrechnung, dokumente: r.sieht_dokumente,
-      buero: ["admin", "geschaeftsfuehrung", "hr"].includes(rolle),
+      zentrale: ["admin", "geschaeftsfuehrung", "hr"].includes(rolle),
       hochladen_onboarding: r.sieht_dokumente && rolle !== "buchhaltung" },
   };
   if (r.sieht_kontakt) Object.assign(k, { telefon: "+43 660 1111111", email: "anna@demo.invalid" });
@@ -224,7 +224,7 @@ async function teilVerlauf(browser) {
   await p.close();
 
   // Ohne Büro-Recht: kein Knopf; ohne Entgelt-Recht: keine Beträge
-  d.rollen_recht.find((r) => r.rolle === "regionalleitung").sieht_entgelt = false;
+  d.rollen_recht.find((r) => r.rolle === "bereichsleitung").sieht_entgelt = false;
   const rl = await neueSeite(browser, d, { rpc: rpcFuer(d) });
   await anmelden(rl, "rl@demo.invalid");
   await rl.goto(`${ADRESSE}#akte/d1/verlauf`);
@@ -432,7 +432,7 @@ async function teilOffenUndEinstellungen(browser) {
   ];
   d.onboarding_unterlage = [
     { id: "b1", organisation_id: "o", bezeichnung: "Einverständnis Stundenaufzeichnung", reihenfolge: 1, pflicht: true, gilt_fuer: "beide", aktiv: true },
-    { id: "b4", organisation_id: "o", bezeichnung: "Aushändigung Arbeitskleidung", reihenfolge: 4, pflicht: true, gilt_fuer: "studio", aktiv: true },
+    { id: "b4", organisation_id: "o", bezeichnung: "Aushändigung Arbeitskleidung", reihenfolge: 4, pflicht: true, gilt_fuer: "standort", aktiv: true },
   ];
   const rpc = rpcFuer(d, {
     offene_punkte: () => punkte,

@@ -12,7 +12,7 @@ const STUFEN_NAMEN = {
   sieht_lohnverrechnung: "Lohnverrechnung", sieht_dokumente: "Dokumente",
 };
 const REIHENFOLGE = ["admin", "geschaeftsfuehrung", "hr", "buchhaltung", "verwaltung",
-  "regionalleitung", "studioleitung", "mitarbeiter"];
+  "bereichsleitung", "standortleitung", "mitarbeiter"];
 const REICHWEITE = { alle: "Alle Standorte", zugeordnet: "Nur zugeordnete", eigene: "Nur eigene Daten" };
 
 let stand;
@@ -289,7 +289,14 @@ async function bausteinAnlegen(e) {
 }
 
 // ---------------------------------------------------------------- Onboarding-Unterlagen
-const GILT = { beide: "Studio und Büro", studio: "nur Studio", buero: "nur Büro" };
+// Anzeigetexte aus den Begriffen der Firma (z. B. Studio, Büro); Werte in der Datenbank: standort | zentrale | beide
+const giltTexte = () => {
+  const ort = stand?.begriffe?.standort?.einzahl || "Studio";
+  const zentrale = stand?.begriffe?.zentrale?.einzahl || "Büro";
+  return { beide: `${ort} und ${zentrale}`, standort: `nur ${ort}`, zentrale: `nur ${zentrale}` };
+};
+const giltOptionen = (wert) => Object.entries(giltTexte()).map(([w, t]) =>
+  `<option value="${w}"${wert === w ? " selected" : ""}>${text(t)}</option>`).join("");
 let unterlagen = [];
 
 async function onboardingLaden() {
@@ -303,6 +310,9 @@ async function onboardingLaden() {
 }
 
 function onboardingZeichnen() {
+  const neu = $("#onboarding-neu").elements.gilt_fuer;
+  const gewaehlt = neu.value || "beide";
+  neu.innerHTML = giltOptionen(gewaehlt);
   $("#onboarding-einstellungen").innerHTML = unterlagen.map((u) => `<tr${u.aktiv ? "" : ' class="inaktiv"'}>
     <th scope="row"><input type="text" data-id="${u.id}" data-feld="bezeichnung" value="${text(u.bezeichnung)}"
       aria-label="Bezeichnung" maxlength="120"></th>
@@ -310,8 +320,7 @@ function onboardingZeichnen() {
       aria-label="${text(u.bezeichnung)}: Reihenfolge"></td>
     <td><input type="checkbox" data-id="${u.id}" data-feld="pflicht"${u.pflicht ? " checked" : ""}
       aria-label="${text(u.bezeichnung)}: Pflicht"></td>
-    <td><select data-id="${u.id}" data-feld="gilt_fuer" aria-label="${text(u.bezeichnung)}: gilt für">${Object.entries(GILT).map(([w, t]) =>
-      `<option value="${w}"${u.gilt_fuer === w ? " selected" : ""}>${t}</option>`).join("")}</select></td>
+    <td><select data-id="${u.id}" data-feld="gilt_fuer" aria-label="${text(u.bezeichnung)}: gilt für">${giltOptionen(u.gilt_fuer)}</select></td>
     <td><input type="checkbox" data-id="${u.id}" data-feld="aktiv"${u.aktiv ? " checked" : ""}
       aria-label="${text(u.bezeichnung)}: aktiv"></td>
     <td><button type="button" class="knopf knopf-leise" data-text="${u.id}" aria-expanded="false">${u.text ? "Text bearbeiten" : "Text fehlt"}</button></td>
@@ -375,16 +384,23 @@ function zeichnen() {
     </tr>`;
   }).join("");
 
+  // Spalten „… darf anlegen“: die Rollen der Gruppe Leitung mit ihrem Anzeigenamen
+  const SPALTEN = ["standortleitung", "bereichsleitung"];   // bisherige Reihenfolge: Studioleitung vor Regionalleitung
+  const rang = (r) => (SPALTEN.includes(r.rolle) ? SPALTEN.indexOf(r.rolle) : SPALTEN.length);
+  const leitungen = rechte.filter((r) => r.gruppe === "leitung").sort((a, b) => rang(a) - rang(b));
+  $("#funktionen-kopf").innerHTML = `<th scope="col">Funktion</th><th scope="col">Arbeitet im</th>
+    ${leitungen.map((r) => `<th scope="col">${text(r.bezeichnung)} darf anlegen</th>`).join("")}
+    <th scope="col">Leiterzulage möglich</th>`;
+  const ort = stand.begriffe?.standort?.einzahl || "Studio";
+  const zentraleText = stand.begriffe?.zentrale?.einzahl || "Büro";
   $("#funktionen").innerHTML = stand.funktionen.map((f) => {
-    const buero = f.bereich === "buero";
+    const zentrale = f.bereich === "zentrale";
     const darf = (rolle) => (f.anlegen_durch || []).includes(rolle);
     return `<tr>
       <th scope="row">${text(f.name)}</th>
-      <td>${buero ? "Büro" : "Studio"}</td>
-      <td><input type="checkbox" data-id="${f.id}" data-rolle="studioleitung"
-        aria-label="${text(f.name)}: Studioleitung darf anlegen"${darf("studioleitung") ? " checked" : ""}${buero ? " disabled" : ""}></td>
-      <td><input type="checkbox" data-id="${f.id}" data-rolle="regionalleitung"
-        aria-label="${text(f.name)}: Regionalleitung darf anlegen"${darf("regionalleitung") ? " checked" : ""}${buero ? " disabled" : ""}></td>
+      <td>${text(zentrale ? zentraleText : ort)}</td>
+      ${leitungen.map((r) => `<td><input type="checkbox" data-id="${f.id}" data-rolle="${text(r.rolle)}"
+        aria-label="${text(f.name)}: ${text(r.bezeichnung)} darf anlegen"${darf(r.rolle) ? " checked" : ""}${zentrale ? " disabled" : ""}></td>`).join("")}
       <td><input type="checkbox" data-id="${f.id}" data-feld="leiterzulage_moeglich"
         aria-label="${text(f.name)}: Leiterzulage möglich"${f.leiterzulage_moeglich ? " checked" : ""}></td>
     </tr>`;

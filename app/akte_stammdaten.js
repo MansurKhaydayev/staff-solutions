@@ -49,9 +49,9 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
     api.lesen("stammdaten_aenderung", `select=*&mitarbeiter_id=eq.${ma}&stufe=eq.lohnverrechnung&order=created_at.desc`),
   ]);
   const sv = sens.sv_nummer ? text(svText(sens.sv_nummer))
-    : `wird nachgereicht${r.buero ? ' <button type="button" class="knopf knopf-leise" id="sv-oeffnen">Nummer eintragen</button>' : ""}`;
+    : `wird nachgereicht${r.zentrale ? ' <button type="button" class="knopf knopf-leise" id="sv-oeffnen">Nummer eintragen</button>' : ""}`;
   ziel.innerHTML = `
-    ${r.buero ? '<div class="aktionen"><button type="button" class="knopf knopf-haupt" id="lohn-aendern">Änderung eintragen</button></div>' : ""}
+    ${r.zentrale ? '<div class="aktionen"><button type="button" class="knopf knopf-haupt" id="lohn-aendern">Änderung eintragen</button></div>' : ""}
     <div id="lohn-dialog"></div>
     <section class="akte-block" id="lohn-angaben"><h2>Lohnverrechnung</h2>
       <dl class="angaben">
@@ -61,7 +61,7 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
         <div><dt>Staatsangehörigkeit</dt><dd>${text(sens.staatsangehoerigkeit || "–")}${verlauf(aenderungen, "staatsangehoerigkeit")}</dd></div>
       </dl>
     </section>`;
-  if (!r.buero) return;
+  if (!r.zentrale) return;
   $("#lohn-aendern").addEventListener("click", () =>
     aenderungDialog($("#lohn-dialog"), "lohnverrechnung", sens, kopf, stand, neuLaden));
   $("#sv-oeffnen")?.addEventListener("click", () => svDialog($("#lohn-dialog"), kopf, neuLaden));

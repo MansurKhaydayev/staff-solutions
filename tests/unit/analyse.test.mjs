@@ -22,7 +22,7 @@ test("kennzahlen.js der Edge Function ist eine genaue Kopie der App", () => {
 
 const RECHTE = {
   geschaeftsfuehrung: { bezeichnung: "Geschäftsführung", sieht_personendaten: true, sieht_entgelt: true, reichweite: "alle", sieht_kontakt: true },
-  studioleitung: { bezeichnung: "Studioleitung", sieht_personendaten: false, sieht_entgelt: false, reichweite: "zugeordnet", sieht_kontakt: true },
+  standortleitung: { bezeichnung: "Studioleitung", sieht_personendaten: false, sieht_entgelt: false, reichweite: "zugeordnet", sieht_kontakt: true },
 };
 
 // Simulierte Datenbank: darf = Recht „Analyse herunterladen“
@@ -100,7 +100,7 @@ test("Geschäftsführung: PDF mit allen Teilen, Protokoll-Nr. und Brutto", async
 });
 
 test("Studioleitung mit Recht: nur eigenes Studio, kein Brutto, keine Befristungen, kein Entgelt geladen", async () => {
-  const { abh, aufrufe } = abhFuer("studioleitung");
+  const { abh, aufrufe } = abhFuer("standortleitung");
   const a = await bearbeiten({ token: "gut", daten: { jahr: 2026, monat: 11, standort: "de000000-0000-0000-0000-0000000000e1" } }, abh);
   assert.equal(a.status, 200);
   const t = (await pdfText(a.pdf)).join(" ");

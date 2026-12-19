@@ -3,7 +3,7 @@ begin;
 do $$
 declare
   hr uuid := testhilfe.benutzer('hr');
-  sl_fremd uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e2']::uuid[]);
+  sl_fremd uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e2']::uuid[]);
   verw uuid := testhilfe.benutzer('verwaltung');
   dv uuid;
   n int;

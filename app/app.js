@@ -28,9 +28,9 @@ const stand = {
   liste: [],              // Mitarbeiterliste (geladen)
 };
 
-const BUERO = ["admin", "geschaeftsfuehrung", "hr"];
-const LEITUNG = ["studioleitung", "regionalleitung"];
-const istBuero = () => BUERO.includes(stand.profil?.rolle);
+// Gruppe der eigenen Rolle (Datenbank: rollen_recht.gruppe = zentrale | leitung | sonstige)
+const istZentrale = () => stand.recht?.gruppe === "zentrale";
+const istLeitung = () => stand.recht?.gruppe === "leitung";
 
 // Felder, die der Nutzer schon verlassen hat: nur dort zeigen wir Fehler sofort
 const beruehrt = new Set();
@@ -128,13 +128,13 @@ async function stammdatenLaden() {
     throw new api.ApiFehler("Dein Zugang ist noch keiner Firma zugeordnet. Bitte das Personalbüro, dir eine Rolle zu geben.", 403);
   }
   stand.profil = profile[0];
-  const leitung = LEITUNG.includes(stand.profil.rolle);
 
   // Rechte der eigenen Rolle (und aller Rollen, für die Einstellungen)
   stand.rechte = await api.lesen("rollen_recht", "select=*");
   stand.recht = stand.rechte.find((r) => r.rolle === stand.profil.rolle) || {};
+  const leitung = istLeitung();
 
-  const [orgs, standorte, gesellschaften, zonen, funktionen, brutto, zust] = await Promise.all([
+  const [orgs, standorte, gesellschaften, zonen, funktionen, brutto, zust, begriffe] = await Promise.all([
     api.lesen("organisation", "select=id,name,probezeit_monate,befristung_monate,vollzeit_stunden,geringfuegig_grenze,max_stunden_tag," +
       "anmeldung_stichzeit,tage_dazwischen_vor,tage_dazwischen_nach,abmeldefrist_tage,buero_email"),
     api.lesen("standort", "select=id,name,art,vertragsbezeichnung,gesellschaft_id,tarifzone_id&order=name"),
@@ -144,6 +144,7 @@ async function stammdatenLaden() {
     stand.recht.sieht_entgelt ? api.lesen("brutto_tabelle", "select=tarifzone_id,netto,brutto,gueltig_ab&order=gueltig_ab.desc")
                : Promise.resolve([]),
     leitung ? api.lesen("zustaendigkeit", "select=standort_id") : Promise.resolve(null),
+    api.lesen("begriff", "select=schluessel,einzahl,mehrzahl").catch(() => []),
   ]);
 
   stand.organisation = orgs[0];
@@ -152,23 +153,25 @@ async function stammdatenLaden() {
   stand.funktionen = funktionen;
   stand.standorte = standorte;
   stand.bruttoTabelle = brutto;
+  stand.begriffe = begriffeAus(begriffe);
 
   if (!stand.recht.darf_anlegen) {
     stand.erfassbareStandorte = [];
     stand.erfassbareFunktionen = [];
-  } else if (istBuero()) {
+  } else if (istZentrale()) {
     stand.erfassbareStandorte = standorte;
     stand.erfassbareFunktionen = funktionen;
   } else if (leitung) {
     const meine = new Set(zust.map((z) => z.standort_id));
-    stand.erfassbareStandorte = standorte.filter((s) => meine.has(s.id) && s.art === "studio");
+    stand.erfassbareStandorte = standorte.filter((s) => meine.has(s.id) && s.art === "standort");
     stand.erfassbareFunktionen = funktionen.filter((f) => (f.anlegen_durch || []).includes(stand.profil.rolle));
   } else {
     stand.erfassbareStandorte = [];
     stand.erfassbareFunktionen = [];
   }
 
-  stand.buero = istBuero();
+  stand.zentrale = istZentrale();
+  stand.leitung = leitung;
   stand.rollenText = rolleText(stand.profil.rolle);
   $("#wer").textContent = `${user.email}, ${stand.rollenText}`;
   const darfErfassen = stand.erfassbareFunktionen.length > 0;
@@ -183,6 +186,14 @@ async function stammdatenLaden() {
   filterFuellen();
 }
 
+// Anzeigewörter der Firma (Tabelle begriff); fehlt eine Zeile, gelten die bisherigen Wörter
+const BEGRIFFE_STANDARD = { standort: { einzahl: "Studio", mehrzahl: "Studios" }, zentrale: { einzahl: "Büro", mehrzahl: "Büro" } };
+function begriffeAus(zeilen) {
+  const b = structuredClone(BEGRIFFE_STANDARD);
+  for (const z of zeilen || []) b[z.schluessel] = { einzahl: z.einzahl, mehrzahl: z.mehrzahl };
+  return b;
+}
+
 function rolleText(rolle) {
   return stand.rechte?.find((r) => r.rolle === rolle)?.bezeichnung || rolle;
 }
@@ -192,13 +203,13 @@ function funktionenFuellen() {
     stand.erfassbareFunktionen.map((f) => `<option value="${f.id}">${text(f.name)}</option>`).join("");
 }
 
-// Arbeitsorte passend zur gewählten Funktion (Büro-Funktionen nur im Büro und umgekehrt)
+// Arbeitsorte passend zur gewählten Funktion (Funktionen der Zentrale nur in der Zentrale und umgekehrt)
 function standorteFuellen() {
   const select = $('select[name="standort"]');
   const vorher = select.value;
   const funktion = stand.funktionen.find((f) => f.id === $('select[name="funktion"]').value);
   const passend = stand.erfassbareStandorte.filter((s) =>
-    !funktion || (funktion.bereich === "buero" ? s.art === "buero" : s.art !== "buero"));
+    !funktion || (funktion.bereich === "zentrale" ? s.art === "zentrale" : s.art !== "zentrale"));
   select.innerHTML = `<option value="">${funktion ? "Bitte wählen" : "Zuerst Funktion wählen"}</option>` +
     passend.map((s) => `<option value="${s.id}">${text(s.vertragsbezeichnung || s.name)}</option>`).join("");
   if (passend.some((s) => s.id === vorher)) select.value = vorher;
@@ -209,7 +220,7 @@ function standorteFuellen() {
 // ------------------------------------------------------------------ Seiten
 
 const SEITEN = ["start", "erfassen", "mitarbeiter", "offen", "unterschreiben", "akte", "mappe", "einstellungen"];
-const darfOffenePunkte = () => istBuero() || LEITUNG.includes(stand.profil?.rolle);
+const darfOffenePunkte = () => istZentrale() || istLeitung();
 
 // Einstellungen: wer verwaltet, oder wer das Recht „Analyse herunterladen“ vergeben darf (sieht dann nur diesen Teil)
 const einstellungenErlaubt = () => Boolean(stand.recht.darf_verwalten || stand.recht.vergibt_analyse_export);
@@ -290,7 +301,7 @@ function aktualisieren() {
   $("#dringend-grund-feld").hidden = !w.dringend;
   if (w.svNachreichen) form.elements.sv_nummer.value = "";
 
-  const fehler = dienstzettelPruefen(w, stand.organisation, a);
+  const fehler = dienstzettelPruefen(w, stand.organisation, a, new Date(), stand.begriffe);
   for (const feld of form.elements) {
     if (!feld.name || feld.type === "submit") continue;
     const zeigen = absendenVersucht || beruehrt.has(feld.name);

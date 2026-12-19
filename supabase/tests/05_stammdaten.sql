@@ -3,7 +3,7 @@ begin;
 do $$
 declare
   hr uuid := testhilfe.benutzer('hr');
-  rl uuid := testhilfe.benutzer('regionalleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  rl uuid := testhilfe.benutzer('bereichsleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
   dv uuid; dv2 uuid; ma uuid; ma2 uuid; dok uuid;
   aufruf text := 'select public.stammdaten_aendern(%L, %L::jsonb, %L::date, %L)';
   n int;

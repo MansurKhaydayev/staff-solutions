@@ -4,7 +4,7 @@ do $$
 declare
   org uuid := 'de000000-0000-0000-0000-000000000001';
   hr uuid := testhilfe.benutzer('hr');
-  sl uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
   heute date := app.heute_wien();
   h text := repeat('ab', 32);
   dv uuid; m uuid; i jsonb; d uuid; d2 uuid; t text;

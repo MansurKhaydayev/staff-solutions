@@ -3,8 +3,8 @@ begin;
 do $$
 declare
   hr uuid := testhilfe.benutzer('hr');
-  sl uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
-  rl uuid := testhilfe.benutzer('regionalleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  rl uuid := testhilfe.benutzer('bereichsleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
   dv uuid;
   st uuid; st2 uuid; erst uuid;
   tag text := to_char(current_date + 30, 'DD.MM.YYYY');

@@ -5,8 +5,8 @@ do $$
 declare
   org uuid := 'de000000-0000-0000-0000-000000000001';
   hr uuid := testhilfe.benutzer('hr');
-  sl uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
-  sl_fremd uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e2']::uuid[]);
+  sl uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl_fremd uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e2']::uuid[]);
   buch uuid := testhilfe.benutzer('buchhaltung');
   dv uuid; ma uuid; dok uuid; dok2 uuid; ob uuid;
   m jsonb; dz jsonb; fassung text;

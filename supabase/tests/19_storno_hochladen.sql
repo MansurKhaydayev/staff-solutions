@@ -4,7 +4,7 @@ do $$
 declare
   org uuid := 'de000000-0000-0000-0000-000000000001';
   hr uuid := testhilfe.benutzer('hr');
-  sl uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
   dv uuid; m uuid; x uuid;
   h text := repeat('cd', 32);
 begin

@@ -5,7 +5,7 @@ declare
   org uuid := 'de000000-0000-0000-0000-000000000001';
   hr uuid := testhilfe.benutzer('hr');
   gf uuid := testhilfe.benutzer('geschaeftsfuehrung');
-  sl uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
   dv uuid; dv2 uuid; dv3 uuid; dz uuid; dz2 uuid; neu uuid; pap uuid;
   h text := repeat('ab', 32);
   f text; n int;

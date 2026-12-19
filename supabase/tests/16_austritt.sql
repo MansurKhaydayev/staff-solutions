@@ -95,9 +95,9 @@ declare
   org uuid := 'de000000-0000-0000-0000-000000000001';
   e1 uuid := 'de000000-0000-0000-0000-0000000000e1';
   hr uuid := testhilfe.benutzer('hr');
-  sl uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
-  sl3 uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e3']::uuid[]);
-  rl uuid := testhilfe.benutzer('regionalleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl3 uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e3']::uuid[]);
+  rl uuid := testhilfe.benutzer('bereichsleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
   vw uuid := testhilfe.benutzer('verwaltung');
   dv uuid; dv2 uuid; dv3 uuid; m uuid; m2 uuid; n int; j jsonb; heute date := app.heute_wien();
 begin

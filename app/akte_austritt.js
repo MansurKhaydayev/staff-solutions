@@ -47,17 +47,17 @@ export async function austrittZeigen(bereich, k, stand, neuLaden) {
     knoepfe.push('<button type="button" class="knopf knopf-leise" id="austritt-melden">Austritt melden</button>');
     if (k.eintritt <= heute) knoepfe.push('<button type="button" class="knopf knopf-leise" id="nicht-angetreten">Nicht angetreten</button>');
   }
-  if (r.buero && ["austritt_gemeldet", "nicht_angetreten_gemeldet"].includes(status) && k.meldung_id) {
+  if (r.zentrale && ["austritt_gemeldet", "nicht_angetreten_gemeldet"].includes(status) && k.meldung_id) {
     knoepfe.push('<button type="button" class="knopf knopf-haupt" id="austritt-bestaetigen">Bestätigen</button>');
   }
-  if (r.buero && status !== "aktiv" && k.meldung_id) {
+  if (r.zentrale && status !== "aktiv" && k.meldung_id) {
     const unbestaetigt = status.endsWith("_gemeldet");
     knoepfe.push(`<button type="button" class="knopf knopf-leise" id="austritt-korrigieren">${unbestaetigt ? "Zurücknehmen" : "Korrigieren"}</button>`);
   }
   const buero = stand?.organisation?.buero_email;
-  if (!r.buero && buero && r.austritt_melden) {
+  if (!r.zentrale && buero && r.austritt_melden) {
     const betreff = encodeURIComponent(`Rückfrage: ${k.nachname} ${k.vorname}`);
-    knoepfe.push(`<a class="knopf knopf-leise" href="mailto:${text(encodeURIComponent(buero).replace(/%40/g, "@"))}?subject=${text(betreff)}">Rückfrage ans Büro</a>`);
+    knoepfe.push(`<a class="knopf knopf-leise" href="mailto:${text(encodeURIComponent(buero).replace(/%40/g, "@"))}?subject=${text(betreff)}">Rückfrage ans ${text(stand?.begriffe?.zentrale?.einzahl || "Büro")}</a>`);
   }
   bereich.innerHTML = `
     ${knoepfe.length ? `<div class="knopf-reihe austritt-knoepfe">${knoepfe.join("")}</div>` : ""}
@@ -141,7 +141,7 @@ async function formular(dialog, modus, k, aktuell, neuLaden) {
       ${modus === "austritt" || modus === "nicht_angetreten"
         ? `<label class="feld breit"><span>${nichtAngetreten ? "Grund" : "Notiz (freiwillig)"}</span><input name="notiz" maxlength="300"></label>` : ""}
       ${modus === "korrigieren" ? '<label class="feld breit"><span>Grund der Korrektur</span><input name="grund" maxlength="300"></label>' : ""}
-      ${modus === "austritt" && r.buero ? '<label class="ankreuzen"><input type="checkbox" name="gleich" checked> gleich bestätigen</label>' : ""}
+      ${modus === "austritt" && r.zentrale ? '<label class="ankreuzen"><input type="checkbox" name="gleich" checked> gleich bestätigen</label>' : ""}
       <p class="fehler" role="alert"></p>
       <div class="knopf-reihe">
         <button type="submit" class="knopf knopf-haupt">${modus === "bestaetigen" ? "Bestätigen" : modus === "korrigieren" ? "Korrektur speichern" : "Melden"}</button>
@@ -192,7 +192,7 @@ async function formular(dialog, modus, k, aktuell, neuLaden) {
     }
     // Meldungs-PDF für den Lohnverrechner gleich erzeugen. Gibt es nichts zu schicken (z. B. nie angemeldet), ist das kein Fehler.
     let hinweis = "";
-    if (pdf && r.buero && id) {
+    if (pdf && r.zentrale && id) {
       try {
         await api.mappe("meldung", { meldung_id: id });
       } catch (f) {

@@ -13,7 +13,7 @@ const REITER = [
   { name: "verlauf", titel: "Anstellung & Verlauf", sichtbar: (r) => r.personendaten, modul: "./akte_verlauf.js" },
   { name: "dokumente", titel: "Dokumente", sichtbar: (r) => r.dokumente, modul: "./akte_dokumente.js" },
   { name: "lohn", titel: "Lohnverrechnung", sichtbar: (r) => r.lohnverrechnung, modul: "./akte_stammdaten.js" },
-  { name: "protokoll", titel: "Protokoll", sichtbar: (r) => r.buero, modul: "./akte_protokoll.js" },
+  { name: "protokoll", titel: "Protokoll", sichtbar: (r) => r.zentrale, modul: "./akte_protokoll.js" },
 ];
 
 let geladen = { dv: null, kopf: null };
@@ -82,7 +82,7 @@ function status(k, heute) {
 }
 
 // Unterschriftsmappe: Personalbüro und Leitungen mit Dokumente-Recht (prüft auch die Datenbank)
-const darfMappe = (k, stand) => k.rechte.buero || (k.rechte.dokumente && ["studioleitung", "regionalleitung"].includes(stand?.profil?.rolle));
+const darfMappe = (k, stand) => k.rechte.zentrale || (k.rechte.dokumente && stand?.recht?.gruppe === "leitung");
 
 function kopfZeichnen(k, stand) {
   const aktiv = imDienst(k.status, k.austritt, heuteIso());
@@ -169,7 +169,7 @@ async function uebersichtZeichnen(ziel, k, stand, neuLaden) {
       $("#onboarding-liste").innerHTML = `<li class="fehler">${text(fehler.message)}</li>`;
     }
   }
-  if (r.buero && r.personendaten) {
+  if (r.zentrale && r.personendaten) {
     try {
       const { aenderungKnopf } = await import("./akte_stammdaten.js");
       aenderungKnopf($("#aenderung-personendaten"), "personendaten", k, stand, neuLaden, $("#uebersicht-dialog"));
