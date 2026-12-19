@@ -3,6 +3,7 @@
 import * as api from "./api.js";
 import { stammdatenFeldPruefen, heuteIso } from "./pruefungen.js";
 import { hochladenDialog } from "./akte_dokumente.js";
+import { fehlerzeilenBeobachten } from "./feldfehler.js";
 import { $, text, datum } from "./hilfen.js";
 
 const FELDER = {
@@ -118,6 +119,7 @@ export function aenderungDialog(bereich, stufe, aktuell, kopf, stand, fertig) {
       </div>
     </form>`;
   const form = $("#aenderung-form");
+  fehlerzeilenBeobachten(form);
   const e = form.elements;
   form.querySelector("[data-aktion=abbrechen]").addEventListener("click", () => { bereich.innerHTML = ""; });
   form.addEventListener("submit", async (ev) => {

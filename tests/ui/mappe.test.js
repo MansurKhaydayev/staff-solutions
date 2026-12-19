@@ -186,7 +186,7 @@ async function teilFormular(browser) {
   pruefe(erfasst.length === 0, "nicht gespeichert");
   pruefe(await p.$eval("#dringend-grund-feld", (e) => e.hidden), "Grund-Feld erst nach dem Häkchen");
   await p.check('#dienstzettel [name="dringend"]');
-  pruefe(!(await p.$("#fehler-eintritt")), "mit „Dringende Anmeldung“ keine Frist-Meldung");
+  pruefe(!(await p.textContent("#fehler-eintritt")), "mit „Dringende Anmeldung“ keine Frist-Meldung");
   await p.click("#speichern");
   pruefe((await p.textContent("#fehler-dringend_grund")).includes("Grund"), "Grund ist Pflicht");
   await p.fill('#dienstzettel [name="dringend_grund"]', "Krankheitsausfall im Studio");
