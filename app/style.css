@@ -1102,3 +1102,25 @@ a:hover { color: var(--tanne); }
   margin-bottom: calc(.3rem + max(1.15rem, var(--fehler-hoehe, 0px)));
 }
 .reihe:has(> .feld > .feld-fehler) + .reihe { margin-top: .5rem; }
+
+/* ---------- Schnelle Suche (Seitenleiste) ---------- */
+.schnellsuche { position: relative; margin: 0 0 1rem; }
+.schnellsuche-lupe { position: absolute; left: 1rem; top: 1.5rem; transform: translateY(-50%); color: #dbe9f6; pointer-events: none; }
+.schnellsuche input {
+  width: 100%; min-height: 3rem; padding: 0 1rem 0 2.75rem; border-radius: 18px; font: inherit; color: #fff;
+  background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .35);
+}
+.schnellsuche input::placeholder { color: #dbe9f6; opacity: 1; }
+.schnellsuche input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #0a4174; }
+.schnellsuche-treffer {
+  list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .25rem;
+}
+.schnellsuche-treffer:empty { display: none; }
+.schnellsuche-treffer [role=option], .schnellsuche-leer {
+  display: grid; gap: .1rem; min-height: 3rem; padding: .5rem .9rem; border-radius: 14px; align-content: center;
+  background: rgba(255, 255, 255, .94); color: #001d39; cursor: pointer;
+}
+.schnellsuche-leer { cursor: default; color: #243f5c; }
+.schnellsuche-treffer [role=option]:hover, .schnellsuche-treffer [aria-selected="true"] { outline: 2px solid #ffe58a; outline-offset: -2px; }
+.schnellsuche-name { font-weight: 700; }
+.schnellsuche-info { font-size: .8125rem; color: #243f5c; }

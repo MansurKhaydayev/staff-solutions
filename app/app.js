@@ -11,6 +11,7 @@ import { menueEinrichten } from "./menue.js";
 import { avatarFarbe, tagesgruss } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
 import { fehlerzeilenAnlegen } from "./feldfehler.js";
+import { sucheEinrichten } from "./suche.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -115,6 +116,7 @@ function zeigeAnmeldeFehler(text) {
 
 async function abmelden() {
   await api.abmelden().catch(() => {});
+  stand.liste = [];   // die nächste Person sieht nichts von der vorigen (auch nicht in der Suche)
   location.hash = "";
   ansicht("anmeldung");
 }
@@ -184,6 +186,25 @@ async function stammdatenLaden() {
   funktionenFuellen();
   standorteFuellen();
   filterFuellen();
+  sucheEinrichten({
+    liste: () => stand.liste || [],
+    laden: verzeichnisLaden,
+    aktiv: (z) => imDienst(z.status, z.austritt, heuteIso()),
+    beschreiben: trefferText,
+    oeffnen: (id) => { location.hash = `#akte/${id}/uebersicht`; },
+  });
+}
+
+// Zweite Zeile eines Suchtreffers: Funktion · Arbeitsort · Status
+function trefferText(z) {
+  const heute = heuteIso();
+  const s = stand.standorte.find((x) => x.id === z.heimstandort_id);
+  const etikett = statusEtikett(z.status, z, heute);
+  const status = etikett ? etikett.text
+    : z.austritt && z.austritt < heute ? `Austritt ${datumAT(z.austritt)}`
+      : z.angemeldet === false ? "noch nicht angemeldet" : "";
+  return [stand.funktionen.find((f) => f.id === z.funktion_id)?.name, s?.name || s?.vertragsbezeichnung, status]
+    .filter(Boolean).join(" · ");
 }
 
 // Anzeigewörter der Firma (Tabelle begriff); fehlt eine Zeile, gelten die bisherigen Wörter
@@ -465,9 +486,8 @@ function filterFuellen() {
     stand.standorte.map((s) => `<option value="${s.id}">${text(s.vertragsbezeichnung || s.name)}</option>`).join("");
 }
 
-async function listeLaden() {
-  akteVergessen();
-  try {
+// Verzeichnis und Status laden (für Liste und Suche)
+async function verzeichnisLaden() {
     // Das Verzeichnis liefert nur die Spalten, die diese Rolle sehen darf
     // Status (Austritt gemeldet, abgemeldet, nicht angetreten …) kommt getrennt; fehlt er, gilt das Austrittsdatum
     const [zeilen, status] = await Promise.all([
@@ -484,6 +504,12 @@ async function listeLaden() {
       created_at: z.erfasst_am,
       person: { vorname: z.vorname, nachname: z.nachname },
     }));
+}
+
+async function listeLaden() {
+  akteVergessen();
+  try {
+    await verzeichnisLaden();
     listeZeigen();
   } catch (fehler) {
     stand.liste = [];
