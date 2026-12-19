@@ -3,6 +3,7 @@ import * as api from "./api.js";
 import { stundenanpassungPruefen } from "./pruefungen.js";
 import { $, text, ART, stunden, geld, datum } from "./hilfen.js";
 import { hochladenDialog } from "./akte_dokumente.js";
+import { fehlerzeilenBeobachten } from "./feldfehler.js";
 
 export async function zeigen(ziel, kopf, stand, neuLaden) {
   const r = kopf.rechte;
@@ -112,6 +113,7 @@ function formularZeigen(bereich, { kopf, stand, letzter, letzterNetto, neuLaden 
       </div>
     </form>`;
   const form = $("#stundenanpassung");
+  fehlerzeilenBeobachten(form);
   const werte = () => {
     const e = form.elements;
     return { gueltig_ab: e.gueltig_ab.value, beschaeftigungsart: e.beschaeftigungsart.value,

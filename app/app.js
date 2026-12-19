@@ -10,6 +10,7 @@ import { startseiteZeigen } from "./startseite.js";
 import { menueEinrichten } from "./menue.js";
 import { avatarFarbe, tagesgruss } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
+import { fehlerzeilenAnlegen } from "./feldfehler.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -45,6 +46,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (gruss) gruss.textContent = tagesgruss();
 
   const form = $("#dienstzettel");
+  fehlerzeilenAnlegen(form);
   form.addEventListener("input", aktualisieren);
   form.addEventListener("change", (e) => {
     beruehrt.add(e.target.name);
@@ -263,23 +265,16 @@ function auswahl(w) {
   };
 }
 
-// Fehlertext direkt unter dem Feld anzeigen oder entfernen
+// Fehlertext direkt unter dem Feld anzeigen oder leeren.
+// Das Meldungsfeld bleibt immer stehen (siehe feldfehler.js), damit nichts verrutscht.
 function feldMeldung(feld, meldung) {
-  const label = feld.closest("label");
-  if (!label) return;
-  let el = label.querySelector(".feld-fehler");
+  const el = feld.closest("label")?.querySelector(":scope > .feld-fehler");
+  if (!el) return;
+  el.textContent = meldung || "";
   if (meldung) {
-    if (!el) {
-      el = document.createElement("small");
-      el.className = "feld-fehler";
-      el.id = `fehler-${feld.name}`;
-      label.append(el);
-    }
-    el.textContent = meldung;
     feld.setAttribute("aria-invalid", "true");
     feld.setAttribute("aria-describedby", el.id);
   } else {
-    el?.remove();
     feld.removeAttribute("aria-invalid");
     feld.removeAttribute("aria-describedby");
   }

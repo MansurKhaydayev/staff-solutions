@@ -1084,3 +1084,21 @@ a:hover { color: var(--tanne); }
 .marke-staff { font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
 .marke-solutions { font-weight: 500; font-size: .5em; text-transform: uppercase; letter-spacing: .32em; margin-top: .35em; opacity: .85; }
 .anmelde-marke .marke-zeichen { width: 3rem; }
+
+/* ---------- Fehlermeldungen unter Feldern verschieben nichts ----------
+   Früher stand die Meldung im Fluss unter dem Feld: Das Feld wurde höher, die Nachbarfelder rutschten
+   (Reihen sind unten bündig) und alles darunter ebenso. Jetzt liegt die Meldung frei unter dem Eingabefeld,
+   und unter jeder Reihe mit Meldungsfeldern ist immer Platz für eine Zeile. Ist eine Meldung länger, setzt
+   feldfehler.js --fehler-hoehe für alle Felder dieser Zeile, damit sie auf einer Linie bleiben. */
+.feld:has(> .feld-fehler) { position: relative; }
+.feld > .feld-fehler {
+  position: absolute; top: calc(100% + .2rem); left: 0; right: 0;
+  overflow-wrap: anywhere;
+}
+.feld > .feld-fehler:empty { visibility: hidden; }
+.reihe:has(> .feld > .feld-fehler) { row-gap: .25rem; }
+.reihe:has(> .feld > .feld-fehler) > .feld,
+:not(.reihe) > .feld:has(> .feld-fehler) {
+  margin-bottom: calc(.3rem + max(1.15rem, var(--fehler-hoehe, 0px)));
+}
+.reihe:has(> .feld > .feld-fehler) + .reihe { margin-top: .5rem; }
