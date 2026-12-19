@@ -4,6 +4,7 @@
 import * as api from "./api.js";
 import { $, text, datum, ART } from "./hilfen.js";
 import * as k from "./kennzahlen.js";
+import { punktText, ueberfaellig } from "./offene_punkte.js";
 
 export const MONATE = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
   "September", "Oktober", "November", "Dezember"];
@@ -311,14 +312,44 @@ function personenListe(eintraege, zusatz) {
     (eintraege.length > 6 ? `<p class="leise">und ${eintraege.length - 6} weitere</p>` : "");
 }
 
+// Offene Punkte direkt zeigen: die ersten 5, überfällige zuerst (rot), dann nach Datum
+const ERSTE = 5;
+function zuTunOffen(heute) {
+  const alle = geladen.offen || [];
+  if (!alle.length) return "";
+  const sortiert = [...alle].sort((a, b) => (Number(ueberfaellig(b, heute)) - Number(ueberfaellig(a, heute)))
+    || (a.datum || "9999").localeCompare(b.datum || "9999") || `${a.nachname}`.localeCompare(`${b.nachname}`, "de"));
+  const zeilen = sortiert.slice(0, ERSTE).map((p) => `<li${ueberfaellig(p, heute) ? ' class="ueberfaellig"' : ""}>
+      <a href="#akte/${text(p.dienstverhaeltnis_id)}/uebersicht">${text(`${p.nachname || ""} ${p.vorname || ""}`.trim() || "–")}</a>
+      <span class="was">${text(punktText(p))}${p.datum ? ` · ${text(datum(p.datum))}` : ""}</span></li>`).join("");
+  return zuTunKasten("offen", "#offen", "Offene Punkte", alle.length, zeilen,
+    `Alle ${zahl(alle.length)} offenen Punkte`);
+}
+
+function zuTunUnterschreiben() {
+  const alle = geladen.unterschreiben || [];
+  if (!alle.length) return "";
+  const zeilen = alle.slice(0, ERSTE).map((e) => `<li${e.dringend_grund ? ' class="ueberfaellig"' : ""}>
+      <a href="#unterschreiben">${text(`${e.nachname || ""} ${e.vorname || ""}`.trim() || "–")}</a>
+      <span class="was">${text([e.dringend_grund ? "dringend" : "", e.arbeitsort, e.eintritt ? `ab ${datum(e.eintritt)}` : ""]
+        .filter(Boolean).join(" · "))}</span></li>`).join("");
+  return zuTunKasten("unterschreiben", "#unterschreiben", "Zu unterschreiben", alle.length, zeilen, `Alle ${zahl(alle.length)} ansehen`);
+}
+
+function zuTunKasten(art, ziel, titel, anzahl, zeilen, alleText) {
+  return `<div class="karte achtung zu-tun-kasten ${art}">
+    <h3><a href="${ziel}">${text(titel)}</a> <span class="anzahl">${zahl(anzahl)}</span></h3>
+    <ul class="personen zu-tun-liste">${zeilen}</ul>
+    ${anzahl > ERSTE ? `<a class="alle" href="${ziel}">${text(alleText)}</a>` : ""}
+  </div>`;
+}
+
 function teilAchtung(stand, zeilen, heute, probezeit) {
   const h = k.hinweise(zeilen, heute, probezeit, 30);
   // Nur Kästen mit Einträgen; ist nichts los, steht ein ruhiger Satz statt vier leerer Kästen
   const box = (titel, eintraege, zusatz) => (eintraege.length
     ? `<div class="karte achtung"><h3>${text(titel)} <span class="anzahl">${zahl(eintraege.length)}</span></h3>${personenListe(eintraege, zusatz)}</div>` : "");
-  const zuTun = [];
-  if (geladen.offen) zuTun.push(`<a class="karte zu-tun" href="#offen"><span class="kachel-wert">${zahl(geladen.offen.length)}</span>Offene Punkte</a>`);
-  if (geladen.unterschreiben) zuTun.push(`<a class="karte zu-tun" href="#unterschreiben"><span class="kachel-wert">${zahl(geladen.unterschreiben.length)}</span>Zu unterschreiben</a>`);
+  const zuTun = [zuTunOffen(heute), zuTunUnterschreiben()].filter(Boolean);
   const kaesten = [
     box("Noch nicht angemeldet", h.nichtAngemeldet, (z) => `ab ${datum(z.eintritt)}`),
     box("Kommende Dienstantritte", h.kommend, (z) => datum(z.eintritt)),
@@ -327,7 +358,7 @@ function teilAchtung(stand, zeilen, heute, probezeit) {
   ].join("");
   return `<section class="start-teil" aria-labelledby="t-achtung">
     <h2 id="t-achtung">Was ansteht <small>nächste 30 Tage</small></h2>
-    ${zuTun.length ? `<div class="zu-tun-reihe">${zuTun.join("")}</div>` : ""}
+    ${zuTun.length ? `<div class="zu-tun-raster">${zuTun.join("")}</div>` : ""}
     ${kaesten ? `<div class="achtung-raster">${kaesten}</div>`
       : '<p class="karte start-ruhig">Nichts Dringendes in den nächsten 30 Tagen.</p>'}
   </section>`;

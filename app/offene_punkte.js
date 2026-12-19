@@ -21,7 +21,7 @@ const ARTEN = {
 };
 
 // rot: Abmeldefrist abgelaufen oder Storno ausständig
-const ueberfaellig = (p, heute) => p.art === "storno" || (p.art === "abmeldung" && p.datum && p.datum < heute);
+export const ueberfaellig = (p, heute) => p.art === "storno" || (p.art === "abmeldung" && p.datum && p.datum < heute);
 
 export function punktText(p) {
   switch (p.art) {

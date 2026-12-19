@@ -20,12 +20,26 @@ function daten() {
   return d;
 }
 
+// 7 offene Punkte, einer überfällig (Abmeldefrist gestern abgelaufen)
+const punkt = (id, nachname, art, beschreibung, datum = null) => ({ dienstverhaeltnis_id: id, vorname: "Demo", nachname, standort_id: "s1",
+  art, beschreibung, datum });
+const OFFEN = [
+  punkt("p1", "Adler", "sv_nummer", "Versicherungsnummer nachreichen"),
+  punkt("p2", "Brunner", "dienstzettel", "Dienstzettel unterschreiben lassen", plus(2)),
+  punkt("p3", "Cerny", "onboarding", "Datenschutzerklärung"),
+  punkt("p4", "Zach", "abmeldung", "Abmeldung übermitteln bis gestern", plus(-1)),
+  punkt("p5", "Egger", "arbeitgeber", "Arbeitgeber-Unterschrift fehlt", plus(4)),
+  punkt("p6", "Fuchs", "uebermittlung", "An Lohnverrechner übermitteln"),
+  punkt("p7", "Gruber", "abschrift", "Abschrift der Abmeldung aushändigen"),
+];
+
 function rpcFuer(d, extra = {}) {
   return {
     analyse_recht_setzen: (b, seite) => { (seite.gesetzt ||= []).push(b); return null; },
     mitarbeiter_verzeichnis: (_, seite) => verzeichnisFuer(d.belegschaft, d.rollen_recht.find((r) => r.rolle === seite.rolle)),
-    offene_punkte: () => [{ art: "a" }, { art: "b" }, { art: "c" }],
-    arbeitgeber_offen: () => [{ dokument_id: "x" }],
+    offene_punkte: () => OFFEN,
+    arbeitgeber_offen: () => [{ dokument_id: "x", dienstverhaeltnis_id: "dA", vorname: "Eva", nachname: "Aigner", arbeitsort: "DemoFit Leoben",
+      eintritt: plus(3), dringend_grund: null }],
     ...extra,
   };
 }
@@ -68,8 +82,15 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
     pruefe(await p.$$eval(".achtung h3", (h) => h.some((x) => x.textContent.includes("Befristung endet"))),
       "Personalbüro sieht ablaufende Befristungen");
     pruefe(await p.$eval(".achtung-raster", (e) => e.textContent.includes("Noch nicht angemeldet")), "Liste „Noch nicht angemeldet“");
-    pruefe(await p.$eval('a.zu-tun[href="#offen"] .kachel-wert', (e) => e.textContent) === "3", "Offene Punkte: 3 mit Link");
-    pruefe(Boolean(await p.$('a.zu-tun[href="#unterschreiben"]')), "Zu unterschreiben mit Link");
+    const offen = await p.$$eval(".zu-tun-kasten.offen li", (li) => li.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
+    pruefe(offen.length === 5, `Startseite zeigt die ersten 5 offenen Punkte (${offen.length})`);
+    pruefe(offen[0]?.includes("Zach") && await p.$eval(".zu-tun-kasten.offen li", (li) => li.classList.contains("ueberfaellig")),
+      `überfälliger Punkt steht oben und ist markiert (${offen[0]})`);
+    pruefe(offen.some((x) => x.includes("Adler") && x.includes("Versicherungsnummer")), "Zeile nennt Person und was fehlt");
+    pruefe((await p.textContent('.zu-tun-kasten.offen a.alle[href="#offen"]')).includes("Alle 7 offenen Punkte"), "Link „Alle 7 offenen Punkte“");
+    pruefe(await p.$eval('.zu-tun-kasten.offen li a[href^="#akte/p4"]', (a) => Boolean(a)), "Name führt zur Akte");
+    pruefe((await p.textContent(".zu-tun-kasten.unterschreiben")).includes("Aigner Eva"), "Zu unterschreiben zeigt die Person");
+    pruefe(Boolean(await p.$('.zu-tun-kasten.unterschreiben a[href="#unterschreiben"]')), "Zu unterschreiben mit Link");
     pruefe(await p.$$eval("svg[role=img]", (s) => s.length) === 2, "zwei Diagramme mit Beschreibung");
     await p.screenshot({ path: `${OUT}/startseite-hr.png`, fullPage: true });
 
@@ -186,7 +207,7 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
       "ohne Personendaten keine Befristungen");
     pruefe(await sl.$eval('#start-steuerung select[name="arbeitsort"]', (s) => s.closest("label").hidden),
       "bei nur einem Arbeitsort keine Ortsauswahl");
-    pruefe(!(await sl.$('a.zu-tun[href="#unterschreiben"]')), "ohne Arbeitgeber-Recht kein „Zu unterschreiben“");
+    pruefe(!(await sl.$(".zu-tun-kasten.unterschreiben")), "ohne Arbeitgeber-Recht kein „Zu unterschreiben“");
     pruefe(await sl.$eval("#start-pdf", (e) => e.hidden), "Studioleitung: kein Download-Knopf");
     pruefe(!(await sl.$("[data-analyse-recht]")), "Studioleitung: keine Rechte-Verwaltung");
     pruefe(sl.jsFehler.length === 0, `keine JS-Fehler (${sl.jsFehler.join("; ")})`);
@@ -209,6 +230,14 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
     await v.screenshot({ path: `${OUT}/startseite-handy.png`, fullPage: true });
     pruefe(v.jsFehler.length === 0, `keine JS-Fehler (${v.jsFehler.join("; ")})`);
     await v.close();
+
+    // ------------------------------------------------ Nichts offen: keine Kästen
+    const n = await neueSeite(browser, d, { rpc: rpcFuer(d, { offene_punkte: () => [], arbeitgeber_offen: () => [] }) });
+    await anmelden(n, "hr@demo.invalid");
+    await n.waitForSelector("#t-monat");
+    pruefe(!(await n.$(".zu-tun-kasten")), "ohne offene Punkte und Unterschriften keine Kästen");
+    pruefe(n.jsFehler.length === 0, `keine JS-Fehler (${n.jsFehler.join("; ")})`);
+    await n.close();
 
     // ------------------------------------------------ Fehler beim Laden
     const f = await neueSeite(browser, d, { rpc: rpcFuer(d, { mitarbeiter_verzeichnis: () => ({ status: 500, body: { message: "kaputt" } }) }) });
