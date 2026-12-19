@@ -1,4 +1,4 @@
-// Erzeugt Muster-PDFs mit erfundenen Demo-Daten zum Vorzeigen (Dienstzettel und eine Onboarding-Unterlage).
+// Erzeugt Muster-PDFs mit erfundenen Demo-Daten zum Vorzeigen (Dienstzettel, Dienstvertrag, eine Onboarding-Unterlage).
 // Aufruf: NODE_PATH=$(npm root -g) node supabase/functions/mappe/muster.mjs docs/muster
 import { createRequire } from "node:module";
 import { writeFileSync, mkdirSync } from "node:fs";
@@ -66,5 +66,31 @@ const onboarding = {
 };
 writeFileSync(`${ziel}/onboarding-muster.pdf`, await pdfErstellen(pdfLib, onboarding, {
   mitarbeiter: { png: mitarbeiter, ort: "Leoben", datum: "24.11.2026" },
+}, schrift));
+// Dienstvertrag: Abschnitte wie die Demo-Vorlage „Dienstvertrag allgemein (Demo)“ (befristet, Teilzeit)
+const abschnitt = (titel, text) => ({ titel, text: `${text} (Demo-Text)` });
+const vertragAbschnitte = [
+  abschnitt("Beginn und Dauer", "Das Dienstverhältnis zwischen DemoFit Steiermark GmbH und Frau Anna Berger beginnt am 01.12.2026 und ist bis 28.02.2027 befristet. Es endet mit diesem Tag, ohne dass es einer Kündigung bedarf."),
+  abschnitt("Probezeit", "Die Probezeit beträgt 1 Monat. In dieser Zeit kann das Dienstverhältnis von beiden Seiten jederzeit ohne Angabe von Gründen gelöst werden."),
+  abschnitt("Arbeitsort", "Der gewöhnliche Arbeitsort ist DemoFit Leoben. Der Arbeitgeber kann den Arbeitnehmer vorübergehend auch an anderen Standorten einsetzen."),
+  abschnitt("Tätigkeit", "Der Arbeitnehmer wird als Servicekraft beschäftigt. Zu den Aufgaben gehören: Betreuung und Beratung der Mitglieder, Empfang und Check-in, Probetrainings, Verkauf von Mitgliedschaften und Getränken, Sauberkeit auf der Trainingsfläche."),
+  abschnitt("Arbeitszeit", "Die Beschäftigung erfolgt in Teilzeit im Ausmaß von 20 Stunden pro Woche an 5 Tagen. Die Lage der Arbeitszeit richtet sich nach dem Dienstplan."),
+  abschnitt("Mehrarbeit bei Teilzeit", "Mehrarbeit über das vereinbarte Ausmaß hinaus wird nur auf Anordnung geleistet und nach den gesetzlichen Bestimmungen abgegolten."),
+  abschnitt("Entgelt", "Das Entgelt beträgt € 1.300,00 brutto monatlich. Es wird bis zum 5. des Folgemonats auf das bekanntgegebene Konto überwiesen."),
+  abschnitt("Sonderzahlungen", "Sonderzahlungen: 13. und 14. Gehalt laut gesonderter Vereinbarung."),
+  abschnitt("Urlaub", "Der Urlaubsanspruch richtet sich nach dem Urlaubsgesetz."),
+  abschnitt("Verschwiegenheit", "Der Arbeitnehmer behandelt Betriebs- und Geschäftsgeheimnisse sowie Daten der Mitglieder vertraulich, auch nach dem Ende des Dienstverhältnisses."),
+  abschnitt("Schlussbestimmungen", "Änderungen dieses Vertrags bedürfen der Schriftform. Der Arbeitnehmer hat eine Ausfertigung dieses Vertrags erhalten."),
+].map((a, i) => ({ ...a, titel: `§ ${i + 1} ${a.titel}` }));
+const dienstvertrag = {
+  art: "dienstvertrag", dokument_nr: "4c8d2e10-demo", inhalt_hash: "e4d909c290d0fb1ca068ffaddf22cbd0",
+  kopf, titel: "DIENSTVERTRAG", untertitel: "Dienstvertrag allgemein (Demo)",
+  felder: dienstzettel.felder.slice(0, 2),
+  abschnitte: vertragAbschnitte,
+  unterschrift_zeilen: dienstzettel.unterschrift_zeilen,
+};
+writeFileSync(`${ziel}/dienstvertrag-muster.pdf`, await pdfErstellen(pdfLib, dienstvertrag, {
+  mitarbeiter: { png: mitarbeiter, ort: "Leoben", datum: "24.11.2026" },
+  arbeitgeber: { png: arbeitgeber, ort: "Graz", datum: "25.11.2026" },
 }, schrift));
 console.log(`Muster geschrieben nach ${ziel}`);
