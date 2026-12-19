@@ -1,4 +1,5 @@
-// Seite „Zu unterschreiben“ (#unterschreiben): Geschäftsführung unterschreibt Dienstzettel als Arbeitgeber.
+// Seite „Zu unterschreiben“ (#unterschreiben): Geschäftsführung unterschreibt Dienstzettel und Dienstvertrag als Arbeitgeber.
+// Der Vertrag steht direkt nach dem Dienstzettel derselben Person (Reihenfolge aus der Datenbank).
 // Sichtbar nur mit dem Recht „Arbeitgeber-Unterschrift“ (prüft auch die Datenbank).
 import * as api from "./api.js";
 import { $, text, datum } from "./hilfen.js";
@@ -7,6 +8,8 @@ import { blatt, base64 } from "./mappe.js";
 import { unterschriftsFeld } from "./unterschrift.js";
 
 let eintraege = [];
+const NAME = { dienstzettel: "Dienstzettel", dienstvertrag: "Dienstvertrag" };
+const name = (typ) => NAME[typ] || "Dienstzettel";
 let eingerichtet = false;
 
 export async function arbeitgeberZeigen() {
@@ -18,7 +21,7 @@ export async function arbeitgeberZeigen() {
   $("#ag-leer").hidden = true;
   $("#ag-liste").innerHTML = '<li class="leer-zustand">Wird geladen …</li>';
   try {
-    eintraege = await api.funktion("arbeitgeber_offen");
+    eintraege = await api.funktion("arbeitgeber_offen_liste");
   } catch (fehler) {
     eintraege = [];
     $("#ag-liste").innerHTML = `<li class="fehler">Die Liste konnte nicht geladen werden: ${text(fehler.message)}</li>`;
@@ -34,14 +37,17 @@ function zeichnen() {
       <div class="ag-zeile">
         <div>
           <strong>${text(`${e.nachname} ${e.vorname}`)}</strong>
+          <span class="merkmal ag-typ">${text(name(e.typ))}</span>
           ${e.dringend_grund ? '<span class="merkmal merkmal-fehlt">Dringend</span>' : ""}
           <div class="ag-unterzeile">${text(e.arbeitsort)} · Dienstantritt ${text(datum(e.eintritt))}
             · vom Mitarbeiter unterschrieben am ${text(datum(e.unterschrieben_am))}</div>
           ${e.dringend_grund ? `<div class="ag-grund">Grund: ${text(e.dringend_grund)}</div>` : ""}
         </div>
         <div class="knopf-reihe">
-          <button type="button" class="knopf knopf-leise" data-ansehen="${text(e.dokument_id)}">Ansehen</button>
-          <button type="button" class="knopf knopf-haupt" data-unterschreiben="${text(e.dokument_id)}">Unterschreiben</button>
+          <button type="button" class="knopf knopf-leise" data-ansehen="${text(e.dokument_id)}"
+            aria-label="${text(`${name(e.typ)} ${e.vorname} ${e.nachname} ansehen`)}">Ansehen</button>
+          <button type="button" class="knopf knopf-haupt" data-unterschreiben="${text(e.dokument_id)}"
+            aria-label="${text(`${name(e.typ)} ${e.vorname} ${e.nachname} unterschreiben`)}">Unterschreiben</button>
         </div>
       </div>
     </li>`).join("");
@@ -71,11 +77,11 @@ async function ansehen(knopf, pfad) {
 }
 
 async function unterschreibenOeffnen(li, e) {
-  document.querySelector("#ag-bereich")?.remove();   // immer nur ein Dienstzettel offen
+  document.querySelector("#ag-bereich")?.remove();   // immer nur ein Dokument offen
   const bereich = document.createElement("div");
   bereich.id = "ag-bereich";
   bereich.className = "ag-bereich";
-  bereich.innerHTML = '<p class="leer-zustand">Dienstzettel wird geladen …</p>';
+  bereich.innerHTML = `<p class="leer-zustand">${name(e.typ)} wird geladen …</p>`;
   li.append(bereich);
   let a;
   try {
@@ -87,7 +93,7 @@ async function unterschreibenOeffnen(li, e) {
   bereich.innerHTML = `
     ${blatt(a.inhalt)}
     <section class="mappe-unterschrift" aria-label="Arbeitgeber-Unterschrift">
-      <label class="ankreuzen"><input type="checkbox" id="ag-geprueft"> Ich habe den Dienstzettel geprüft.</label>
+      <label class="ankreuzen"><input type="checkbox" id="ag-geprueft"> Ich habe den ${text(name(e.typ))} geprüft.</label>
       <p class="mappe-ort">${text(a.arbeitgeber_ort || "")}, ${text(datum(heuteWien()))}</p>
       <div id="unterschrift-feld" class="unterschrift-feld"></div>
       <div class="unterschrift-unter"><span>Arbeitgeber</span>
@@ -110,7 +116,7 @@ async function unterschreibenOeffnen(li, e) {
   const knopf = bereich.querySelector("#ag-unterschreiben");
   knopf.addEventListener("click", async () => {
     if (sendet) return;
-    if (!bereich.querySelector("#ag-geprueft").checked) return meldung("Bitte bestätigen, dass du den Dienstzettel geprüft hast.");
+    if (!bereich.querySelector("#ag-geprueft").checked) return meldung(`Bitte bestätigen, dass du den ${name(e.typ)} geprüft hast.`);
     if (feld.leer()) return meldung("Bitte unterschreiben.");
     sendet = true;
     knopf.disabled = true;
@@ -118,7 +124,7 @@ async function unterschreibenOeffnen(li, e) {
     meldung("");
     try {
       await api.mappe("arbeitgeber", { dokument_id: e.dokument_id, fassung: a.fassung, png_base64: await base64(await feld.png()) });
-      $("#ag-status").textContent = `Unterschrieben: Dienstzettel ${e.nachname} ${e.vorname}.`;
+      $("#ag-status").textContent = `Unterschrieben: ${name(e.typ)} ${e.nachname} ${e.vorname}.`;
       await arbeitgeberZeigen();
     } catch (fehler) {
       meldung(fehler.message);

@@ -614,6 +614,48 @@ angezeigt wird (Filter, Suche, Sortierung), als CSV mit Semikolon, die Excel dir
   ausführt. Telefonnummern werden darum als `0043 …` statt `+43 …` geschrieben.
 - Technisch: `app/export.js` (CSV), `app/suche.js` (Suche), Migrationen 041 und 042, DB-Test 21.
 
+## 11b. Der Dienstvertrag (seit 19.12.2026)
+
+Zusätzlich zum Dienstzettel kann die Unterschriftsmappe einen **Dienstvertrag** enthalten. Die Reihenfolge ist
+immer: Dienstzettel → Dienstvertrag → Onboarding-Unterlagen. Rechtlich ist das nur eine Orientierung; den
+Vertragstext sollte eine Fachperson (Arbeitsrecht) freigeben.
+
+**Einschalten:** Einstellungen → „Dienstvertrag“ → „Dienstvertrag in der Unterschriftsmappe verwenden“ (nur Admin).
+Ab dem Einschalt-Tag gilt er für neue Dienstverhältnisse mit Dienstantritt ab diesem Tag (`organisation.vertrag_ab`).
+Bestehende Mappen ändern sich nicht.
+
+**Vorlagen:** Der Text besteht aus Abschnitten (Titel, Text, „Erscheint“). „Erscheint“ kann `immer`, „nur wenn
+befristet“, „nur wenn unbefristet“, „nur bei Teilzeit“, „nur wenn geringfügig“ oder „nur mit Zulage“ sein.
+- Eine Vorlage gilt für alle, für eine Funktion, für eine GmbH oder für Funktion und GmbH. Es gilt die genaueste
+  eingeschaltete Vorlage. Pro Bereich darf nur eine eingeschaltet sein.
+- Platzhalter in doppelten geschweiften Klammern, z. B. `{{vorname}}`, `{{brutto}}`, `{{taetigkeit}}`. Die Knöpfe
+  unter den Abschnitten fügen sie an der Schreibstelle ein. Ein Tippfehler wird beim Speichern abgelehnt, mit
+  Vorschlag („`{{gehalt}}` gibt es nicht. Meintest du `{{brutto}}`?“). Die Vorschau zeigt den Text mit einer
+  erfundenen Beispielperson.
+- Jede Änderung ist eine **neue Fassung**; die alte bleibt (`ersetzt_durch`). Jedes unterschriebene Dokument merkt
+  sich seine Fassung (`dokument.vertragsvorlage_id`). Nichts wird gelöscht.
+- Die **Tätigkeit** je Funktion steht in der Funktionen-Tabelle (Spalte „Tätigkeit“). Sie erscheint auch im
+  Dienstzettel („Servicekraft – Betreuung der Mitglieder“).
+
+**In der Mappe:** Den Vertrag kann man nicht ablehnen. Bei langen Verträgen gibt es oben eine Inhaltsübersicht.
+Fehlt eine Angabe, die ein Platzhalter braucht (z. B. Adresse oder Tätigkeit), ist „Unterschreiben“ gesperrt und
+die Mappe sagt, was fehlt. Am Ende fragt die Mappe: „Wie möchtest du deine Unterlagen erhalten?“ (ausgedruckt oder
+per E-Mail). Das Büro sieht die Wahl beim Vermerk „Ausgehändigt …“ in der Akte schon vorausgewählt.
+
+**Arbeitgeber:** Unter „Zu unterschreiben“ steht der Vertrag direkt nach dem Dienstzettel derselben Person, mit
+eigenem Merkmal. Jedes Dokument wird einzeln unterschrieben.
+
+**Unterschiede zum Dienstzettel:** Der Vertrag geht **nicht** an den Lohnverrechner (kein Knopf „übermittelt“).
+„Neu unterschreiben lassen“ beim Dienstzettel fordert den Vertrag mit an. Eine Papier-Notlösung für den Vertrag gibt
+es noch nicht.
+
+**Offene Punkte:** „Dienstvertrag fehlt“ und (nur Büro) „Vertragsvorlage fehlt“, wenn für eine Funktion keine
+Vorlage greift.
+
+Technisch: Migrationen 043–046, DB-Tests 22–24, `app/einstellungen_vertrag.js`, `app/vertrag.js`,
+`app/mappe.js`, Edge Function `mappe` (Muster-PDF: `node supabase/functions/mappe/muster.mjs`), UI-Test
+`tests/ui/vertrag.test.js`.
+
 ## 12. Tests ausführen
 
 | Art | Wie | Bestanden, wenn |

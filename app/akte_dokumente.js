@@ -34,9 +34,12 @@ function erlaubteKategorien(r) {
 export async function zeigen(ziel, kopf, stand, neuLaden) {
   const r = kopf.rechte;
   const dv = kopf.dienstverhaeltnis_id;
-  const [doks, checkliste] = await Promise.all([
+  const [doks, checkliste, uebergabe] = await Promise.all([
     api.lesen("dokument", `select=*&dienstverhaeltnis_id=eq.${dv}&order=created_at.desc`),
     api.funktion("onboarding_stand", { p_dienstverhaeltnis_id: dv }),
+    // Wahl aus der Mappe („Wie möchtest du deine Unterlagen erhalten?“), nur fürs Büro lesbar
+    r.zentrale ? api.lesen("unterlagen_uebergabe", `select=art&dienstverhaeltnis_id=eq.${dv}&order=erfasst_am.desc&limit=1`)
+      .then((x) => x[0]?.art || null).catch(() => null) : Promise.resolve(null),
   ]);
   const erlaubt = erlaubteKategorien(r);
 
@@ -67,7 +70,7 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
         return await neuLaden();
       } catch (f) { k.disabled = false; return alertText(k, f.message); }
     }
-    if (dz) return dienstzettelAktion($("#dz-bereich"), k.dataset.ausgehaendigt ? "ausgehaendigt" : "neu", dz, neuLaden);
+    if (dz) return dienstzettelAktion($("#dz-bereich"), k.dataset.ausgehaendigt ? "ausgehaendigt" : "neu", dz, neuLaden, uebergabe);
     const dok = doks.find((x) => x.id === (k.dataset.ansehen || k.dataset.laden || k.dataset.nachweis || k.dataset.ersetzen));
     if (k.dataset.ansehen || k.dataset.laden) return dateiOeffnen(k, dok.datei_pfad, Boolean(k.dataset.laden));
     if (k.dataset.nachweis || k.dataset.ersetzen) {
@@ -79,6 +82,9 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
 
 const GEMELDET = ["austrittsmeldung", "stornomeldung", "korrekturmeldung"];
 const ART_AUSGEHAENDIGT = { ausdruck: "Ausdruck", email: "E-Mail" };
+// Dienstzettel und Dienstvertrag: unterschrieben in der Mappe, gleiche Vermerke (nur der Dienstzettel geht an den Lohnverrechner)
+const VEREINBARUNG = ["dienstzettel", "dienstvertrag"];
+const NAME = { dienstzettel: "Dienstzettel", dienstvertrag: "Dienstvertrag" };
 
 function dienstzettelVermerke(d) {
   const v = [];
@@ -97,22 +103,26 @@ function dienstzettelKnoepfe(d) {
   if (d.ersetzt_durch || d.neu_angefordert_am) return [];
   const k = [];
   const knopf = (attr, t) => `<button type="button" class="knopf knopf-leise" data-${attr}="${text(d.id)}">${t}</button>`;
-  if (d.status === "abgeschlossen" && !d.uebermittelt_am) k.push(knopf("uebermittelt", "An Lohnverrechner übermittelt"));
+  if (d.typ === "dienstzettel" && d.status === "abgeschlossen" && !d.uebermittelt_am) k.push(knopf("uebermittelt", "An Lohnverrechner übermittelt"));
   if (d.status === "abgeschlossen" && !d.ausgehaendigt_am) k.push(knopf("ausgehaendigt", "Ausgehändigt …"));
   k.push(knopf("neu", "Neu unterschreiben lassen"));
   return k;
 }
 
 // Kleines Formular unter den Dokumenten: ausgehändigt (Art) oder neu unterschreiben lassen (Grund)
-function dienstzettelAktion(bereich, art, dok, neuLaden) {
+function dienstzettelAktion(bereich, art, dok, neuLaden, uebergabe = null) {
   const abschrift = art === "abschrift";
+  const name = NAME[dok.typ] || "Dienstzettel";
+  const option = (wert, t) => `<option value="${wert}"${uebergabe === wert ? " selected" : ""}>${t}</option>`;
   const ausgeh = art === "ausgehaendigt" || abschrift;
   bereich.innerHTML = `
     <form class="dialog" id="dz-aktion" novalidate>
-      <h3>${abschrift ? "Abschrift der Abmeldung ausgehändigt" : ausgeh ? "Dienstzettel ausgehändigt" : "Dienstzettel neu unterschreiben lassen"}</h3>
+      <h3>${abschrift ? "Abschrift der Abmeldung ausgehändigt" : ausgeh ? `${name} ausgehändigt` : `${name} neu unterschreiben lassen`}</h3>
       ${ausgeh
-        ? '<label class="feld"><span>Wie?</span><select name="art"><option value="ausdruck">Ausdruck</option><option value="email">E-Mail</option></select></label>'
-        : `<p class="einleitung klein">Der bisherige Dienstzettel bleibt erhalten. Die Unterschriftsmappe bietet ihn danach neu an.</p>
+        ? `<label class="feld"><span>Wie?</span><select name="art">${option("ausdruck", "Ausdruck")}${option("email", "E-Mail")}</select></label>
+           ${!abschrift && uebergabe ? `<p class="hinweis">Gewünscht in der Mappe: ${uebergabe === "email" ? "per E-Mail" : "ausgedruckt"}.</p>` : ""}`
+        : `<p class="einleitung klein">Der bisherige ${name} bleibt erhalten. Die Unterschriftsmappe bietet ihn danach neu an.${
+            dok.typ === "dienstzettel" ? " Ein Dienstvertrag wird ebenfalls neu angefordert." : ""}</p>
            <label class="feld"><span>Grund (z. B. „Adresse falsch“)</span><input name="grund" maxlength="200"></label>`}
       <p class="fehler" role="alert"></p>
       <div class="knopf-reihe">
@@ -164,10 +174,10 @@ function gruppenHtml(doks, r) {
       knoepfe.push(`<button type="button" class="knopf knopf-leise" data-ansehen="${text(d.id)}">Ansehen</button>`);
       knoepfe.push(`<button type="button" class="knopf knopf-leise" data-laden="${text(d.id)}">Herunterladen</button>`);
       // Dienstzettel werden nicht ersetzt, sondern neu unterschrieben (Mappe) oder als Papier abgelegt
-      if (r.zentrale && !d.ersetzt_durch && d.typ !== "dienstzettel") {
+      if (r.zentrale && !d.ersetzt_durch && !VEREINBARUNG.includes(d.typ)) {
         knoepfe.push(`<button type="button" class="knopf knopf-leise" data-ersetzen="${text(d.id)}">Ersetzen</button>`);
       }
-      if (r.zentrale && d.typ === "dienstzettel") knoepfe.push(...dienstzettelKnoepfe(d));
+      if (r.zentrale && VEREINBARUNG.includes(d.typ)) knoepfe.push(...dienstzettelKnoepfe(d));
       // Abschrift der Abmeldebestätigung an den Mitarbeiter (nicht bei den selbst erzeugten Meldungs-PDFs)
       if (r.zentrale && d.kategorie === "abmeldung" && !d.ersetzt_durch && !d.ausgehaendigt_am && !GEMELDET.includes(d.typ)) {
         knoepfe.push(`<button type="button" class="knopf knopf-leise" data-abschrift="${text(d.id)}">Abschrift ausgehändigt …</button>`);
@@ -178,9 +188,9 @@ function gruppenHtml(doks, r) {
     const art = NAMEN[d.kategorie] ? `<small>${text(NAMEN[d.kategorie])}</small><br>` : "";
     const zustand = d.datei_pfad ? `${datum(d.hochgeladen_am || d.created_at)}` : '<span class="merkmal merkmal-fehlt">Datei fehlt</span>';
     const ergebnis = (d.onboarding_ergebnis === "abgelehnt" ? ' <span class="merkmal">abgelehnt</span>' : "")
-      + (d.typ === "dienstzettel" ? dienstzettelVermerke(d) : "")
-      + (d.typ !== "dienstzettel" && d.uebermittelt_am ? ` <small class="vermerk">übermittelt am ${text(datum(d.uebermittelt_am))}</small>` : "")
-      + (d.typ !== "dienstzettel" && d.ausgehaendigt_am
+      + (VEREINBARUNG.includes(d.typ) ? dienstzettelVermerke(d) : "")
+      + (!VEREINBARUNG.includes(d.typ) && d.uebermittelt_am ? ` <small class="vermerk">übermittelt am ${text(datum(d.uebermittelt_am))}</small>` : "")
+      + (!VEREINBARUNG.includes(d.typ) && d.ausgehaendigt_am
         ? ` <small class="vermerk">Abschrift ausgehändigt am ${text(datum(d.ausgehaendigt_am))} (${text(ART_AUSGEHAENDIGT[d.ausgehaendigt_art] || "")})</small>` : "");
     return `<tr><td>${art}${text(d.bezeichnung || "Unterlage")}${ergebnis}</td><td>${zustand}</td>
       <td class="knopf-zelle">${knoepfe.join(" ")}</td></tr>`;

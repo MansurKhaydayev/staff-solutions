@@ -11,6 +11,8 @@ const ARTEN = {
   nachweis_stammdaten: "Nachweis fehlt: Stammdatenänderung",
   sv_nummer: "Versicherungsnummer nachreichen",
   dienstzettel: "Dienstzettel fehlt",
+  dienstvertrag: "Dienstvertrag fehlt",
+  vertrag_vorlage: "Vertragsvorlage fehlt",
   arbeitgeber: "Arbeitgeber-Unterschrift fehlt",
   uebermittlung: "An Lohnverrechner übermitteln",
   dringend: "Dringende Anmeldung",

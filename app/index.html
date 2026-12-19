@@ -436,6 +436,7 @@
                 <th scope="col">Studioleitung darf anlegen</th>
                 <th scope="col">Regionalleitung darf anlegen</th>
                 <th scope="col">Leiterzulage möglich</th>
+                <th scope="col">Tätigkeit (Dienstzettel und Vertrag)</th>
               </tr>
             </thead>
             <tbody id="funktionen"></tbody>
@@ -478,6 +479,48 @@
           <label class="feld"><span>Neuer Abschnitt: Titel</span><input name="titel" maxlength="80" required></label>
           <label class="feld breit"><span>Text</span><textarea name="text" rows="2"></textarea></label>
           <button type="submit" class="knopf knopf-haupt">Abschnitt hinzufügen</button>
+        </form>
+      </section>
+
+      <section class="einstellung" id="einstellung-dienstvertrag" aria-labelledby="t-dienstvertrag">
+        <h2 id="t-dienstvertrag">Dienstvertrag</h2>
+        <p class="einleitung klein">Der Dienstvertrag kommt in der Unterschriftsmappe nach dem Dienstzettel. Den Text legst du hier
+          als Vorlage mit Abschnitten fest. Platzhalter wie <code>{{vorname}}</code> füllt die App mit den Daten aus dem Dienstzettel.
+          Eine Vorlage kann für alle, für eine Funktion, für eine GmbH oder für beides gelten; die genaueste gilt.
+          Jede Änderung wird als neue Fassung gespeichert, bereits unterschriebene Verträge bleiben unverändert.</p>
+        <label class="ankreuzen"><input type="checkbox" id="vertrag-in-mappe"> Dienstvertrag in der Unterschriftsmappe verwenden</label>
+        <p class="einleitung klein" id="vertrag-ab-hinweis"></p>
+        <div class="tabelle-rahmen">
+          <table class="tabelle">
+            <thead><tr>
+              <th scope="col">Vorlage</th><th scope="col">Gilt für</th><th scope="col">Abschnitte</th><th scope="col">Aktiv</th><th scope="col">Ändern</th>
+            </tr></thead>
+            <tbody id="vertragsvorlagen"></tbody>
+          </table>
+        </div>
+        <button type="button" class="knopf" id="vorlage-neu">Neue Vorlage</button>
+        <form id="vorlage-editor" class="vorlage-editor" hidden novalidate>
+          <h3 id="vorlage-editor-titel" tabindex="-1">Neue Vorlage</h3>
+          <div class="reihe">
+            <label class="feld breit"><span>Name der Vorlage</span><input name="name" maxlength="120" required></label>
+            <label class="feld schmal"><span>Funktion</span><select name="funktion_id"></select></label>
+            <label class="feld schmal"><span>GmbH</span><select name="gesellschaft_id"></select></label>
+          </div>
+          <div id="vorlage-abschnitte" class="vorlage-abschnitte"></div>
+          <button type="button" class="knopf knopf-leise" id="abschnitt-neu">Abschnitt hinzufügen</button>
+          <div class="platzhalter-liste">
+            <p class="einleitung klein" id="platzhalter-hinweis">Platzhalter einfügen (an der Stelle, wo zuletzt geschrieben wurde):</p>
+            <div id="platzhalter-knoepfe" class="platzhalter-knoepfe" role="group" aria-labelledby="platzhalter-hinweis"></div>
+          </div>
+          <div class="vorlage-vorschau">
+            <h4>Vorschau mit einer Beispielperson</h4>
+            <div id="vorlage-vorschau"></div>
+          </div>
+          <p class="status fehler" id="vorlage-fehler" role="alert"></p>
+          <div class="reihe">
+            <button type="submit" class="knopf knopf-haupt">Vorlage speichern</button>
+            <button type="button" class="knopf knopf-leise" id="vorlage-abbrechen">Abbrechen</button>
+          </div>
         </form>
       </section>
 
