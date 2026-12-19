@@ -9,7 +9,7 @@ declare
   dv3 uuid; dz3 uuid;
   hr uuid := testhilfe.benutzer('hr');
   gf uuid := testhilfe.benutzer('geschaeftsfuehrung');
-  sl uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
   dv uuid; dv2 uuid; ma uuid; dz uuid; dz2 uuid;
   h text := repeat('ab', 32);
   f text; a jsonb;

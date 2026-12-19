@@ -4,9 +4,9 @@ do $$
 declare
   hr uuid := testhilfe.benutzer('hr');
   verw uuid := testhilfe.benutzer('verwaltung');
-  sl uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
-  sl_fremd uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e2']::uuid[]);
-  rl uuid := testhilfe.benutzer('regionalleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl_fremd uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e2']::uuid[]);
+  rl uuid := testhilfe.benutzer('bereichsleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
   dv uuid; dv_aus uuid;
   k jsonb;
   n int;
@@ -26,7 +26,7 @@ begin
   perform testhilfe.pruefe(k -> 'nachweis_fehlt' ->> 0 = (current_date + 30)::text, 'Nachweis fehlt für die Anpassung');
   perform testhilfe.pruefe((k -> 'entgelt' ->> 'netto')::numeric = 1000 and (k ->> 'sv_nachreichen')::boolean, 'Entgelt und SV-Hinweis');
   perform testhilfe.pruefe((k -> 'onboarding' ->> 'gesamt')::int = 4 and (k -> 'onboarding' ->> 'erledigt')::int = 0, 'Onboarding 0 von 4');
-  perform testhilfe.pruefe((k -> 'rechte' ->> 'buero')::boolean, 'Recht Büro gesetzt');
+  perform testhilfe.pruefe((k -> 'rechte' ->> 'zentrale')::boolean, 'Recht Büro gesetzt');
 
   select count(*) into n from public.offene_punkte() where dienstverhaeltnis_id = dv and art = 'onboarding';
   perform testhilfe.pruefe(n = 4, 'vier fehlende Onboarding-Unterlagen');

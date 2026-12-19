@@ -77,7 +77,7 @@ export function arbeitszeitPruefen(w, regeln) {
 // Liefert { feldname: "Meldung" } für alle Probleme.
 // w = Formularwerte, regeln = Einstellungen der Firma, auswahl = gewählte Funktion/Standort
 // jetzt = Zeitpunkt der Prüfung (für Tests einstellbar); gerechnet wird in Wiener Zeit
-export function dienstzettelPruefen(w, regeln, auswahl, jetzt = new Date()) {
+export function dienstzettelPruefen(w, regeln, auswahl, jetzt = new Date(), begriffe = {}) {
   const f = {};
   const pflicht = (name, wert, meldung) => {
     if (wert === null || wert === undefined || String(wert).trim() === "") f[name] = meldung;
@@ -108,10 +108,12 @@ export function dienstzettelPruefen(w, regeln, auswahl, jetzt = new Date()) {
   // Funktion und Arbeitsort
   const { funktion, standort } = auswahl;
   if (funktion && standort) {
-    if (funktion.bereich === "buero" && standort.art !== "buero") {
-      f.standort = `${funktion.name} arbeitet im Büro. Bitte das Büro wählen.`;
-    } else if (funktion.bereich === "studio" && standort.art === "buero") {
-      f.standort = `${funktion.name} arbeitet in einem Studio, nicht im Büro.`;
+    const zentrale = begriffe.zentrale?.einzahl || "Büro";
+    const ort = begriffe.standort?.einzahl || "Studio";
+    if (funktion.bereich === "zentrale" && standort.art !== "zentrale") {
+      f.standort = `${funktion.name} arbeitet im ${zentrale}. Bitte das ${zentrale} wählen.`;
+    } else if (funktion.bereich === "standort" && standort.art === "zentrale") {
+      f.standort = `${funktion.name} arbeitet in einem ${ort}, nicht im ${zentrale}.`;
     }
   }
 

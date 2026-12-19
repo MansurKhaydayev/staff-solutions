@@ -5,7 +5,7 @@ declare
   org uuid := 'de000000-0000-0000-0000-000000000001';
   hr uuid := testhilfe.benutzer('hr');
   gf uuid := testhilfe.benutzer('geschaeftsfuehrung');
-  sl uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
   dv uuid; a uuid; b uuid; c uuid;
   h text := repeat('ab', 32);
   f text; n int; s jsonb;

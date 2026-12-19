@@ -223,13 +223,13 @@ function kopf(rolle, extra = {}) {
     arbeitsort: "DemoFit Leoben", standort_id: "s1", gesellschaft: "DemoFit Steiermark GmbH", eintritt: "2026-11-28", austritt: null,
     befristet_bis: null, angemeldet: false, dringend_grund: "Krankheitsausfall im Studio",
     rechte: { kontakt: true, personendaten: buero, entgelt: buero, lohnverrechnung: buero, dokumente: rolle !== "verwaltung",
-      buero, hochladen_onboarding: rolle !== "verwaltung" }, ...extra };
+      zentrale: buero, hochladen_onboarding: rolle !== "verwaltung" }, ...extra };
 }
 
 async function teilAkte(browser) {
   console.log("\n# Akte: noch nicht angemeldet, dringend, Knopf zur Mappe");
   const d = demoDaten();
-  let k = kopf("studioleitung");
+  let k = kopf("standortleitung");
   const p = await neueSeite(browser, d, { rpc: { akte_kopf: () => k, onboarding_stand: () => [], mitarbeiter_verzeichnis: () => [] } });
   await p.clock.setFixedTime(new Date("2026-11-27T17:00:00Z"));
   await anmelden(p, "sl@demo.invalid");

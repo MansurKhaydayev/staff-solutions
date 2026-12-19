@@ -50,7 +50,7 @@ export async function offenePunkteZeigen(stand) {
       `<option value="${w}">${text(t)}</option>`).join("");
   }
   // Sammelmail an die Lohnverrechner: nur Personalbüro (die Datenbank prüft es noch einmal)
-  if (stand.buero) uebermittlungZeigen($("#uebermittlung"));
+  if (stand.zentrale) uebermittlungZeigen($("#uebermittlung"));
   else $("#uebermittlung").hidden = true;
   $("#offen-liste").innerHTML = '<p class="leer-zustand">Wird geladen …</p>';
   try {

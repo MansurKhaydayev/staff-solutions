@@ -3,7 +3,7 @@ begin;
 do $$
 declare
   org uuid := 'de000000-0000-0000-0000-000000000001';
-  sl uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
   hr uuid := testhilfe.benutzer('hr');
   n int;
 begin

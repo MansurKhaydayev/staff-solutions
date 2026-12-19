@@ -18,7 +18,7 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
     if (s.storniert_am) return `storniert: ${text(s.storno_grund)}`;
     if (s.gueltig_ab === kopf.eintritt) return "Dienstzettel";
     if (ohneNachweis.has(s.gueltig_ab)) {
-      const knopf = r.buero && r.dokumente && r.entgelt
+      const knopf = r.zentrale && r.dokumente && r.entgelt
         ? ` <button type="button" class="knopf knopf-leise" data-nachweis-stand="${text(s.id)}">Nachweis hochladen</button>` : "";
       return `<span class="merkmal merkmal-fehlt">Nachweis fehlt</span>${knopf}`;
     }
@@ -26,7 +26,7 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
   };
 
   ziel.innerHTML = `
-    ${r.buero ? '<div class="aktionen"><button type="button" class="knopf knopf-haupt" id="anpassung-oeffnen">Stundenanpassung eintragen</button></div>' : ""}
+    ${r.zentrale ? '<div class="aktionen"><button type="button" class="knopf knopf-haupt" id="anpassung-oeffnen">Stundenanpassung eintragen</button></div>' : ""}
     <div id="anpassung-bereich"></div>
     <div class="tabelle-rahmen">
       <table class="tabelle" id="verlauf-tabelle">
@@ -35,11 +35,11 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
           <th scope="col" class="zahl">Stunden pro Woche</th><th scope="col" class="zahl">Tage</th>
           ${r.entgelt ? '<th scope="col" class="zahl">Netto</th><th scope="col" class="zahl">Brutto</th>' : ""}
           <th scope="col">Vereinbarung</th>
-          ${r.buero ? '<th scope="col"><span class="sr-only">Aktion</span></th>' : ""}
+          ${r.zentrale ? '<th scope="col"><span class="sr-only">Aktion</span></th>' : ""}
         </tr></thead>
         <tbody>${staende.map((s) => {
           const e = entgeltZu(s);
-          const stornierbar = r.buero && !s.storniert_am && s.gueltig_ab !== kopf.eintritt;
+          const stornierbar = r.zentrale && !s.storniert_am && s.gueltig_ab !== kopf.eintritt;
           return `<tr${s.storniert_am ? ' class="storniert"' : ""}>
             <td>${datum(s.gueltig_ab)}</td>
             <td>${text(ART[s.beschaeftigungsart] || s.beschaeftigungsart)}</td>
@@ -47,14 +47,14 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
             <td class="zahl">${text(s.arbeitstage_woche ?? "–")}</td>
             ${r.entgelt ? `<td class="zahl">${e ? geld(e.netto) : "–"}</td><td class="zahl">${e ? geld(e.brutto) : "–"}</td>` : ""}
             <td class="grund">${vereinbarung(s)}</td>
-            ${r.buero ? `<td>${stornierbar ? `<button type="button" class="knopf knopf-leise" data-storno="${text(s.id)}">Stornieren</button>` : ""}</td>` : ""}
+            ${r.zentrale ? `<td>${stornierbar ? `<button type="button" class="knopf knopf-leise" data-storno="${text(s.id)}">Stornieren</button>` : ""}</td>` : ""}
           </tr>`;
         }).join("")}</tbody>
       </table>
     </div>
     <div id="storno-bereich"></div>`;
 
-  if (!r.buero) return;
+  if (!r.zentrale) return;
   const aktuell = staende.filter((s) => !s.storniert_am);
   const letzter = aktuell.at(-1);
   const letzterNetto = letzter && entgeltZu(letzter)?.netto;

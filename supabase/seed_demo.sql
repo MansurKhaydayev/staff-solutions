@@ -21,6 +21,12 @@ insert into public.organisation (id, name, probezeit_monate, befristung_monate,
                                  vollzeit_stunden, geringfuegig_grenze, max_stunden_tag, buero_email)
 values ('de000000-0000-0000-0000-000000000001', 'Demo Fitness Gruppe', 1, 3, 40, 551.10, 10, 'personal@demo.invalid');
 
+-- Die Firma bekommt neutrale Rollen (Trigger). Anzeigenamen wie bei einer Fitnesskette:
+update public.rollen_recht set bezeichnung = 'Studioleitung'
+  where organisation_id = 'de000000-0000-0000-0000-000000000001' and rolle = 'standortleitung';
+update public.rollen_recht set bezeichnung = 'Regionalleitung'
+  where organisation_id = 'de000000-0000-0000-0000-000000000001' and rolle = 'bereichsleitung';
+
 insert into public.tarifzone (id, organisation_id, name) values
   ('de000000-0000-0000-0000-0000000000a1', 'de000000-0000-0000-0000-000000000001', 'Standard'),
   ('de000000-0000-0000-0000-0000000000a2', 'de000000-0000-0000-0000-000000000001', 'Wien');
@@ -46,21 +52,21 @@ insert into public.gesellschaft (id, organisation_id, name, strasse, plz, ort, m
 
 insert into public.standort (id, organisation_id, gesellschaft_id, tarifzone_id, name, art, vertragsbezeichnung) values
   ('de000000-0000-0000-0000-0000000000e1', 'de000000-0000-0000-0000-000000000001', 'de000000-0000-0000-0000-0000000000d2',
-   'de000000-0000-0000-0000-0000000000a1', 'Leoben', 'studio', 'DemoFit Leoben'),
+   'de000000-0000-0000-0000-0000000000a1', 'Leoben', 'standort', 'DemoFit Leoben'),
   ('de000000-0000-0000-0000-0000000000e2', 'de000000-0000-0000-0000-000000000001', 'de000000-0000-0000-0000-0000000000d2',
-   'de000000-0000-0000-0000-0000000000a1', 'Bruck an der Mur', 'studio', 'DemoFit Bruck an der Mur'),
+   'de000000-0000-0000-0000-0000000000a1', 'Bruck an der Mur', 'standort', 'DemoFit Bruck an der Mur'),
   ('de000000-0000-0000-0000-0000000000e3', 'de000000-0000-0000-0000-000000000001', 'de000000-0000-0000-0000-0000000000d3',
-   'de000000-0000-0000-0000-0000000000a2', 'Wien Mitte', 'studio', 'DemoFit Wien Mitte'),
+   'de000000-0000-0000-0000-0000000000a2', 'Wien Mitte', 'standort', 'DemoFit Wien Mitte'),
   ('de000000-0000-0000-0000-0000000000e4', 'de000000-0000-0000-0000-000000000001', 'de000000-0000-0000-0000-0000000000d1',
-   'de000000-0000-0000-0000-0000000000a1', 'Büro Graz', 'buero', 'Graz');
+   'de000000-0000-0000-0000-0000000000a1', 'Büro Graz', 'zentrale', 'Graz');
 
 -- bereich: wo die Funktion arbeitet; anlegen_durch: wer außer dem Büro sie anlegen darf
 insert into public.funktion (id, organisation_id, name, bereich, anlegen_durch, leiterzulage_moeglich) values
-  ('de000000-0000-0000-0000-0000000000f1', 'de000000-0000-0000-0000-000000000001', 'Servicekraft',    'studio', '{studioleitung,regionalleitung}', false),
-  ('de000000-0000-0000-0000-0000000000f2', 'de000000-0000-0000-0000-000000000001', 'Studioleitung',   'studio', '{regionalleitung}',               true),
-  ('de000000-0000-0000-0000-0000000000f3', 'de000000-0000-0000-0000-000000000001', 'Reinigungskraft', 'studio', '{studioleitung,regionalleitung}', false),
-  ('de000000-0000-0000-0000-0000000000f4', 'de000000-0000-0000-0000-000000000001', 'Verwaltung',      'buero',  '{}',                              false),
-  ('de000000-0000-0000-0000-0000000000f5', 'de000000-0000-0000-0000-000000000001', 'Regionalleitung', 'studio', '{}',                              true);
+  ('de000000-0000-0000-0000-0000000000f1', 'de000000-0000-0000-0000-000000000001', 'Servicekraft',    'standort', '{standortleitung,bereichsleitung}', false),
+  ('de000000-0000-0000-0000-0000000000f2', 'de000000-0000-0000-0000-000000000001', 'Studioleitung',   'standort', '{bereichsleitung}',               true),
+  ('de000000-0000-0000-0000-0000000000f3', 'de000000-0000-0000-0000-000000000001', 'Reinigungskraft', 'standort', '{standortleitung,bereichsleitung}', false),
+  ('de000000-0000-0000-0000-0000000000f4', 'de000000-0000-0000-0000-000000000001', 'Verwaltung',      'zentrale',  '{}',                              false),
+  ('de000000-0000-0000-0000-0000000000f5', 'de000000-0000-0000-0000-000000000001', 'Regionalleitung', 'standort', '{}',                              true);
 
 -- Erfundene Netto-Brutto-Werte (KEINE echte Berechnung!), 500 bis 2.500 € in 50-€-Schritten
 insert into public.brutto_tabelle (organisation_id, tarifzone_id, netto, brutto, gueltig_ab)
@@ -95,7 +101,7 @@ insert into public.onboarding_unterlage (id, organisation_id, bezeichnung, reihe
   ('de000000-0000-0000-0000-0000000000b1', 'de000000-0000-0000-0000-000000000001', 'Einverständnis Stundenaufzeichnung', 1, true, 'beide'),
   ('de000000-0000-0000-0000-0000000000b2', 'de000000-0000-0000-0000-000000000001', 'Bildaufnahme', 2, true, 'beide'),
   ('de000000-0000-0000-0000-0000000000b3', 'de000000-0000-0000-0000-000000000001', 'Arbeitsanweisung', 3, true, 'beide'),
-  ('de000000-0000-0000-0000-0000000000b4', 'de000000-0000-0000-0000-000000000001', 'Aushändigung Arbeitskleidung', 4, true, 'studio')
+  ('de000000-0000-0000-0000-0000000000b4', 'de000000-0000-0000-0000-000000000001', 'Aushändigung Arbeitskleidung', 4, true, 'standort')
 on conflict (id) do nothing;
 
 -- Demo-Texte für die Unterschriftsmappe (erfunden; der echte Wortlaut wird vom Lohnverrechner geprüft)

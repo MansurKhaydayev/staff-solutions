@@ -29,7 +29,7 @@ function rpcAustritt(d, extra = {}) {
     akte_kopf: (b, p) => {
       const k = { ...kopfFuer(d, p.rolle), ...d.status, austritt: d.status.austritt || null };
       const r = d.rollen_recht.find((x) => x.rolle === p.rolle);
-      k.rechte.austritt_melden = k.rechte.buero || r.darf_anlegen;
+      k.rechte.austritt_melden = k.rechte.zentrale || r.darf_anlegen;
       return k;
     },
     austritt_verlauf: () => d.verlauf,

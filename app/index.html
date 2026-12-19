@@ -417,7 +417,7 @@
         <div class="tabelle-rahmen">
           <table class="tabelle">
             <thead>
-              <tr>
+              <tr id="funktionen-kopf">
                 <th scope="col">Funktion</th>
                 <th scope="col">Arbeitet im</th>
                 <th scope="col">Studioleitung darf anlegen</th>
@@ -448,7 +448,7 @@
           <label class="feld breit"><span>Neue Unterlage</span><input type="text" name="bezeichnung" maxlength="120" required></label>
           <label class="ankreuzen"><input type="checkbox" name="pflicht"> Pflicht</label>
           <label class="feld schmal"><span>Gilt für</span><select name="gilt_fuer">
-            <option value="beide">Studio und Büro</option><option value="studio">nur Studio</option><option value="buero">nur Büro</option>
+            <option value="beide">Studio und Büro</option><option value="standort">nur Studio</option><option value="zentrale">nur Büro</option>
           </select></label>
           <button type="submit" class="knopf knopf-haupt">Unterlage hinzufügen</button>
         </form>

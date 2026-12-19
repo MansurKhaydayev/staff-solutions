@@ -16,7 +16,7 @@ const plus = (tage) => { const d = new Date(heute); d.setDate(d.getDate() + tage
 // Anmelde-Adresse -> Rolle
 const ROLLEN = {
   "admin@demo.invalid": "admin", "hr@demo.invalid": "hr", "verw@demo.invalid": "verwaltung",
-  "buch@demo.invalid": "buchhaltung", "rl@demo.invalid": "regionalleitung", "sl@demo.invalid": "studioleitung",
+  "buch@demo.invalid": "buchhaltung", "rl@demo.invalid": "bereichsleitung", "sl@demo.invalid": "standortleitung",
   "gf@demo.invalid": "geschaeftsfuehrung",
 };
 
@@ -25,35 +25,39 @@ function demoDaten() {
     organisation: [{ id: "o", name: "Demo", probezeit_monate: 1, befristung_monate: 3, vollzeit_stunden: 40,
       geringfuegig_grenze: 551.1, max_stunden_tag: 10 }],
     standort: [
-      { id: "s2", name: "Bruck an der Mur", art: "studio", vertragsbezeichnung: "DemoFit Bruck an der Mur", gesellschaft_id: "g2", tarifzone_id: "zs" },
-      { id: "s4", name: "Büro Graz", art: "buero", vertragsbezeichnung: "Graz", gesellschaft_id: "g1", tarifzone_id: "zs" },
-      { id: "s1", name: "Leoben", art: "studio", vertragsbezeichnung: "DemoFit Leoben", gesellschaft_id: "g2", tarifzone_id: "zs" },
-      { id: "s3", name: "Wien Mitte", art: "studio", vertragsbezeichnung: "DemoFit Wien Mitte", gesellschaft_id: "g3", tarifzone_id: "zw" },
+      { id: "s2", name: "Bruck an der Mur", art: "standort", vertragsbezeichnung: "DemoFit Bruck an der Mur", gesellschaft_id: "g2", tarifzone_id: "zs" },
+      { id: "s4", name: "Büro Graz", art: "zentrale", vertragsbezeichnung: "Graz", gesellschaft_id: "g1", tarifzone_id: "zs" },
+      { id: "s1", name: "Leoben", art: "standort", vertragsbezeichnung: "DemoFit Leoben", gesellschaft_id: "g2", tarifzone_id: "zs" },
+      { id: "s3", name: "Wien Mitte", art: "standort", vertragsbezeichnung: "DemoFit Wien Mitte", gesellschaft_id: "g3", tarifzone_id: "zw" },
     ],
     gesellschaft: [
       { id: "g1", name: "DemoFit Holding GmbH" }, { id: "g2", name: "DemoFit Steiermark GmbH" }, { id: "g3", name: "DemoFit Wien GmbH" },
     ],
     tarifzone: [{ id: "zs", name: "Standard" }, { id: "zw", name: "Wien" }],
     funktion: [
-      { id: "f1", name: "Reinigungskraft", bereich: "studio", anlegen_durch: ["studioleitung", "regionalleitung"], leiterzulage_moeglich: false },
-      { id: "f2", name: "Servicekraft", bereich: "studio", anlegen_durch: ["studioleitung", "regionalleitung"], leiterzulage_moeglich: false },
-      { id: "f3", name: "Studioleitung", bereich: "studio", anlegen_durch: ["regionalleitung"], leiterzulage_moeglich: true },
-      { id: "f4", name: "Verwaltung", bereich: "buero", anlegen_durch: [], leiterzulage_moeglich: false },
+      { id: "f1", name: "Reinigungskraft", bereich: "standort", anlegen_durch: ["standortleitung", "bereichsleitung"], leiterzulage_moeglich: false },
+      { id: "f2", name: "Servicekraft", bereich: "standort", anlegen_durch: ["standortleitung", "bereichsleitung"], leiterzulage_moeglich: false },
+      { id: "f3", name: "Studioleitung", bereich: "standort", anlegen_durch: ["bereichsleitung"], leiterzulage_moeglich: true },
+      { id: "f4", name: "Verwaltung", bereich: "zentrale", anlegen_durch: [], leiterzulage_moeglich: false },
     ],
     brutto_tabelle: [],
     zustaendigkeit: [{ standort_id: "s1" }],
+    begriff: [{ schluessel: "standort", einzahl: "Studio", mehrzahl: "Studios" }, { schluessel: "zentrale", einzahl: "Büro", mehrzahl: "Büro" }],
   };
   for (let n = 500; n <= 2500; n += 50) {
     d.brutto_tabelle.push({ tarifzone_id: "zs", netto: n, brutto: +(n * 1.3).toFixed(2), gueltig_ab: "2026-01-01" });
     d.brutto_tabelle.push({ tarifzone_id: "zw", netto: n, brutto: +(n * 1.31).toFixed(2), gueltig_ab: "2026-01-01" });
   }
-  const R = (rolle, k, p, e, l, dok, w, a, v) => ({ organisation_id: "o", rolle, sieht_kontakt: !!k, sieht_personendaten: !!p,
+  const GRUPPE = { admin: "zentrale", geschaeftsfuehrung: "zentrale", hr: "zentrale", standortleitung: "leitung", bereichsleitung: "leitung" };
+  const BEZ = { admin: "Admin", geschaeftsfuehrung: "Geschäftsführung", hr: "Personalbüro", verwaltung: "Verwaltung", buchhaltung: "Buchhaltung",
+    bereichsleitung: "Regionalleitung", standortleitung: "Studioleitung", mitarbeiter: "Mitarbeiter" };
+  const R = (rolle, k, p, e, l, dok, w, a, v) => ({ organisation_id: "o", rolle, bezeichnung: BEZ[rolle], gruppe: GRUPPE[rolle] || "sonstige", sieht_kontakt: !!k, sieht_personendaten: !!p,
     sieht_entgelt: !!e, sieht_lohnverrechnung: !!l, sieht_dokumente: !!dok, reichweite: w, darf_anlegen: !!a, darf_verwalten: !!v });
   d.rollen_recht = [
     R("admin", 1, 1, 1, 1, 1, "alle", 1, 1), R("geschaeftsfuehrung", 1, 1, 1, 1, 1, "alle", 1, 0),
     R("hr", 1, 1, 1, 1, 1, "alle", 1, 0), R("verwaltung", 1, 0, 0, 0, 0, "alle", 0, 0),
-    R("buchhaltung", 1, 1, 1, 1, 0, "alle", 0, 0), R("regionalleitung", 1, 1, 1, 0, 1, "zugeordnet", 1, 0),
-    R("studioleitung", 1, 0, 0, 0, 1, "zugeordnet", 1, 0), R("mitarbeiter", 0, 0, 0, 0, 0, "eigene", 0, 0),
+    R("buchhaltung", 1, 1, 1, 1, 0, "alle", 0, 0), R("bereichsleitung", 1, 1, 1, 0, 1, "zugeordnet", 1, 0),
+    R("standortleitung", 1, 0, 0, 0, 1, "zugeordnet", 1, 0), R("mitarbeiter", 0, 0, 0, 0, 0, "eigene", 0, 0),
   ];
   return d;
 }

@@ -4,7 +4,7 @@ do $$
 declare
   org uuid := 'de000000-0000-0000-0000-000000000001';
   hr uuid := testhilfe.benutzer('hr');
-  sl uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
   buch uuid := testhilfe.benutzer('buchhaltung');
   dv uuid; dvb uuid;
   u1 uuid; u2 uuid; u3 uuid; u4 uuid; u5 uuid;
@@ -22,7 +22,7 @@ begin
   insert into public.onboarding_unterlage (organisation_id, bezeichnung, reihenfolge, pflicht, gilt_fuer) values
     (org, 'Arbeitsanweisung', 3, true, 'beide') returning id into u3;
   insert into public.onboarding_unterlage (organisation_id, bezeichnung, reihenfolge, pflicht, gilt_fuer) values
-    (org, 'Aushändigung Arbeitskleidung', 4, true, 'studio') returning id into u4;
+    (org, 'Aushändigung Arbeitskleidung', 4, true, 'standort') returning id into u4;
   insert into public.onboarding_unterlage (organisation_id, bezeichnung, reihenfolge, pflicht, gilt_fuer) values
     (org, 'Foto für Website', 5, false, 'beide') returning id into u5;
 
@@ -75,7 +75,7 @@ begin
   -- Prüfschwerpunkt 5: Unterlage später deaktivieren oder nur fürs Büro
   d4 := public.dokument_ablegen(org || '/' || dv || '/onboarding/d.pdf', h, 'onboarding', 'Aushändigung Arbeitskleidung', dv,
     p_onboarding_unterlage_id => u4);
-  update public.onboarding_unterlage set gilt_fuer = 'buero' where id = u4;
+  update public.onboarding_unterlage set gilt_fuer = 'zentrale' where id = u4;
   update public.onboarding_unterlage set aktiv = false where id = u2;
   select count(*) into n from public.onboarding_stand(dv);
   perform testhilfe.pruefe(n = 3, 'deaktivierte und nicht passende Unterlagen zählen nicht mehr');

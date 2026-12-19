@@ -6,7 +6,7 @@ declare
   adm uuid := testhilfe.benutzer('admin');
   gf uuid := testhilfe.benutzer('geschaeftsfuehrung');
   hr uuid := testhilfe.benutzer('hr');
-  sl uuid := testhilfe.benutzer('studioleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
+  sl uuid := testhilfe.benutzer('standortleitung', array['de000000-0000-0000-0000-0000000000e1']::uuid[]);
   v_id bigint;
 begin
   -- Voreinstellung: Admin und GF dürfen herunterladen und vergeben
