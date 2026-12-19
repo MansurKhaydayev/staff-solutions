@@ -117,3 +117,41 @@ update public.onboarding_unterlage set text = 'Ich bestätige, dass ich darüber
 update public.onboarding_unterlage set text = 'Ich bin einverstanden, dass im Rahmen meiner Tätigkeit Fotos und Videos von mir gemacht und für die Darstellung des Studios verwendet werden. Die Einwilligung ist freiwillig und jederzeit für die Zukunft widerrufbar. (Demo-Text)' where id = 'de000000-0000-0000-0000-0000000000b2' and text = '';
 update public.onboarding_unterlage set text = 'Ich habe die Arbeitsanweisung erhalten und gelesen (Arbeitskleidung, Namensschild, Verhalten gegenüber Mitgliedern, Videoüberwachung im Studio). (Demo-Text)' where id = 'de000000-0000-0000-0000-0000000000b3' and text = '';
 update public.onboarding_unterlage set text = 'Ich bestätige den Erhalt der Arbeitskleidung (2 T-Shirts, 1 Namensschild) und verpflichte mich, sie beim Austritt zurückzugeben. (Demo-Text)' where id = 'de000000-0000-0000-0000-0000000000b4' and text = '';
+
+-- Dienstvertrag (Migration 043): Tätigkeit je Funktion und eine Demo-Vorlage für die ganze Firma.
+-- Erfundene Demo-Texte, angelehnt an vorlagen/demo/Dienstvertrag_Servicekraft.docx. Den echten Wortlaut
+-- liefert die Firma bzw. ein Jurist. Die Vorlage legt die Datenbank sonst nur über vertragsvorlage_speichern an.
+update public.funktion set taetigkeit = case id
+    when 'de000000-0000-0000-0000-0000000000f1' then 'Betreuung und Beratung der Mitglieder, Empfang und Check-in, Probetrainings, Verkauf von Mitgliedschaften und Getränken, Sauberkeit auf der Trainingsfläche.'
+    when 'de000000-0000-0000-0000-0000000000f2' then 'Leitung des Studios: Dienstplan, Einschulung neuer Mitarbeiter, Mitgliederbetreuung, Kassenführung und Ansprechperson für die Zentrale.'
+    when 'de000000-0000-0000-0000-0000000000f3' then 'Reinigung der Trainingsflächen, Geräte, Garderoben und Sanitärräume nach Reinigungsplan.'
+    when 'de000000-0000-0000-0000-0000000000f4' then 'Allgemeine Verwaltungsaufgaben in der Zentrale, Ablage, Telefon und E-Mail, Unterstützung des Personalbüros.'
+    when 'de000000-0000-0000-0000-0000000000f5' then 'Betreuung mehrerer Studios in der Region, Unterstützung der Studioleitungen, Kontrolle der Standards.'
+  end
+  where organisation_id = 'de000000-0000-0000-0000-000000000001' and taetigkeit = '';
+
+insert into public.vertragsvorlage (id, organisation_id, name) values
+  ('de000000-0000-0000-0000-000000000071', 'de000000-0000-0000-0000-000000000001', 'Dienstvertrag allgemein (Demo)')
+on conflict (id) do nothing;
+insert into public.vertragsabschnitt (vorlage_id, organisation_id, reihenfolge, titel, text, bedingung)
+select 'de000000-0000-0000-0000-000000000071', 'de000000-0000-0000-0000-000000000001', r, t, x, b from (values
+  (1, 'Beginn und Dauer', 'Das Dienstverhältnis zwischen {{arbeitgeber}} und {{anrede}} {{vorname}} {{nachname}} beginnt am {{eintritt}} und wird auf unbestimmte Zeit abgeschlossen. (Demo-Text)', 'unbefristet'),
+  (2, 'Beginn und Dauer', 'Das Dienstverhältnis zwischen {{arbeitgeber}} und {{anrede}} {{vorname}} {{nachname}} beginnt am {{eintritt}} und ist bis {{befristet_bis}} befristet. Es endet mit diesem Tag, ohne dass es einer Kündigung bedarf. (Demo-Text)', 'befristet'),
+  (3, 'Probezeit', 'Die Probezeit beträgt {{probezeit}}. In dieser Zeit kann das Dienstverhältnis von beiden Seiten jederzeit ohne Angabe von Gründen gelöst werden. (Demo-Text)', 'immer'),
+  (4, 'Arbeitsort', 'Der gewöhnliche Arbeitsort ist {{arbeitsort}}. Der Arbeitgeber kann den Arbeitnehmer vorübergehend auch an anderen Standorten einsetzen. (Demo-Text)', 'immer'),
+  (5, 'Tätigkeit', 'Der Arbeitnehmer wird als {{funktion}} beschäftigt. Zu den Aufgaben gehören: {{taetigkeit}} (Demo-Text)', 'immer'),
+  (6, 'Arbeitszeit', 'Die Beschäftigung erfolgt in {{beschaeftigungsart}} im Ausmaß von {{wochenstunden}} Stunden pro Woche an {{arbeitstage}} Tagen. Die Lage der Arbeitszeit richtet sich nach dem Dienstplan. (Demo-Text)', 'immer'),
+  (7, 'Mehrarbeit bei Teilzeit', 'Mehrarbeit über das vereinbarte Ausmaß hinaus wird nur auf Anordnung geleistet und nach den gesetzlichen Bestimmungen abgegolten. (Demo-Text)', 'teilzeit'),
+  (8, 'Entgelt', 'Das Entgelt beträgt {{brutto}}. Es wird bis zum 5. des Folgemonats auf das bekanntgegebene Konto überwiesen. (Demo-Text)', 'immer'),
+  (9, 'Zulagen', 'Zusätzlich gebühren folgende Zulagen: {{zulagen}}. (Demo-Text)', 'zulage'),
+  (10, 'Sonderzahlungen', 'Sonderzahlungen: {{sonderzahlungen}}. (Demo-Text)', 'immer'),
+  (11, 'Geringfügige Beschäftigung', 'Das Entgelt liegt unter der Geringfügigkeitsgrenze. Der Arbeitnehmer meldet weitere Beschäftigungen umgehend. (Demo-Text)', 'geringfuegig'),
+  (12, 'Urlaub', 'Der Urlaubsanspruch richtet sich nach dem Urlaubsgesetz. (Demo-Text)', 'immer'),
+  (13, 'Verschwiegenheit', 'Der Arbeitnehmer behandelt Betriebs- und Geschäftsgeheimnisse sowie Daten der Mitglieder vertraulich, auch nach dem Ende des Dienstverhältnisses. (Demo-Text)', 'immer'),
+  (14, 'Schlussbestimmungen', 'Änderungen dieses Vertrags bedürfen der Schriftform. Der Arbeitnehmer hat eine Ausfertigung dieses Vertrags erhalten. (Demo-Text)', 'immer')
+) as a(r, t, x, b)
+on conflict (vorlage_id, reihenfolge) do nothing;
+
+-- Demo-Firma: Dienstvertrag in der Mappe einschalten (erst nach dem Zusammenführen der Oberfläche,
+-- siehe Handbuch; eine ältere App kennt den Schritt sonst nicht)
+-- update public.organisation set vertrag_in_mappe = true where id = 'de000000-0000-0000-0000-000000000001';

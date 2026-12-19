@@ -90,7 +90,7 @@ function startRpc(d) {
   return {
     mitarbeiter_verzeichnis: (_, seite) => verzeichnisFuer(d.belegschaft, d.rollen_recht.find((r) => r.rolle === seite.rolle)),
     offene_punkte: () => [{ art: "a" }, { art: "b" }, { art: "c" }],
-    arbeitgeber_offen: () => [{ dokument_id: "x" }],
+    arbeitgeber_offen_liste: () => [{ dokument_id: "x" }],
   };
 }
 

@@ -1,6 +1,6 @@
 // Ablauf der Edge Function „mappe“ – ohne Deno-Abhängigkeiten, damit er in Node getestet werden kann.
 // abh = { nutzer, rpcAlsNutzer, rpcAlsDienst, hochladen, laden, sha256, pdfLib, schrift, uuid }
-// Aktionen: mitarbeiter (Mappe), arbeitgeber (Zu unterschreiben), meldung (Abmeldung/Storno/Korrektur an den Lohnverrechner)
+// Aktionen: mitarbeiter (Mappe: Dienstzettel, Dienstvertrag, Onboarding), arbeitgeber (Zu unterschreiben), meldung (Abmeldung/Storno/Korrektur an den Lohnverrechner)
 import { pdfErstellen } from "./pdf.js";
 
 const PNG_MIN = 1000;          // kleiner ist kein erkennbarer Namenszug
@@ -23,6 +23,16 @@ function fristMeldung(iso) {
   return `Zu kurzfristig. Frühester Dienstantritt ist ${wochentag}, ${datum}. Bei dringendem Bedarf „Dringende Anmeldung“ wählen.`;
 }
 
+// Lesbare Namen der Vertrags-Platzhalter (gleich wie app.vertrag_platzhalter_bezeichnung in der Datenbank)
+const PLATZHALTER = {
+  anrede: "Anrede", vorname: "Vorname", nachname: "Nachname", geburtsdatum: "Geburtsdatum", adresse: "Adresse",
+  arbeitgeber: "Arbeitgeber", arbeitgeber_adresse: "Adresse des Arbeitgebers", arbeitsort: "Arbeitsort", funktion: "Funktion",
+  taetigkeit: "Tätigkeit der Funktion", eintritt: "Dienstantritt", probezeit: "Probezeit", befristet_bis: "Befristungsende",
+  wochenstunden: "Wochenstunden", arbeitstage: "Tage pro Woche", beschaeftigungsart: "Beschäftigungsart", brutto: "Entgelt",
+  zulagen: "Zulagen", sonderzahlungen: "Sonderzahlungen",
+};
+const VEREINBARUNG = ["dienstzettel", "dienstvertrag"];
+
 function pngLesen(b64) {
   if (!b64 || typeof b64 !== "string") fehler("Bitte unterschreiben.");
   let bytes;
@@ -40,12 +50,13 @@ async function ablegen(abh, pfadPdf, pdf, pfadPng, png) {
 }
 
 async function mitarbeiter(token, nutzer, d, abh) {
-  if (!["dienstzettel", "onboarding"].includes(d.art)) fehler("Unbekannte Unterlage.");
+  if (![...VEREINBARUNG, "onboarding"].includes(d.art)) fehler("Unbekannte Unterlage.");
   const abgelehnt = d.ergebnis === "abgelehnt";
+  if (d.art === "dienstvertrag" && d.ergebnis !== "unterschrieben") fehler("Den Vertrag kann man nicht ablehnen.");
   if (!abgelehnt && d.ergebnis !== "unterschrieben") fehler("Unbekanntes Ergebnis.");
 
   const m = await abh.rpcAlsNutzer(token, "mappe_inhalt", { p_dienstverhaeltnis_id: d.dienstverhaeltnis_id });
-  const schritt = (m.schritte || []).find((s) => s.art === d.art && (d.art === "dienstzettel" || s.unterlage_id === d.unterlage_id));
+  const schritt = (m.schritte || []).find((s) => s.art === d.art && (d.art !== "onboarding" || s.unterlage_id === d.unterlage_id));
   if (!schritt) fehler("Diese Unterlage gehört nicht zu dieser Person.");
   if (schritt.status !== "offen") {
     // Erneutes Absenden derselben Fassung (z. B. Antwort ging im Netz verloren): dasselbe Dokument liefern
@@ -53,13 +64,17 @@ async function mitarbeiter(token, nutzer, d, abh) {
     fehler("Diese Unterlage ist schon erledigt.");
   }
   if (schritt.fassung !== d.fassung) fehler("Die Daten wurden geändert. Bitte die Mappe neu öffnen.");
+  const fehlend = schritt.inhalt?.fehlend || [];
+  if (d.art === "dienstvertrag" && fehlend.length) {
+    fehler(`Im Vertrag fehlt: ${fehlend.map((f) => PLATZHALTER[f] || f).join(", ")}. Bitte zuerst ergänzen.`);
+  }
   // Fristregel vor dem Hochladen prüfen (die Datenbank prüft beim Eintragen noch einmal)
   if (d.art === "dienstzettel" && m.frist?.verletzt && !d.dringend_grund?.trim()) fehler(`FRIST: ${fristMeldung(m.frist.fruehester)}`);
   const png = abgelehnt ? null : pngLesen(d.png_base64);
 
   const id = abh.uuid();
   const basis = `${m.organisation_id}/${m.dienstverhaeltnis_id}`;
-  const ordner = d.art === "dienstzettel" ? "vereinbarung" : "onboarding";
+  const ordner = VEREINBARUNG.includes(d.art) ? "vereinbarung" : "onboarding";
   const heute = datumWien();
   const pdf = await pdfErstellen(abh.pdfLib, { ...schritt.inhalt, dokument_nr: id, inhalt_hash: schritt.fassung },
     abgelehnt ? { abgelehnt: { ort: m.ort, datum: heute } } : { mitarbeiter: { png, ort: m.ort, datum: heute } }, abh.schrift);
@@ -80,7 +95,7 @@ async function arbeitgeber(token, nutzer, d, abh) {
   const a = await abh.rpcAlsNutzer(token, "arbeitgeber_inhalt", { p_dokument_id: d.dokument_id });
   if (a.erledigt) {
     if (a.fassung === d.fassung) return a.dokument_id;  // erneutes Absenden nach Netzfehler
-    fehler("Dieser Dienstzettel ist schon fertig unterschrieben.");
+    fehler(`Dieser ${a.typ === "dienstvertrag" ? "Vertrag" : "Dienstzettel"} ist schon fertig unterschrieben.`);
   }
   if (a.fassung !== d.fassung) fehler("Die Daten wurden geändert. Bitte die Liste neu öffnen.");
   const png = pngLesen(d.png_base64);

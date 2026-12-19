@@ -240,3 +240,78 @@ test("unbekannte Aktion: 400", async () => {
   const { abh } = fakes();
   assert.equal((await bearbeiten({ token: "gut", daten: { aktion: "x" } }, abh)).status, 400);
 });
+
+// ---------------------------------------------------------------- Dienstvertrag
+const demoVertrag = (fehlend = []) => ({
+  ...demoDienstzettel(), art: "dienstvertrag", titel: "DIENSTVERTRAG", untertitel: "Dienstvertrag allgemein (Demo)",
+  abschnitte: Array.from({ length: 12 }, (_, i) => ({ titel: `§ ${i + 1} Abschnitt ${i + 1}`,
+    text: "Der Arbeitnehmer behandelt Betriebs- und Geschäftsgeheimnisse vertraulich. ".repeat(6) })),
+  fehlend,
+});
+function mitVertrag(abh, schritt) {
+  const orig = abh.rpcAlsNutzer;
+  abh.rpcAlsNutzer = async (t, name, p) => {
+    if (name !== "mappe_inhalt") return orig(t, name, p);
+    const m = mappe();
+    m.schritte.splice(1, 0, schritt);
+    return m;
+  };
+}
+const vt = (extra = {}) => ma({ art: "dienstvertrag", fassung: "f-vt", ...extra });
+
+test("Dienstvertrag: mehrseitiges PDF in vereinbarung, mappe_ablegen mit art dienstvertrag", async () => {
+  const { abh, log } = fakes();
+  mitVertrag(abh, { art: "dienstvertrag", status: "offen", fassung: "f-vt", inhalt: demoVertrag() });
+  const r = await bearbeiten({ token: "gut", daten: vt() }, abh);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const [pdf] = log.uploads;
+  assert.equal(pdf.pfad, `${ORG}/${DV}/vereinbarung/11112222-3333-4444-5555-666677778888.pdf`);
+  const seiten = await pdfText(pdf.bytes);
+  assert.ok(seiten.length >= 2, `mehrere Seiten (${seiten.length})`);
+  const t = seiten.join(" ");
+  assert.ok(t.includes("DIENSTVERTRAG") && t.includes("§ 12 Abschnitt 12"), "alle Abschnitte");
+  assert.ok(t.includes(`Seite ${seiten.length} von ${seiten.length}`), "Seitenzahl");
+  assert.ok(t.includes("Arbeitnehmer/in") && t.includes("Arbeitgeber"), "beide Unterschriftszeilen");
+  assert.equal(log.dienst[0].p.p_art, "dienstvertrag");
+  assert.equal(log.dienst[0].p.p_unterlage_id, null);
+  assert.equal(log.dienst[0].p.p_fassung, "f-vt");
+});
+
+test("Dienstvertrag ablehnen: 400 „Den Vertrag kann man nicht ablehnen.“, nichts hochgeladen", async () => {
+  const { abh, log } = fakes();
+  mitVertrag(abh, { art: "dienstvertrag", status: "offen", fassung: "f-vt", inhalt: demoVertrag() });
+  const r = await bearbeiten({ token: "gut", daten: vt({ ergebnis: "abgelehnt", png_base64: null }) }, abh);
+  assert.equal(r.status, 400);
+  assert.equal(r.body.meldung, "Den Vertrag kann man nicht ablehnen.");
+  assert.equal(log.uploads.length + log.dienst.length, 0);
+});
+
+test("Dienstvertrag mit fehlenden Angaben: Meldung nennt sie, nichts hochgeladen", async () => {
+  const { abh, log } = fakes();
+  mitVertrag(abh, { art: "dienstvertrag", status: "offen", fassung: "f-vt", inhalt: demoVertrag(["adresse", "taetigkeit"]) });
+  const r = await bearbeiten({ token: "gut", daten: vt() }, abh);
+  assert.equal(r.status, 400);
+  assert.equal(r.body.meldung, "Im Vertrag fehlt: Adresse, Tätigkeit der Funktion. Bitte zuerst ergänzen.");
+  assert.equal(log.uploads.length, 0);
+});
+
+test("Dienstvertrag: falsche Fassung → „Die Daten wurden geändert …“; erneutes Absenden liefert dasselbe Dokument", async () => {
+  const { abh, log } = fakes();
+  mitVertrag(abh, { art: "dienstvertrag", status: "offen", fassung: "f-vt", inhalt: demoVertrag() });
+  const r = await bearbeiten({ token: "gut", daten: vt({ fassung: "alt" }) }, abh);
+  assert.equal(r.status, 400);
+  assert.equal(r.body.meldung, "Die Daten wurden geändert. Bitte die Mappe neu öffnen.");
+  const { abh: abh2, log: log2 } = fakes();
+  mitVertrag(abh2, { art: "dienstvertrag", status: "unterschrieben", dokument_id: "vt-da", fassung: "f-vt" });
+  const r2 = await bearbeiten({ token: "gut", daten: vt() }, abh2);
+  assert.deepEqual(r2.body, { dokument_id: "vt-da" });
+  assert.equal(log.uploads.length + log2.uploads.length, 0);
+});
+
+test("Arbeitgeber: fertig unterschriebener Vertrag mit anderer Fassung → Meldung für den Vertrag", async () => {
+  const { abh } = fakes();
+  abh.rpcAlsNutzer = async () => ({ erledigt: true, dokument_id: "fertig-1", fassung: "f-andere", typ: "dienstvertrag" });
+  const r = await bearbeiten({ token: "gut", daten: { aktion: "arbeitgeber", dokument_id: "dok-1", fassung: "f-ag", png_base64: b64(GROSS) } }, abh);
+  assert.equal(r.status, 400);
+  assert.equal(r.body.meldung, "Dieser Vertrag ist schon fertig unterschrieben.");
+});

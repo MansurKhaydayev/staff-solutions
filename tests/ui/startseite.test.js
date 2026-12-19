@@ -38,7 +38,7 @@ function rpcFuer(d, extra = {}) {
     analyse_recht_setzen: (b, seite) => { (seite.gesetzt ||= []).push(b); return null; },
     mitarbeiter_verzeichnis: (_, seite) => verzeichnisFuer(d.belegschaft, d.rollen_recht.find((r) => r.rolle === seite.rolle)),
     offene_punkte: () => OFFEN,
-    arbeitgeber_offen: () => [{ dokument_id: "x", dienstverhaeltnis_id: "dA", vorname: "Eva", nachname: "Aigner", arbeitsort: "DemoFit Leoben",
+    arbeitgeber_offen_liste: () => [{ dokument_id: "x", dienstverhaeltnis_id: "dA", vorname: "Eva", nachname: "Aigner", arbeitsort: "DemoFit Leoben",
       eintritt: plus(3), dringend_grund: null }],
     ...extra,
   };
@@ -233,7 +233,7 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
     await v.close();
 
     // ------------------------------------------------ Nichts offen: keine Kästen
-    const n = await neueSeite(browser, d, { rpc: rpcFuer(d, { offene_punkte: () => [], arbeitgeber_offen: () => [] }) });
+    const n = await neueSeite(browser, d, { rpc: rpcFuer(d, { offene_punkte: () => [], arbeitgeber_offen_liste: () => [] }) });
     await anmelden(n, "hr@demo.invalid");
     await n.waitForSelector("#t-monat");
     pruefe(!(await n.$(".zu-tun-kasten")), "ohne offene Punkte und Unterschriften keine Kästen");

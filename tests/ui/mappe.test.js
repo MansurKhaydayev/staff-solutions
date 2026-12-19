@@ -273,7 +273,7 @@ async function teilArbeitgeber(browser) {
   const gesendet = [];
   const rpc = {
     mitarbeiter_verzeichnis: () => [],
-    arbeitgeber_offen: () => offen,
+    arbeitgeber_offen_liste: () => offen,
     arbeitgeber_inhalt: (b) => ({ dokument_id: b.p_dokument_id, fassung: `f-${b.p_dokument_id}`, organisation_id: "o", dienstverhaeltnis_id: "d1",
       inhalt: demoInhalt("dienstzettel", "DIENSTZETTEL", [{ rolle: "mitarbeiter", beschriftung: "Arbeitnehmer/in" }, { rolle: "arbeitgeber", beschriftung: "Arbeitgeber" }]),
       mitarbeiter: { png_pfad: "o/d1/unterschrift/m.png", ort: "Leoben", datum: "2026-11-27T17:30:00Z" }, arbeitgeber_ort: "Graz" }),

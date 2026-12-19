@@ -14,6 +14,8 @@ declare
   n int;
   ablegen text := 'select public.mappe_ablegen(%L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L)';
 begin
+  -- Ohne Dienstvertrag (der hat eigene Tests in 24); sonst verschieben sich die Schritte
+  update public.organisation set vertrag_in_mappe = false where id = org;
   dv := testhilfe.mitarbeiter_anlegen(hr, 'de000000-0000-0000-0000-0000000000e1', 'de000000-0000-0000-0000-0000000000f1');
   select mitarbeiter_id into ma from public.dienstverhaeltnis where id = dv;
   insert into storage.objects (bucket_id, name, metadata)

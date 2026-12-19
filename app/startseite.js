@@ -34,7 +34,7 @@ export async function startseiteZeigen(stand, { offenePunkte = false } = {}) {
         ? api.lesen("entgelt", "select=dienstverhaeltnis_id,brutto,gueltig_ab,storniert_am") : Promise.resolve(null),
       offenePunkte ? api.funktion("offene_punkte").catch(() => null) : Promise.resolve(null),
       stand.recht.darf_arbeitgeber_unterschreiben
-        ? api.funktion("arbeitgeber_offen").catch(() => null) : Promise.resolve(null),
+        ? api.funktion("arbeitgeber_offen_liste").catch(() => null) : Promise.resolve(null),
     ]);
     geladen = { zeilen: k.mitStatus(verzeichnis, status), entgelt, offen, unterschreiben };
   } catch (fehler) {

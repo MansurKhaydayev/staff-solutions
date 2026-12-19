@@ -144,11 +144,11 @@ async function stammdatenLaden() {
 
   const [orgs, standorte, gesellschaften, zonen, funktionen, brutto, zust, begriffe] = await Promise.all([
     api.lesen("organisation", "select=id,name,probezeit_monate,befristung_monate,vollzeit_stunden,geringfuegig_grenze,max_stunden_tag," +
-      "anmeldung_stichzeit,tage_dazwischen_vor,tage_dazwischen_nach,abmeldefrist_tage,buero_email"),
+      "anmeldung_stichzeit,tage_dazwischen_vor,tage_dazwischen_nach,abmeldefrist_tage,buero_email,vertrag_in_mappe,vertrag_ab"),
     api.lesen("standort", "select=id,name,art,vertragsbezeichnung,gesellschaft_id,tarifzone_id&order=name"),
     api.lesen("gesellschaft", "select=id,name,strasse,plz,ort"),
     api.lesen("tarifzone", "select=id,name"),
-    api.lesen("funktion", "select=id,name,bereich,anlegen_durch,leiterzulage_moeglich&order=name"),
+    api.lesen("funktion", "select=id,name,bereich,anlegen_durch,leiterzulage_moeglich,taetigkeit&order=name"),
     stand.recht.sieht_entgelt ? api.lesen("brutto_tabelle", "select=tarifzone_id,netto,brutto,gueltig_ab&order=gueltig_ab.desc")
                : Promise.resolve([]),
     leitung ? api.lesen("zustaendigkeit", "select=standort_id") : Promise.resolve(null),
