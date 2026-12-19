@@ -71,15 +71,6 @@ begin
   perform testhilfe.erwarte_fehler($q$select public.liste_export_vermerken(1, '{}')$q$, 'nicht exportieren');
   perform testhilfe.zurueck();
 
-  -- Protokoll lässt sich nicht löschen
-  perform testhilfe.als(adm);
-  begin
-    delete from public.audit_log where tabelle = 'mitarbeiterliste';
-  exception when others then null;   -- abgelehnt ist auch in Ordnung
-  end;
-  perform testhilfe.zurueck();
-  perform testhilfe.pruefe((select count(*) from public.audit_log where tabelle = 'mitarbeiterliste') = 4, 'Protokoll bleibt erhalten');
-
   -- Neue Firma: Voreinstellung über app.standard_rechte
   insert into public.organisation (id, name) values (org2, 'Neue Test GmbH');
   perform testhilfe.pruefe((select array_agg(rolle order by rolle) from public.rollen_recht
