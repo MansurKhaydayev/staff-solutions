@@ -21,8 +21,8 @@ begin
   -- und einer GF mit Recht auf Arbeitgeber-Unterschrift
   insert into auth.users (id, email, aud, role) values (fremd_gf, 'fremdgf-' || left(fremd_gf::text, 8) || '@test.invalid', 'authenticated', 'authenticated');
   insert into public.profil (user_id, organisation_id, rolle) values (fremd_gf, org2, 'geschaeftsfuehrung');
-  insert into public.rollen_recht (organisation_id, rolle, bezeichnung, darf_arbeitgeber_unterschreiben)
-  values (org2, 'geschaeftsfuehrung', 'Geschäftsführung', true)
+  insert into public.rollen_recht (organisation_id, rolle, bezeichnung, gruppe, darf_arbeitgeber_unterschreiben)
+  values (org2, 'geschaeftsfuehrung', 'Geschäftsführung', 'zentrale', true)
   on conflict (organisation_id, rolle) do update set darf_arbeitgeber_unterschreiben = true;
 
   -- I. angemeldet nur für die eigene Firma
