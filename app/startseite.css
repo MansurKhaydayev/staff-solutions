@@ -182,4 +182,5 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 .zu-tun-liste li .was { white-space: normal; text-align: right; }
 .zu-tun-liste li.ueberfaellig { border-left: 4px solid var(--fehler); padding-left: 8px; }
 .zu-tun-liste li.ueberfaellig .was { color: var(--fehler); font-weight: 600; }
-.zu-tun-kasten .alle { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; color: var(--sz-akzent); font-weight: 600; }
+.zu-tun-liste li a { display: inline-flex; align-items: center; min-height: 48px; }
+.zu-tun-kasten .alle { display: inline-flex; align-items: center; min-height: 48px; margin-top: 4px; color: var(--sz-akzent); font-weight: 600; }

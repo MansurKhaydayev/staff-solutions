@@ -86,6 +86,7 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
     pruefe(offen.length === 5, `Startseite zeigt die ersten 5 offenen Punkte (${offen.length})`);
     pruefe(offen[0]?.includes("Zach") && await p.$eval(".zu-tun-kasten.offen li", (li) => li.classList.contains("ueberfaellig")),
       `überfälliger Punkt steht oben und ist markiert (${offen[0]})`);
+    pruefe(offen[0]?.includes("überfällig"), "überfällig steht auch als Wort da (nicht nur Farbe)");
     pruefe(offen.some((x) => x.includes("Adler") && x.includes("Versicherungsnummer")), "Zeile nennt Person und was fehlt");
     pruefe((await p.textContent('.zu-tun-kasten.offen a.alle[href="#offen"]')).includes("Alle 7 offenen Punkte"), "Link „Alle 7 offenen Punkte“");
     pruefe(await p.$eval('.zu-tun-kasten.offen li a[href^="#akte/p4"]', (a) => Boolean(a)), "Name führt zur Akte");

@@ -20,50 +20,67 @@ export function sucheTreffer(liste, eingabe, aktiv, max = 8) {
 }
 
 // ------------------------------------------------------------------ Oberfläche (Seitenleiste)
-// optionen = { liste: () => Zeile[], laden: () => Promise, aktiv: (z) => boolean,
+// optionen = { liste: () => Zeile[], laden: () => Promise, veraltet: () => boolean, aktiv: (z) => boolean,
 //              beschreiben: (z) => string, oeffnen: (id) => void }
-let eingerichtet = false;
+// Gibt zuruecksetzen() zurück (beim Abmelden: Feld, Treffer und Ansage leeren).
+const MAX = 8;
+let eingerichtet = null;
 
 export function sucheEinrichten(optionen) {
   const feld = document.getElementById("schnellsuche");
   const box = document.getElementById("schnellsuche-treffer");
-  if (!feld || !box || eingerichtet) return;
-  eingerichtet = true;
+  const ansage = document.getElementById("schnellsuche-status");
+  if (!feld || !box) return () => {};
+  if (eingerichtet) return eingerichtet;
   let treffer = [];
   let aktiv = -1;
   let laedt = null;
+  let fehler = false;
 
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const hinweis = (t) => `<li class="schnellsuche-leer" role="option" aria-disabled="true">${esc(t)}</li>`;
+  const sagen = (t) => { if (ansage) ansage.textContent = t; };
   const markieren = (n) => {
     aktiv = n;
-    box.querySelectorAll("[role=option]").forEach((o, i) => o.setAttribute("aria-selected", String(i === n)));
+    box.querySelectorAll("[data-id]").forEach((o, i) => o.setAttribute("aria-selected", String(i === n)));
     if (n >= 0) feld.setAttribute("aria-activedescendant", `schnellsuche-${n}`);
     else feld.removeAttribute("aria-activedescendant");
   };
   const zeigen = () => {
     const eingabe = feld.value;
-    treffer = sucheTreffer(optionen.liste(), eingabe, optionen.aktiv);
-    if (!eingabe.trim()) box.innerHTML = "";
-    else if (!treffer.length) box.innerHTML = '<li class="schnellsuche-leer" role="presentation">Niemand gefunden</li>';
-    else {
+    const alle = sucheTreffer(optionen.liste(), eingabe, optionen.aktiv, MAX + 1);
+    treffer = alle.slice(0, MAX);
+    if (!eingabe.trim()) { box.innerHTML = ""; sagen(""); }
+    else if (!treffer.length) {
+      const t = laedt ? "Wird geladen …" : fehler ? "Suche gerade nicht möglich. Bitte später noch einmal." : "Niemand gefunden";
+      box.innerHTML = hinweis(t);
+      sagen(t);
+    } else {
       box.innerHTML = treffer.map((z, i) => `<li role="option" id="schnellsuche-${i}" aria-selected="false" data-id="${esc(z.id)}">
         <span class="schnellsuche-name">${esc(`${z.person?.nachname || ""} ${z.person?.vorname || ""}`)}</span>
-        <span class="schnellsuche-info">${esc(optionen.beschreiben(z))}</span></li>`).join("");
+        <span class="schnellsuche-info">${esc(optionen.beschreiben(z))}</span></li>`).join("")
+        + (alle.length > MAX ? hinweis("Weitere Treffer: bitte genauer suchen") : "");
+      sagen(alle.length > MAX ? `Mehr als ${MAX} Treffer, bitte genauer suchen` : `${treffer.length} ${treffer.length === 1 ? "Treffer" : "Treffer"}`);
     }
     feld.setAttribute("aria-expanded", String(Boolean(eingabe.trim())));
     markieren(-1);
   };
+  const schliessen = () => { box.innerHTML = ""; feld.setAttribute("aria-expanded", "false"); markieren(-1); };
   const leeren = () => { feld.value = ""; zeigen(); };
   const oeffnen = (id) => { leeren(); feld.blur(); optionen.oeffnen(id); };
 
-  // Beim ersten Fokus das Verzeichnis holen, falls die Liste noch nicht geladen ist
-  feld.addEventListener("focus", async () => {
-    if (laedt || optionen.liste().length) return;
-    laedt = optionen.laden().catch(() => {});
+  // Beim Fokus das Verzeichnis holen, wenn es fehlt oder älter als eine Minute ist (neu angelegte Personen, Austritte)
+  const auffrischen = async () => {
+    if (laedt || (optionen.liste().length && !optionen.veraltet())) return;
+    fehler = false;
+    laedt = optionen.laden().catch(() => { fehler = true; });
+    if (feld.value) zeigen();
     await laedt;
     laedt = null;
-    if (feld.value) zeigen();
-  });
+    if (document.activeElement === feld && feld.value) zeigen();
+  };
+  feld.addEventListener("focus", () => { auffrischen(); if (feld.value) zeigen(); });
+  feld.addEventListener("blur", schliessen);
   feld.addEventListener("input", zeigen);
   feld.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown" && treffer.length) { e.preventDefault(); markieren((aktiv + 1) % treffer.length); }
@@ -73,11 +90,12 @@ export function sucheEinrichten(optionen) {
   });
   box.addEventListener("mousedown", (e) => e.preventDefault());   // Fokus bleibt im Feld bis zum Klick
   box.addEventListener("click", (e) => {
-    const o = e.target.closest("[role=option]");
+    const o = e.target.closest("[data-id]");
     if (o) oeffnen(o.dataset.id);
   });
 
-  // Strg+K / Cmd+K oder „/“ – aber nicht, während man in einem anderen Feld schreibt
+  // Strg+K / Cmd+K überall (auch aus einem Feld heraus, wie in anderen Programmen);
+  // „/“ nur, wenn man nicht gerade in einem Feld schreibt
   document.addEventListener("keydown", (e) => {
     const ziel = document.activeElement;
     const schreibt = ziel && (ziel.matches("input, textarea, select") || ziel.isContentEditable);
@@ -90,4 +108,7 @@ export function sucheEinrichten(optionen) {
     feld.focus();
     feld.select();
   });
+
+  eingerichtet = () => { feld.value = ""; schliessen(); sagen(""); fehler = false; };
+  return eingerichtet;
 }

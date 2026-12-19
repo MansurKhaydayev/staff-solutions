@@ -590,12 +590,13 @@ und Austritte und Fluktuation bleiben bei 0.
 
 ## 11a. Schnelle Suche und Excel-Export (seit 19.12.2026)
 
-**Suche:** Oben in der Seitenleiste steht ein Suchfeld. Am PC springt man mit `Strg+K` (Mac: `Cmd+K`) oder `/`
-hinein; `/` wirkt nur, wenn man nicht gerade in einem anderen Feld schreibt. Schon ab dem ersten Buchstaben
+**Suche:** Oben in der Seitenleiste steht ein Suchfeld. Am PC springt man mit `Strg+K` (Mac: `Cmd+K`, wirkt
+überall) oder `/` hinein (`/` nur, wenn man nicht gerade in einem anderen Feld schreibt). Schon ab dem ersten Buchstaben
 erscheinen bis zu 8 Treffer: aktive Personen zuerst, Ausgetretene danach. Umlaute und Akzente sind egal
 („muller“ findet „Müller“). Pfeiltasten und Enter oder ein Tippen öffnen die Akte, `Esc` leert das Feld.
 Jeder findet nur, wen er auch in der Mitarbeiterliste sieht (gleiche Datenbankfunktion
-`mitarbeiter_verzeichnis`).
+`mitarbeiter_verzeichnis`). Ist die geladene Liste älter als eine Minute, holt die Suche sie beim Klick ins Feld
+neu, damit gerade angelegte Personen gefunden werden. Beim Abmelden wird alles geleert.
 
 **Export:** Über der Mitarbeiterliste steht „Als Excel herunterladen“. Exportiert wird genau das, was gerade
 angezeigt wird (Filter, Suche, Sortierung), als CSV mit Semikolon, die Excel direkt öffnet
@@ -606,9 +607,12 @@ angezeigt wird (Filter, Suche, Sortierung), als CSV mit Semikolon, die Excel dir
   **Versicherungsnummer und IBAN kommen nie in den Export.**
 - Jeder Export wird vorher im Protokoll vermerkt (`audit_log`, Tabelle `mitarbeiterliste`, Aktion `export`,
   mit Anzahl der Zeilen und Filter). Lehnt die Datenbank ab, entsteht keine Datei.
+- **Ehrlich gesagt:** Das Recht steuert den Knopf und sorgt für den Vermerk. Die Daten selbst stehen ohnehin schon
+  in der Liste im Browser. Es ist also ein Protokoll, keine Sperre. Wer etwas nicht sehen soll, bekommt die
+  Datenstufe nicht.
 - Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein Hochkomma davor, damit Excel nichts als Formel
-  ausführt. Darum steht vor Telefonnummern mit `+43` ein `'`.
-- Technisch: `app/export.js` (CSV), `app/suche.js` (Suche), Migration 041, DB-Test 21.
+  ausführt. Telefonnummern werden darum als `0043 …` statt `+43 …` geschrieben.
+- Technisch: `app/export.js` (CSV), `app/suche.js` (Suche), Migrationen 041 und 042, DB-Test 21.
 
 ## 12. Tests ausführen
 

@@ -11,7 +11,7 @@ import { menueEinrichten } from "./menue.js";
 import { avatarFarbe, tagesgruss } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
 import { fehlerzeilenAnlegen } from "./feldfehler.js";
-import { sucheEinrichten } from "./suche.js";
+import { sucheEinrichten, normalisieren } from "./suche.js";
 import { csvAus, exportDateiname } from "./export.js";
 
 const $ = (sel) => document.querySelector(sel);
@@ -118,7 +118,11 @@ function zeigeAnmeldeFehler(text) {
 
 async function abmelden() {
   await api.abmelden().catch(() => {});
-  stand.liste = [];   // die nächste Person sieht nichts von der vorigen (auch nicht in der Suche)
+  // die nächste Person sieht nichts von der vorigen (Liste, Export, Suche)
+  stand.liste = [];
+  stand.angezeigt = null;
+  stand.listeGeladenAm = 0;
+  sucheZuruecksetzen();
   location.hash = "";
   ansicht("anmeldung");
 }
@@ -189,14 +193,17 @@ async function stammdatenLaden() {
   funktionenFuellen();
   standorteFuellen();
   filterFuellen();
-  sucheEinrichten({
+  sucheZuruecksetzen = sucheEinrichten({
     liste: () => stand.liste || [],
     laden: verzeichnisLaden,
+    veraltet: () => Date.now() - (stand.listeGeladenAm || 0) > 60000,
     aktiv: (z) => imDienst(z.status, z.austritt, heuteIso()),
     beschreiben: trefferText,
     oeffnen: (id) => { location.hash = `#akte/${id}/uebersicht`; },
   });
 }
+
+let sucheZuruecksetzen = () => {};
 
 // Zweite Zeile eines Suchtreffers: Funktion · Arbeitsort · Status
 function trefferText(z) {
@@ -507,15 +514,19 @@ async function verzeichnisLaden() {
       created_at: z.erfasst_am,
       person: { vorname: z.vorname, nachname: z.nachname },
     }));
+    stand.listeGeladenAm = Date.now();
 }
 
 async function listeLaden() {
   akteVergessen();
+  stand.angezeigt = null;   // bis die neue Liste da ist, gibt es keinen Export
+  $("#liste-export").disabled = true;
   try {
     await verzeichnisLaden();
     listeZeigen();
   } catch (fehler) {
     stand.liste = [];
+    stand.angezeigt = null;
     $("#liste").innerHTML = "";
     $("#anzahl").textContent = "";
     $("#liste-leer").hidden = false;
@@ -527,7 +538,7 @@ const tageBis = (iso, heute) => Math.round((new Date(`${iso}T00:00:00Z`) - new D
 
 function listeZeigen() {
   const f = $("#filter").elements;
-  const suche = f.suche.value.trim().toLowerCase();
+  const suche = normalisieren(f.suche.value);
   const heute = heuteIso();
   const studio = new Map(stand.standorte.map((s) => [s.id, s]));
   const funktion = new Map(stand.funktionen.map((x) => [x.id, x]));
@@ -555,7 +566,7 @@ function listeZeigen() {
     if (!passt(d)) return false;
     if (f.standort.value && d.heimstandort_id !== f.standort.value) return false;
     if (suche) {
-      const name = `${d.person?.vorname || ""} ${d.person?.nachname || ""}`.toLowerCase();
+      const name = normalisieren(`${d.person?.vorname || ""} ${d.person?.nachname || ""}`);
       if (!suche.split(/\s+/).every((teil) => name.includes(teil))) return false;
     }
     return true;
@@ -572,6 +583,7 @@ function listeZeigen() {
   }[f.sortierung.value];
   zeilen = zeilen.sort(sortierer);
   stand.angezeigt = zeilen;   // für den Export: genau das, was gerade zu sehen ist
+  $("#liste-export").disabled = false;
 
   const gesamt = stand.liste.length;
   $("#anzahl").textContent = !gesamt ? "" : zeilen.length === gesamt ? `${gesamt} Mitarbeiter` : `${zeilen.length} von ${gesamt} Mitarbeitern`;
@@ -668,7 +680,8 @@ function exportSpalten() {
     ] : []),
     { titel: "Austritt", wert: (d) => datum(d.austritt) },
     ...(r.sieht_kontakt ? [
-      { titel: "Telefon", wert: (d) => d.telefon },
+      // „+43 …“ würde der Formelschutz mit Hochkomma versehen; „0043 …“ bleibt lesbar und wird kein Zahlenwert
+      { titel: "Telefon", wert: (d) => (d.telefon ? `${d.telefon.trim().replace(/^\+/, "00")}` : "") },
       { titel: "E-Mail", wert: (d) => d.email },
     ] : []),
   ];
@@ -678,15 +691,17 @@ function exportSpalten() {
 async function listeExportieren() {
   const knopf = $("#liste-export");
   const meldung = $("#liste-export-meldung");
-  const zeilen = stand.angezeigt || [];
+  if (!stand.angezeigt) return;
+  const zeilen = stand.angezeigt;
   const f = $("#filter").elements;
+  const einaus = f.status.value === "einaus";
   knopf.disabled = true;
   meldung.hidden = true;
   try {
     await api.funktion("liste_export_vermerken", {
       p_anzahl: zeilen.length,
       p_filter: { status: f.status.value, standort: f.standort.value || null, suche: f.suche.value.trim() || null,
-        sortierung: f.sortierung.value },
+        sortierung: f.sortierung.value, von: einaus ? f.von.value || null : null, bis: einaus ? f.bis.value || null : null },
     });
     const datei = new Blob([csvAus(exportSpalten(), zeilen)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(datei);

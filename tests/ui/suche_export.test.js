@@ -25,7 +25,7 @@ function daten() {
 const rpcFuer = (liste, extra = {}) => ({
   mitarbeiter_verzeichnis: () => liste, mitarbeiter_status: () => [], offene_punkte: () => [], ...extra,
 });
-const treffer = (p) => p.$$eval("#schnellsuche-treffer [role=option]", (o) => o.map((x) => x.textContent));
+const treffer = (p) => p.$$eval("#schnellsuche-treffer [data-id]", (o) => o.map((x) => x.textContent));
 
 (async () => {
   const server = await starteServer(APP);
@@ -39,7 +39,7 @@ const treffer = (p) => p.$$eval("#schnellsuche-treffer [role=option]", (o) => o.
       await p.keyboard.press("Control+k");
       pruefe(await p.evaluate(() => document.activeElement?.id === "schnellsuche"), "Strg+K setzt den Cursor ins Suchfeld");
       await p.keyboard.type("ber");
-      await p.waitForSelector("#schnellsuche-treffer [role=option]");
+      await p.waitForSelector("#schnellsuche-treffer [data-id]");
       const t = await treffer(p);
       pruefe(t.length === 2 && t[0].includes("Berger Anna") && t[1].includes("Bauer Bernd"), `„ber“: Berger vor ausgetretenem Bauer (${t.join(" | ")})`);
       pruefe(t[0].includes("Servicekraft") && t[0].includes("Leoben"), "Treffer zeigt Funktion und Arbeitsort");
@@ -54,7 +54,7 @@ const treffer = (p) => p.$$eval("#schnellsuche-treffer [role=option]", (o) => o.
       await p.keyboard.press("Escape");
       pruefe((await treffer(p)).length === 0 && await p.$eval("#schnellsuche", (e) => e.value === ""), "Esc leert Feld und Liste");
       await p.fill("#schnellsuche", "anna");
-      await p.waitForSelector("#schnellsuche-treffer [role=option]");
+      await p.waitForSelector("#schnellsuche-treffer [data-id]");
       await p.keyboard.press("ArrowDown");
       pruefe(await p.$eval("#schnellsuche", (e) => e.getAttribute("aria-activedescendant")) === "schnellsuche-0", "Pfeil runter markiert den ersten Treffer");
       pruefe(p.jsFehler.length === 0, `keine JS-Fehler (${p.jsFehler.join("; ")})`);
@@ -62,6 +62,14 @@ const treffer = (p) => p.$$eval("#schnellsuche-treffer [role=option]", (o) => o.
       await p.waitForFunction(() => location.hash.startsWith("#akte/d1"));
       pruefe(true, "Enter öffnet die Akte");
       pruefe(await p.$eval("#schnellsuche", (e) => e.value === ""), "nach dem Öffnen ist das Suchfeld leer");
+
+      // Verlassen des Felds schließt die Liste; Ansage für Screenreader
+      await p.fill("#schnellsuche", "ber");
+      await p.waitForSelector("#schnellsuche-treffer [data-id]");
+      pruefe((await p.textContent("#schnellsuche-status")).includes("2 Treffer"), "Screenreader-Ansage nennt die Trefferzahl");
+      await p.keyboard.press("Tab");
+      pruefe((await treffer(p)).length === 0 && await p.$eval("#schnellsuche", (e) => e.getAttribute("aria-expanded")) === "false",
+        "Tab aus dem Feld schließt die Liste");
 
       // „/“ in einem anderen Feld tippen: kein Sprung ins Suchfeld
       await p.click('.navigation a[data-ziel="erfassen"]');
@@ -73,6 +81,38 @@ const treffer = (p) => p.$$eval("#schnellsuche-treffer [role=option]", (o) => o.
       await p.click("#seite-erfassen h1");
       await p.keyboard.press("/");
       pruefe(await p.evaluate(() => document.activeElement?.id === "schnellsuche"), "„/“ außerhalb von Feldern öffnet die Suche");
+      await p.close();
+    }
+
+    // ------------------------------------------------ Abmelden: nichts bleibt für die nächste Person
+    console.log("\n# Suche: Abmelden und veraltete Liste");
+    {
+      let liste = LISTE;
+      let aufrufe = 0;
+      const p = await neueSeite(browser, daten(), { rpc: rpcFuer(null, { mitarbeiter_verzeichnis: () => { aufrufe += 1; return liste; } }) });
+      await anmelden(p, "hr@demo.invalid");
+      await p.fill("#schnellsuche", "müller");
+      await p.waitForSelector("#schnellsuche-treffer [data-id]");
+      await p.click("#abmelden");
+      await p.waitForSelector("#anmelde-formular");
+      liste = [];
+      await anmelden(p, "sl@demo.invalid");
+      pruefe(await p.$eval("#schnellsuche", (e) => e.value === "") && (await treffer(p)).length === 0,
+        "nach Abmelden und neuer Anmeldung: Suchfeld und Treffer leer");
+      await p.fill("#schnellsuche", "müller");
+      await p.waitForFunction(() => document.querySelector("#schnellsuche-treffer").textContent.includes("Niemand gefunden"));
+      pruefe(true, "die neue Person findet die Mitarbeiter der vorigen nicht");
+
+      // Liste älter als eine Minute: beim Fokus neu laden (neu angelegte Person wird gefunden)
+      liste = [...LISTE, zeile("d9", "Nora", "Neu", "s1")];
+      await p.keyboard.press("Escape");
+      await p.click('.navigation a[data-ziel="start"]');
+      const vorher = aufrufe;
+      await p.evaluate(() => { const echt = Date.now; Date.now = () => echt() + 120000; });
+      await p.click("#schnellsuche");
+      await p.keyboard.type("nora");
+      await p.waitForFunction(() => document.querySelector("#schnellsuche-treffer").textContent.includes("Neu Nora"));
+      pruefe(aufrufe > vorher, "veraltete Liste wird beim Fokus neu geladen");
       await p.close();
     }
 
@@ -96,10 +136,10 @@ const treffer = (p) => p.$$eval("#schnellsuche-treffer [role=option]", (o) => o.
       await p.click("#menue-knopf");
       pruefe(await p.isVisible("#schnellsuche"), "aufgeklappt: Suchfeld sichtbar");
       const h = await p.$eval("#schnellsuche", (e) => e.getBoundingClientRect().height);
-      pruefe(h >= 44, `Suchfeld mindestens 44 px hoch (${h})`);
+      pruefe(h >= 48, `Suchfeld mindestens 48 px hoch (${h})`);
       await p.fill("#schnellsuche", "berger");
-      await p.waitForSelector("#schnellsuche-treffer [role=option]");
-      await p.click("#schnellsuche-treffer [role=option]");
+      await p.waitForSelector("#schnellsuche-treffer [data-id]");
+      await p.click("#schnellsuche-treffer [data-id]");
       await p.waitForFunction(() => location.hash.startsWith("#akte/d1"));
       const zu = await p.waitForFunction(() => !document.querySelector(".kopf").classList.contains("menue-offen"), null, { timeout: 2000 })
         .then(() => true, () => false);
@@ -126,7 +166,7 @@ const treffer = (p) => p.$$eval("#schnellsuche-treffer [role=option]", (o) => o.
       pruefe(inhalt.includes("Berger;Anna") && inhalt.includes("Müller;Jörg"), "gefilterte Personen mit Umlauten enthalten");
       pruefe(!inhalt.includes("Bauer"), "Person außerhalb des Filters fehlt");
       pruefe(inhalt.includes("'=Moser"), "Formel-Zelle ist entschärft");
-      pruefe(inhalt.includes("+43 660 1111111") && inhalt.includes("d1@demo.invalid"), "Kontakt mit Recht Kontakt enthalten");
+      pruefe(inhalt.includes("0043 660 1111111") && !inhalt.includes("'+43") && inhalt.includes("d1@demo.invalid"), "Kontakt mit Recht Kontakt enthalten");
       pruefe(!/AT\d{2}|IBAN|Versicherungsnummer/.test(inhalt), "keine IBAN oder Versicherungsnummer");
       pruefe(inhalt.trim().split("\r\n").length === anzahl + 1, `so viele Zeilen wie angezeigt (${anzahl})`);
       pruefe(vermerke.length === 1 && vermerke[0].p_anzahl === anzahl && vermerke[0].p_filter.standort === "s1",

@@ -44,6 +44,25 @@ begin
   perform testhilfe.erwarte_fehler($q$select public.liste_export_vermerken(null, '{}')$q$, 'Ungültige Anzahl');
   perform testhilfe.zurueck();
 
+  -- Vermerk übernimmt nur bekannte Filter-Angaben, gekürzt auf 100 Zeichen (Migration 042)
+  perform testhilfe.als(hr);
+  v_id := public.liste_export_vermerken(1, jsonb_build_object('status', 'alle', 'fremd', 'x', 'suche', repeat('a', 500), 'standort', 5));
+  perform testhilfe.zurueck();
+  perform testhilfe.pruefe((select neu -> 'filter' from public.audit_log where id = v_id) ?& array['status', 'suche']
+    and not (select neu -> 'filter' from public.audit_log where id = v_id) ?| array['fremd', 'standort']
+    and length((select neu -> 'filter' ->> 'suche' from public.audit_log where id = v_id)) = 100, 'Filter bereinigt und gekürzt');
+
+  -- Selbst vergeben geht nicht: Personalbüro, GF und Standortleitung ändern die Rechtetabelle nicht
+  perform testhilfe.als(sl);
+  begin update public.rollen_recht set darf_liste_export = true where rolle = 'standortleitung'; exception when others then null; end;
+  perform testhilfe.zurueck();
+  perform testhilfe.als(gf);
+  begin update public.rollen_recht set darf_liste_export = true where rolle = 'buchhaltung'; exception when others then null; end;
+  perform testhilfe.zurueck();
+  perform testhilfe.pruefe(not (select darf_liste_export from public.rollen_recht where organisation_id = org and rolle = 'standortleitung')
+    and not (select darf_liste_export from public.rollen_recht where organisation_id = org and rolle = 'buchhaltung'),
+    'nur wer die Einstellungen verwaltet, ändert das Recht');
+
   -- Recht lässt sich wie die anderen Rechte in der Rechtetabelle ändern (Admin verwaltet)
   perform testhilfe.als(adm);
   update public.rollen_recht set darf_liste_export = false where rolle = 'hr';
@@ -59,7 +78,7 @@ begin
   exception when others then null;   -- abgelehnt ist auch in Ordnung
   end;
   perform testhilfe.zurueck();
-  perform testhilfe.pruefe((select count(*) from public.audit_log where tabelle = 'mitarbeiterliste') = 3, 'Protokoll bleibt erhalten');
+  perform testhilfe.pruefe((select count(*) from public.audit_log where tabelle = 'mitarbeiterliste') = 4, 'Protokoll bleibt erhalten');
 
   -- Neue Firma: Voreinstellung über app.standard_rechte
   insert into public.organisation (id, name) values (org2, 'Neue Test GmbH');

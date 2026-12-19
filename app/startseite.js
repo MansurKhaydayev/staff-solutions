@@ -320,6 +320,7 @@ function zuTunOffen(heute) {
   const sortiert = [...alle].sort((a, b) => (Number(ueberfaellig(b, heute)) - Number(ueberfaellig(a, heute)))
     || (a.datum || "9999").localeCompare(b.datum || "9999") || `${a.nachname}`.localeCompare(`${b.nachname}`, "de"));
   const zeilen = sortiert.slice(0, ERSTE).map((p) => `<li${ueberfaellig(p, heute) ? ' class="ueberfaellig"' : ""}>
+      ${ueberfaellig(p, heute) ? '<span class="merkmal merkmal-fehlt">überfällig</span>' : ""}
       <a href="#akte/${text(p.dienstverhaeltnis_id)}/uebersicht">${text(`${p.nachname || ""} ${p.vorname || ""}`.trim() || "–")}</a>
       <span class="was">${text(punktText(p))}${p.datum ? ` · ${text(datum(p.datum))}` : ""}</span></li>`).join("");
   return zuTunKasten("offen", "#offen", "Offene Punkte", alle.length, zeilen,
@@ -330,8 +331,9 @@ function zuTunUnterschreiben() {
   const alle = geladen.unterschreiben || [];
   if (!alle.length) return "";
   const zeilen = alle.slice(0, ERSTE).map((e) => `<li${e.dringend_grund ? ' class="ueberfaellig"' : ""}>
+      ${e.dringend_grund ? '<span class="merkmal merkmal-fehlt">dringend</span>' : ""}
       <a href="#unterschreiben">${text(`${e.nachname || ""} ${e.vorname || ""}`.trim() || "–")}</a>
-      <span class="was">${text([e.dringend_grund ? "dringend" : "", e.arbeitsort, e.eintritt ? `ab ${datum(e.eintritt)}` : ""]
+      <span class="was">${text([e.arbeitsort, e.eintritt ? `ab ${datum(e.eintritt)}` : ""]
         .filter(Boolean).join(" · "))}</span></li>`).join("");
   return zuTunKasten("unterschreiben", "#unterschreiben", "Zu unterschreiben", alle.length, zeilen, `Alle ${zahl(alle.length)} ansehen`);
 }

@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Baut auf dem Plan `2026-12-19-suche-export.md` auf: Migrationen ab **042**, DB-Tests ab **22**.
+- Baut auf dem Plan `2026-12-19-suche-export.md` auf: Migrationen ab **043**, DB-Tests ab **22**.
 - Jede Änderung als neue Migration; alte nie ändern. Funktionen `security definer`, `set search_path = ''`, Rechte in der Funktion; Trigger `app.nur_ueber_funktionen` und `loeschen_verboten` auf jede neue Tabelle.
 - Nichts wird gelöscht oder überschrieben: Vorlagen bekommen Fassungen (`ersetzt_durch`), Dokumente bleiben.
 - Die Rollen sind neutral (`standortleitung`, `bereichsleitung`, Gruppen `zentrale`/`leitung`/`sonstige`, Migrationen 036–040). Keine festen Rollennamen im neuen Code, sondern `app.ist_buero()`, Gruppe und Rechte.
@@ -33,7 +33,7 @@
 ### Task 1: Vorlagen, Tätigkeit und Einstellung (Datenbank)
 
 **Files:**
-- Create: `supabase/migrations/20261219xxxxxx_042_vertragsvorlage.sql`, `supabase/tests/22_vertragsvorlage.sql`
+- Create: `supabase/migrations/20261219xxxxxx_043_vertragsvorlage.sql`, `supabase/tests/22_vertragsvorlage.sql`
 - Modify: `supabase/seed_demo.sql` (Demo-Vorlage „Dienstvertrag allgemein“ mit 10–12 Abschnitten, Tätigkeit für jede Demo-Funktion)
 
 **Interfaces:**
@@ -50,12 +50,12 @@
 - [ ] **Step 1: Failing DB-Test 22** – Auswahl in allen vier Stufen; Speichern erzeugt neue Id, alte hat `ersetzt_durch`; unbekannter Platzhalter abgelehnt; Standortleitung darf nicht speichern; direktes `insert`/`update`/`delete` auf beide Tabellen abgelehnt; `funktion.taetigkeit` über bestehende Funktions-Änderung setzbar.
 - [ ] **Step 2: Migration einspielen (`apply_migration`), Test laufen lassen (`execute_sql`)** → PASS.
 - [ ] **Step 3: Seed ergänzen und einmal ausführen**; Test 22 und die bestehenden Tests 01–21 laufen grün.
-- [ ] **Step 4: Commit** – `Vertragsvorlagen mit Fassungen und Platzhalterprüfung (Migration 042, DB-Test 22)`.
+- [ ] **Step 4: Commit** – `Vertragsvorlagen mit Fassungen und Platzhalterprüfung (Migration 043, DB-Test 22)`.
 
 ### Task 2: Vertragsinhalt und Tätigkeit im Dienstzettel
 
 **Files:**
-- Create: `supabase/migrations/20261219xxxxxx_043_vertrag_inhalt.sql`, `supabase/tests/23_vertrag_inhalt.sql`
+- Create: `supabase/migrations/20261219xxxxxx_044_vertrag_inhalt.sql`, `supabase/tests/23_vertrag_inhalt.sql`
 
 **Interfaces:**
 - Consumes: Task 1.
@@ -66,12 +66,12 @@
 
 - [ ] **Step 1: Failing DB-Test 23** – befristeter Teilzeit-Demo-Mitarbeiter: Abschnitt „befristet“ und „teilzeit“ da, „unbefristet“ fehlt, Nummern lückenlos; kein `{{` im Ergebnis; ohne Adresse steht `adresse` in `fehlend`; `{{befristet_bis}}` im ausgeblendeten Abschnitt steht **nicht** in `fehlend`; Dienstzettel-Feld „Tätigkeit“ enthält die Beschreibung.
 - [ ] **Step 2: Migration einspielen, Test laufen lassen** → PASS; Tests 01–22 grün.
-- [ ] **Step 3: Commit** – `Dienstvertrag: Inhalt aus Vorlage, Tätigkeit im Dienstzettel (Migration 043, DB-Test 23)`.
+- [ ] **Step 3: Commit** – `Dienstvertrag: Inhalt aus Vorlage, Tätigkeit im Dienstzettel (Migration 044, DB-Test 23)`.
 
 ### Task 3: Vertrag in Mappe, Arbeitgeber-Liste, offene Punkte, elektronische Übergabe
 
 **Files:**
-- Create: `supabase/migrations/20261219xxxxxx_044_vertrag_mappe.sql`, `supabase/tests/24_vertrag_mappe.sql`
+- Create: `supabase/migrations/20261219xxxxxx_045_vertrag_mappe.sql`, `supabase/tests/24_vertrag_mappe.sql`
 
 **Interfaces:**
 - Consumes: Task 2.
@@ -85,7 +85,7 @@
 
 - [ ] **Step 1: Failing DB-Test 24** – Mappe mit Einstellung an zeigt den Schritt, mit aus nicht; ohne Vorlage kein Schritt, aber offener Punkt `vertrag_vorlage` fürs Büro und nicht für die Leitung; Ablegen mit falscher Fassung abgelehnt; Vorlage nach Öffnen geändert → andere Fassung; Standortleitung sieht nach Unterschrift das Vertrags-Dokument nicht; Arbeitgeber-Unterschrift setzt `abgeschlossen`; `dienstzettel_neu_anfordern` fordert auch den Vertrag an; `uebergabe_festhalten` speichert, letzte Wahl gilt; nichts löschbar.
 - [ ] **Step 2: Migration einspielen, Tests 01–24 laufen lassen** → PASS.
-- [ ] **Step 3: Commit** – `Dienstvertrag in Mappe und Arbeitgeber-Liste, Wahl der Übergabe (Migration 044, DB-Test 24)`.
+- [ ] **Step 3: Commit** – `Dienstvertrag in Mappe und Arbeitgeber-Liste, Wahl der Übergabe (Migration 045, DB-Test 24)`.
 
 ### Task 4: Edge Function
 
