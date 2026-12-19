@@ -317,7 +317,11 @@
         </label>
       </form>
 
-      <p class="anzahl" id="anzahl" aria-live="polite"></p>
+      <div class="liste-leiste">
+        <p class="anzahl" id="anzahl" aria-live="polite"></p>
+        <button type="button" class="knopf knopf-leise" id="liste-export" hidden>Als Excel herunterladen</button>
+      </div>
+      <p class="fehler" id="liste-export-meldung" role="alert" hidden></p>
       <div class="tabelle-rahmen">
         <table class="tabelle">
           <thead>
@@ -404,6 +408,7 @@
                 <th scope="col">Für welche Standorte</th>
                 <th scope="col">Darf anlegen</th>
                 <th scope="col">Arbeitgeber-Unter&shy;schrift</th>
+                <th scope="col">Liste expor&shy;tieren</th>
               </tr>
             </thead>
             <tbody id="rechte"></tbody>

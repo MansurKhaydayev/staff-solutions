@@ -1124,3 +1124,7 @@ a:hover { color: var(--tanne); }
 .schnellsuche-treffer [role=option]:hover, .schnellsuche-treffer [aria-selected="true"] { outline: 2px solid #ffe58a; outline-offset: -2px; }
 .schnellsuche-name { font-weight: 700; }
 .schnellsuche-info { font-size: .8125rem; color: #243f5c; }
+
+/* ---------- Mitarbeiterliste: Anzahl und Export ---------- */
+.liste-leiste { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 0 0 .5rem; }
+.liste-leiste .anzahl { margin: 0; }

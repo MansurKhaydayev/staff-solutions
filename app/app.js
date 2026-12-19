@@ -12,6 +12,7 @@ import { avatarFarbe, tagesgruss } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
 import { fehlerzeilenAnlegen } from "./feldfehler.js";
 import { sucheEinrichten } from "./suche.js";
+import { csvAus, exportDateiname } from "./export.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -59,6 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
     aktualisieren();
   });
   form.addEventListener("submit", speichern);
+  $("#liste-export").addEventListener("click", listeExportieren);
   $("#naechster").addEventListener("click", neuesFormular);
 
   const filter = $("#filter");
@@ -182,6 +184,7 @@ async function stammdatenLaden() {
   document.querySelector('[data-ziel="offen"]').hidden = !darfOffenePunkte();
   document.querySelector('[data-ziel="unterschreiben"]').hidden = !stand.recht.darf_arbeitgeber_unterschreiben;
   $('#filter option[value="befristung"]').hidden = !stand.recht.sieht_personendaten;
+  $("#liste-export").hidden = !stand.recht.darf_liste_export;
 
   funktionenFuellen();
   standorteFuellen();
@@ -568,6 +571,7 @@ function listeZeigen() {
     },
   }[f.sortierung.value];
   zeilen = zeilen.sort(sortierer);
+  stand.angezeigt = zeilen;   // für den Export: genau das, was gerade zu sehen ist
 
   const gesamt = stand.liste.length;
   $("#anzahl").textContent = !gesamt ? "" : zeilen.length === gesamt ? `${gesamt} Mitarbeiter` : `${zeilen.length} von ${gesamt} Mitarbeitern`;
@@ -633,4 +637,70 @@ function text(wert) {
   return String(wert ?? "").replace(/[&<>"']/g, (z) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[z]);
+}
+
+// ------------------------------------------------------------------ Export der Mitarbeiterliste
+
+// Spalten je nach Recht; Versicherungsnummer und IBAN kommen nie in den Export.
+function exportSpalten() {
+  const r = stand.recht;
+  const heute = heuteIso();
+  const art = { vollzeit: "Vollzeit", teilzeit: "Teilzeit", geringfuegig: "Geringfügig" };
+  const ort = (d) => { const s = stand.standorte.find((x) => x.id === d.heimstandort_id); return s?.name || s?.vertragsbezeichnung; };
+  const status = (d) => {
+    const e = statusEtikett(d.status, d, heute);
+    if (e) return e.text;
+    if (!imDienst(d.status, d.austritt, heute)) return "ausgetreten";
+    return d.angemeldet === false ? "noch nicht angemeldet" : "aktiv";
+  };
+  const datum = (iso) => (iso ? datumAT(iso) : "");
+  return [
+    { titel: "Nachname", wert: (d) => d.person?.nachname },
+    { titel: "Vorname", wert: (d) => d.person?.vorname },
+    { titel: "Funktion", wert: (d) => stand.funktionen.find((f) => f.id === d.funktion_id)?.name },
+    { titel: "Arbeitsort", wert: ort },
+    { titel: "Status", wert: status },
+    { titel: "Dienstantritt", wert: (d) => datum(d.eintritt) },
+    ...(r.sieht_personendaten ? [
+      { titel: "Befristet bis", wert: (d) => datum(d.befristet_bis) },
+      { titel: "Wochenstunden", wert: (d) => (d.wochenstunden == null ? "" : Number(d.wochenstunden).toLocaleString("de-AT")) },
+      { titel: "Beschäftigungsart", wert: (d) => art[d.beschaeftigungsart] || "" },
+    ] : []),
+    { titel: "Austritt", wert: (d) => datum(d.austritt) },
+    ...(r.sieht_kontakt ? [
+      { titel: "Telefon", wert: (d) => d.telefon },
+      { titel: "E-Mail", wert: (d) => d.email },
+    ] : []),
+  ];
+}
+
+// Erst vermerken (die Datenbank prüft das Recht), dann die Datei erzeugen
+async function listeExportieren() {
+  const knopf = $("#liste-export");
+  const meldung = $("#liste-export-meldung");
+  const zeilen = stand.angezeigt || [];
+  const f = $("#filter").elements;
+  knopf.disabled = true;
+  meldung.hidden = true;
+  try {
+    await api.funktion("liste_export_vermerken", {
+      p_anzahl: zeilen.length,
+      p_filter: { status: f.status.value, standort: f.standort.value || null, suche: f.suche.value.trim() || null,
+        sortierung: f.sortierung.value },
+    });
+    const datei = new Blob([csvAus(exportSpalten(), zeilen)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(datei);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = exportDateiname(heuteIso());
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (fehler) {
+    meldung.textContent = `Export nicht möglich: ${fehler.message}`;
+    meldung.hidden = false;
+  } finally {
+    knopf.disabled = false;
+  }
 }

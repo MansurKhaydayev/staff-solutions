@@ -106,6 +106,71 @@ const treffer = (p) => p.$$eval("#schnellsuche-treffer [role=option]", (o) => o.
       pruefe(zu, "Tippen auf Treffer öffnet die Akte und schließt das Menü");
       await p.close();
     }
+    // ------------------------------------------------ Export als Personalbüro
+    console.log("\n# Export: Personalbüro");
+    {
+      const vermerke = [];
+      const d = daten();
+      d.rollen_recht.find((r) => r.rolle === "hr").darf_liste_export = true;
+      const p = await neueSeite(browser, d, { rpc: rpcFuer(LISTE, { liste_export_vermerken: (b) => { vermerke.push(b); return 77; } }) });
+      await anmelden(p, "hr@demo.invalid");
+      await p.click('.navigation a[data-ziel="mitarbeiter"]');
+      await p.waitForSelector("#liste tr");
+      pruefe(await p.isVisible("#liste-export"), "Personalbüro sieht „Als Excel herunterladen“");
+      await p.selectOption('#filter select[name="standort"]', "s1");
+      const anzahl = await p.$$eval("#liste tr", (t) => t.length);
+      const [download] = await Promise.all([p.waitForEvent("download"), p.click("#liste-export")]);
+      pruefe(download.suggestedFilename() === `mitarbeiter_${plus(0)}.csv`, `Dateiname ${download.suggestedFilename()}`);
+      const inhalt = require("fs").readFileSync(await download.path(), "utf8");
+      pruefe(inhalt.startsWith("\uFEFFNachname;Vorname;Funktion;Arbeitsort;Status"), "CSV mit Kopfzeile und UTF-8-Kennung");
+      pruefe(inhalt.includes("Berger;Anna") && inhalt.includes("Müller;Jörg"), "gefilterte Personen mit Umlauten enthalten");
+      pruefe(!inhalt.includes("Bauer"), "Person außerhalb des Filters fehlt");
+      pruefe(inhalt.includes("'=Moser"), "Formel-Zelle ist entschärft");
+      pruefe(inhalt.includes("+43 660 1111111") && inhalt.includes("d1@demo.invalid"), "Kontakt mit Recht Kontakt enthalten");
+      pruefe(!/AT\d{2}|IBAN|Versicherungsnummer/.test(inhalt), "keine IBAN oder Versicherungsnummer");
+      pruefe(inhalt.trim().split("\r\n").length === anzahl + 1, `so viele Zeilen wie angezeigt (${anzahl})`);
+      pruefe(vermerke.length === 1 && vermerke[0].p_anzahl === anzahl && vermerke[0].p_filter.standort === "s1",
+        "Export ist vorher mit Anzahl und Filter vermerkt");
+
+      await p.close();
+    }
+
+    // ------------------------------------------------ Vermerk schlägt fehl: keine Datei
+    console.log("\n# Export: Datenbank lehnt ab");
+    {
+      const d = daten();
+      d.rollen_recht.find((r) => r.rolle === "hr").darf_liste_export = true;
+      const p = await neueSeite(browser, d, { rpc: rpcFuer(LISTE, {
+        liste_export_vermerken: () => ({ status: 400, body: { message: "Mit deinem Zugang kannst du die Liste nicht exportieren." } }) }) });
+      await anmelden(p, "hr@demo.invalid");
+      await p.click('.navigation a[data-ziel="mitarbeiter"]');
+      await p.waitForSelector("#liste tr");
+      let geladen = false;
+      p.on("download", () => { geladen = true; });
+      await p.click("#liste-export");
+      await p.waitForSelector("#liste-export-meldung:not([hidden])");
+      pruefe((await p.textContent("#liste-export-meldung")).includes("nicht exportieren"), "Fehlermeldung der Datenbank sichtbar");
+      await p.waitForTimeout(300);
+      pruefe(!geladen, "keine Datei ohne Vermerk");
+      await p.close();
+    }
+
+    // ------------------------------------------------ ohne Recht: kein Knopf; Admin sieht die Spalte in den Rechten
+    console.log("\n# Export: Rechte");
+    {
+      const p = await neueSeite(browser, daten(), { rpc: rpcFuer(LISTE) });
+      await anmelden(p, "sl@demo.invalid");
+      await p.click('.navigation a[data-ziel="mitarbeiter"]');
+      await p.waitForSelector("#liste tr");
+      pruefe(!(await p.isVisible("#liste-export")), "Standortleitung ohne Recht: kein Export-Knopf");
+      await p.close();
+      const a = await neueSeite(browser, daten(), { rpc: rpcFuer(LISTE) });
+      await anmelden(a, "admin@demo.invalid");
+      await a.click('.navigation a[data-ziel="einstellungen"]');
+      await a.waitForSelector('#rechte input[data-feld="darf_liste_export"]');
+      pruefe(await a.$$eval('#rechte input[data-feld="darf_liste_export"]', (x) => x.length) === 8, "Rechtetabelle: Spalte „Liste exportieren“ für jede Rolle");
+      await a.close();
+    }
   } finally {
     await browser.close();
     server.close();
