@@ -85,6 +85,9 @@ function steuerungFuellen(stand, heute) {
 // ------------------------------------------------------------------ Zeichnen
 
 function zeichnen(stand, heute) {
+  // Zustand direkt vom Element lesen: das „toggle“-Ereignis kommt verzögert und kann nach einem schnellen Wechsel fehlen
+  const vorher = document.getElementById("start-details");
+  if (vorher) detailsOffen = vorher.open;
   const alle = k.zaehlbar(geladen.zeilen);
   const zeilen = auswahl.standort ? alle.filter((z) => z.standort_id === auswahl.standort) : alle;
   const { jahr, monat } = auswahl;
