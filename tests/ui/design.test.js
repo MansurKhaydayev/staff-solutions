@@ -149,13 +149,18 @@ function messen({ grund }) {
       const sp = await neueSeite(browser, sd, { rpc: startRpc(sd) });
       await sp.emulateMedia({ colorScheme: farbe });
       await anmelden(sp, "admin@demo.invalid");
-      await sp.evaluate(() => { location.hash = "#start"; });
-      await sp.waitForTimeout(900);
-      for (const [g, [w, h]] of Object.entries(GROESSEN)) {
-        await sp.setViewportSize({ width: w, height: h });
-        await sp.waitForTimeout(150);
-        const v = await sp.evaluate(messen, { grund: GRUND[farbe] });
-        pruefe(v.length === 0, `start ${g} ${farbe}${v.length ? `: ${v.length} Verstöße, z. B. ${[...new Set(v)].slice(0, 5).join(" | ")}` : ""}`);
+      for (const seite of ["start", "auswertung"]) {
+        await sp.setViewportSize({ width: 1280, height: 900 });
+        await sp.evaluate((h) => { location.hash = h; }, `#${seite}`);
+        await sp.waitForTimeout(900);
+        for (const [g, [w, h]] of Object.entries(GROESSEN)) {
+          await sp.setViewportSize({ width: w, height: h });
+          await sp.waitForTimeout(150);
+          const v = await sp.evaluate(messen, { grund: GRUND[farbe] });
+          pruefe(v.length === 0, `${seite} ${g} ${farbe}${v.length ? `: ${v.length} Verstöße, z. B. ${[...new Set(v)].slice(0, 5).join(" | ")}` : ""}`);
+          const breit = await sp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+          pruefe(breit <= 1, `${seite} ${g} ${farbe}: Seite läuft nicht seitlich über (${breit} px)`);
+        }
       }
     }
   } finally {
