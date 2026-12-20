@@ -128,9 +128,6 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 .v-zahl { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v-zahl small { font-weight: 400; color: var(--sz-leise); }
 
-.zu-tun-reihe { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
-.zu-tun { display: flex; align-items: center; gap: 12px; padding: 12px 20px; min-height: 44px; text-decoration: none; color: inherit; font-weight: 600; }
-.zu-tun .kachel-wert { font-size: 28px; color: var(--sz-akzent); }
 .achtung-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
 .achtung { padding: 16px 18px; }
 .achtung h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; gap: 8px; }
@@ -142,25 +139,32 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 .personen li span { white-space: nowrap; color: var(--sz-leise); }
 .achtung p { margin: 4px 0 0; font-size: 14px; }
 
-/* Ruhiger Einstieg: vier große Zahlen, ein Diagramm, der Rest unter „Alle Details anzeigen“ */
+/* Startseite: vier Kernzahlen und der Weg zur Auswertung */
 .kacheln-vier { grid-template-columns: repeat(4, 1fr); }
-.diagramm-breit { margin-top: 14px; }
-.diagramm-breit svg { max-height: 240px; }
 .start-ruhig { padding: 16px 20px; margin: 0; color: var(--sz-leise); }
-.start-details { margin-top: 28px; }
-.start-details > summary {
-  cursor: pointer; list-style: none; display: inline-flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
-  min-height: 44px; padding: 10px 20px; border-radius: 999px; background: var(--sz-karte); border: 1px solid var(--sz-rand);
-  box-shadow: var(--sz-schatten); color: var(--sz-akzent); font-weight: 700;
+.zur-auswertung {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px;
+  min-height: 44px; padding: 16px 22px; text-decoration: none; color: inherit;
 }
-.start-details > summary::-webkit-details-marker { display: none; }
-.start-details > summary::before { content: "▸"; transition: transform .15s; }
-.start-details[open] > summary::before { transform: rotate(90deg); }
-.start-details > summary small { font-weight: 500; color: var(--sz-leise); }
-.start-details > summary:focus-visible { outline: 3px solid var(--sz-akzent); outline-offset: 3px; }
+.zur-auswertung strong { display: block; color: var(--sz-akzent); font-size: 17px; }
+.zur-auswertung small { display: block; margin-top: 2px; color: var(--sz-leise); font-size: 14px; }
+.zur-auswertung .pfeil { font-size: 24px; font-weight: 700; color: var(--sz-akzent); transition: transform .15s; }
+.zur-auswertung:hover .pfeil { transform: translateX(4px); }
+.zur-auswertung:focus-visible { outline: 3px solid var(--sz-akzent); outline-offset: 3px; }
+
+/* Auswertung */
+.start-unter { margin: 22px 0 12px; font-size: 17px; }
+.start-unter small { font-size: 14px; font-weight: 500; color: var(--sz-leise); margin-left: 6px; }
+.kacheln-zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: calc(50% + 7px); }
+.diagramme { margin-top: 0; }
+.diagramme svg { max-height: 240px; }
+.start-fuss { margin: 10px 4px 0; font-size: 14px; color: var(--sz-leise); }
+.start-fuss strong { color: var(--sz-tinte); }
+.start-tabelle .kurz { display: none; }
 
 @media (max-width: 900px) and (min-width: 601px) {
   .kacheln-vier { grid-template-columns: repeat(2, 1fr); }
+  .kacheln-zwei { max-width: none; }
 }
 
 @media (max-width: 600px) {
@@ -169,6 +173,17 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
   .kachel-wert { font-size: 28px; }
   .start-steuerung { width: 100%; }
   .start-steuerung label { flex: 1 1 120px; }
+  .kacheln-zwei { max-width: none; }
+  .zur-auswertung { padding: 14px 18px; }
+  /* Monatstabelle passt ohne seitliches Scrollen: kurze Spaltennamen und Monate */
+  .start-tabelle { min-width: 0; font-size: 14px; }
+  .start-tabelle th, .start-tabelle td { padding: 8px 6px; }
+  .start-tabelle th:first-child { padding-left: 14px; }
+  .start-tabelle th:last-child, .start-tabelle td:last-child { padding-right: 14px; }
+  .start-tabelle caption { padding: 12px 14px 4px; }
+  .start-tabelle thead th { font-size: 13px; }
+  .start-tabelle .lang { display: none; }
+  .start-tabelle .kurz { display: inline; }
 }
 
 .start-steuerung .knopf-pdf:disabled { opacity: .7; cursor: wait; }
@@ -184,3 +199,14 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 .zu-tun-liste li.ueberfaellig .was { color: var(--fehler); font-weight: 600; }
 .zu-tun-liste li a { display: inline-flex; align-items: center; min-height: 48px; }
 .zu-tun-kasten .alle { display: inline-flex; align-items: center; min-height: 48px; margin-top: 4px; color: var(--sz-akzent); font-weight: 600; }
+/* „überfällig“ und „dringend“ lesbar (die Farbe der Zeile darf das Merkmal nicht überschreiben); Name links neben dem Merkmal */
+.zu-tun-liste li .merkmal-fehlt { color: var(--auf-fehler, #fff); font-weight: 700; }
+.zu-tun-liste li a { margin-right: auto; }
+.zu-tun-liste li .merkmal + a { margin-left: 4px; }
+.zu-tun-liste li { justify-content: flex-start; gap: 4px 10px; }
+/* Lange Wörter wie „Ø Betriebszugehörigkeit“ brechen um, statt die Kachel zu sprengen */
+.kachel-titel { overflow-wrap: anywhere; hyphens: auto; }
+.kachel { min-width: 0; }
+@media (max-width: 600px) {
+  .zu-tun-liste li .was { flex-basis: 100%; text-align: left; }
+}

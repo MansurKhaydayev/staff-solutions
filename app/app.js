@@ -7,6 +7,7 @@ import { offenePunkteZeigen } from "./offene_punkte.js";
 import { mappeZeigen } from "./mappe.js";
 import { arbeitgeberZeigen } from "./arbeitgeber.js";
 import { startseiteZeigen } from "./startseite.js";
+import { auswertungZeigen } from "./auswertung.js";
 import { organigrammZeigen } from "./organigramm.js";
 import { menueEinrichten } from "./menue.js";
 import { avatarFarbe, tagesgruss } from "./hilfen.js";
@@ -255,7 +256,7 @@ function standorteFuellen() {
 
 // ------------------------------------------------------------------ Seiten
 
-const SEITEN = ["start", "erfassen", "mitarbeiter", "organigramm", "offen", "unterschreiben", "akte", "mappe", "einstellungen"];
+const SEITEN = ["start", "auswertung", "erfassen", "mitarbeiter", "organigramm", "offen", "unterschreiben", "akte", "mappe", "einstellungen"];
 const darfOffenePunkte = () => istZentrale() || istLeitung();
 // Organigramm: jede Rolle. Die Datenbank liefert nur, was die Rolle sehen darf
 // (Mitarbeiter: die eigene Studio- und Regionalleitung).
@@ -288,6 +289,7 @@ function seiteZeigen() {
   if (ziel === "organigramm") organigrammZeigen(stand, verzeichnisLaden);
   if (ziel === "mitarbeiter") listeLaden();
   if (ziel === "start") startseiteZeigen(stand, { offenePunkte: darfOffenePunkte() });
+  if (ziel === "auswertung") auswertungZeigen(stand);
   if (ziel === "einstellungen") einstellungenZeigen(stand, async () => { await stammdatenLaden(); });
 }
 

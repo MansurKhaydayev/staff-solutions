@@ -62,6 +62,7 @@
         <a href="#start" data-ziel="start"><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M6 10v9.5h12V10"/></svg><span>Startseite</span></a>
         <a href="#erfassen" data-ziel="erfassen"><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Neuer Mitarbeiter</span></a>
         <a href="#mitarbeiter" data-ziel="mitarbeiter"><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></svg><span>Mitarbeiter</span></a>
+        <a href="#auswertung" data-ziel="auswertung"><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-4M12 16V7M17 16v-7"/></svg><span>Auswertung</span></a>
         <a href="#organigramm" data-ziel="organigramm" hidden><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="2.5" y="16" width="6" height="5" rx="1.2"/><rect x="15.5" y="16" width="6" height="5" rx="1.2"/><path d="M12 8v4M5.5 16v-2.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5V16"/></svg><span>Organigramm</span></a>
         <a href="#offen" data-ziel="offen" hidden><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16v.5"/></svg><span>Offene Punkte</span></a>
         <a href="#unterschreiben" data-ziel="unterschreiben" hidden><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg><span>Zu unterschreiben</span></a>
@@ -74,22 +75,33 @@
       </div>
     </header>
 
-    <!-- Startseite: Kennzahlen -->
+    <!-- Startseite: was ansteht und vier Kernzahlen -->
     <main id="seite-start" class="seite startseite" hidden>
       <div class="start-kopf">
         <div>
           <h1>Startseite</h1>
           <p id="start-untertitel"></p>
         </div>
-        <form id="start-steuerung" class="start-steuerung" onsubmit="return false">
+      </div>
+      <div id="start-inhalt" aria-live="polite"></div>
+    </main>
+
+    <!-- Auswertung: alle Kennzahlen, Diagramme, Monatstabelle und PDF -->
+    <main id="seite-auswertung" class="seite startseite auswertung" hidden>
+      <div class="start-kopf">
+        <div>
+          <h1>Auswertung</h1>
+          <p id="aw-untertitel"></p>
+        </div>
+        <form id="aw-steuerung" class="start-steuerung" onsubmit="return false">
           <label>Jahr <select name="jahr"></select></label>
           <label>Monat <select name="monat"></select></label>
           <label>Arbeitsort <select name="arbeitsort"></select></label>
-          <button type="button" class="knopf-pdf" id="start-pdf" hidden>PDF herunterladen</button>
+          <button type="button" class="knopf-pdf" id="aw-pdf" hidden>PDF herunterladen</button>
         </form>
       </div>
-      <p class="fehler" id="start-pdf-meldung" role="alert" hidden></p>
-      <div id="start-inhalt" aria-live="polite"></div>
+      <p class="fehler" id="aw-pdf-meldung" role="alert" hidden></p>
+      <div id="aw-inhalt" aria-live="polite"></div>
     </main>
 
     <!-- Dienstzettel erfassen -->
@@ -400,7 +412,7 @@
 
       <section class="einstellung" id="einstellung-analyse" aria-labelledby="t-analyse" hidden>
         <h2 id="t-analyse">Analyse herunterladen</h2>
-        <p class="einleitung klein">Wer die gesamte Personalanalyse der Startseite als PDF herunterladen darf.
+        <p class="einleitung klein">Wer die gesamte Personalanalyse (Seite „Auswertung“) als PDF herunterladen darf.
           Jede Änderung und jeder Download wird im Protokoll vermerkt.</p>
         <ul class="analyse-rechte" id="analyse-rechte"></ul>
       </section>

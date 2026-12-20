@@ -3,6 +3,7 @@
 const path = require("path");
 const { chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, plus, ADRESSE } = require("./mock.js");
 const { belegschaft, verzeichnisFuer } = require("./demo_startseite.js");
+const MONATE = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 
 const [APP = "app", OUT = "/tmp/ui"] = process.argv.slice(2);
 const { pruefe, ende } = pruefer();
@@ -44,7 +45,7 @@ function rpcFuer(d, extra = {}) {
   };
 }
 
-const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
+const kachel = (p, titel) => p.$$eval("main:not([hidden]) .kachel", (ks, t) => {
   const k = ks.find((x) => x.querySelector(".kachel-titel")?.textContent.trim() === t);
   return k ? k.querySelector(".kachel-wert").textContent.trim() : null;
 }, titel);
@@ -58,7 +59,7 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
     const d = daten();
     const p = await neueSeite(browser, d, { rpc: rpcFuer(d) });
     await anmelden(p, "hr@demo.invalid");
-    await p.waitForSelector("#t-monat");
+    await p.waitForSelector("#t-kern");
     pruefe(!(await p.$eval("#seite-start", (e) => e.hidden)), "nach der Anmeldung kommt die Startseite");
     pruefe(await p.$eval('.navigation a[data-ziel="start"]', (a) => a.getAttribute("aria-current") === "page"),
       "„Startseite“ ist in der Navigation markiert");
@@ -68,17 +69,20 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
     const m = k.monatsZahlen(d.belegschaft, jahr, monat, heute);
     const zw = k.zwoelfMonate(d.belegschaft, jahr, monat, heute);
     const fmt = (n) => `${n.toLocaleString("de-AT", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
-    pruefe(await kachel(p, "Eintritte") === String(m.eintritte), `Eintritte im Monat = ${m.eintritte}`);
-    pruefe(await kachel(p, "Austritte") === String(m.austritte), `Austritte im Monat = ${m.austritte}`);
+    const MONAT = MONATE[monat - 1];
+    // Startseite: genau vier Kernzahlen, keine Diagramme, keine Tabelle, keine Auswahl
+    pruefe(await kachel(p, `Eintritte im ${MONAT}`) === String(m.eintritte), `Eintritte im Monat = ${m.eintritte}`);
+    pruefe(await kachel(p, `Austritte im ${MONAT}`) === String(m.austritte), `Austritte im Monat = ${m.austritte}`);
     pruefe(await kachel(p, "Im Dienst heute") === String(m.standEnde), `im Dienst heute = ${m.standEnde}`);
-    pruefe(await kachel(p, "Fluktuation 12 Monate") === fmt(zw.fluktuation), `Fluktuation 12 Monate = ${fmt(zw.fluktuation)}`);
+    pruefe(await kachel(p, "Fluktuation") === fmt(zw.fluktuation), `Fluktuation 12 Monate = ${fmt(zw.fluktuation)}`);
+    pruefe(await p.$$eval("#seite-start .kachel", (x) => x.length) === 4, "Startseite: genau vier Zahlen");
+    pruefe(await p.$$eval("#seite-start svg[role=img]", (x) => x.length) === 0, "Startseite: keine Diagramme");
+    pruefe(!(await p.$("#seite-start .start-tabelle")) && !(await p.$("#seite-start select")), "Startseite: keine Tabelle, keine Auswahl");
+    pruefe(Boolean(await p.$('#seite-start a.zur-auswertung[href="#auswertung"]')), "Startseite führt zur Auswertung");
+    const vorAchtung = await p.$eval("#t-achtung", (h) => h.compareDocumentPosition(document.querySelector("#t-kern")) & 4);
+    pruefe(Boolean(vorAchtung), "„Was ansteht“ steht vor den Zahlen");
     pruefe(zw.austritte > 0, "Demo-Daten enthalten Austritte");
     pruefe(!(await p.$(".start-hinweis")), "kein Hinweis auf fehlende Austritte, wenn es Austritte gibt");
-    pruefe((await p.$$eval(".start-tabelle tbody tr", (r) => r.length)) === 12, "Jahrestabelle hat 12 Monate");
-    pruefe(await p.$eval(".start-tabelle tr.gewaehlt th", (t) => t.textContent.includes("bis heute")),
-      "laufender Monat ist in der Tabelle markiert");
-    pruefe(Boolean(await kachel(p, "Brutto im Monat")), "Personalbüro sieht Brutto im Monat");
-    pruefe(Boolean(await kachel(p, "Vollzeitäquivalente")), "Personalbüro sieht Vollzeitäquivalente");
     pruefe(await p.$$eval(".achtung h3", (h) => h.some((x) => x.textContent.includes("Befristung endet"))),
       "Personalbüro sieht ablaufende Befristungen");
     pruefe(await p.$eval(".achtung-raster", (e) => e.textContent.includes("Noch nicht angemeldet")), "Liste „Noch nicht angemeldet“");
@@ -92,44 +96,56 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
     pruefe(await p.$eval('.zu-tun-kasten.offen li a[href^="#akte/p4"]', (a) => Boolean(a)), "Name führt zur Akte");
     pruefe((await p.textContent(".zu-tun-kasten.unterschreiben")).includes("Aigner Eva"), "Zu unterschreiben zeigt die Person");
     pruefe(Boolean(await p.$('.zu-tun-kasten.unterschreiben a[href="#unterschreiben"]')), "Zu unterschreiben mit Link");
-    pruefe(await p.$$eval("svg[role=img]", (s) => s.length) === 2, "zwei Diagramme mit Beschreibung");
     await p.screenshot({ path: `${OUT}/startseite-hr.png`, fullPage: true });
+
+    // Auswertung: alles im Detail, jede Zahl nur einmal
+    await p.click('.navigation a[data-ziel="auswertung"]');
+    await p.waitForSelector("#seite-auswertung #t-monat");
+    pruefe(await p.$eval("#seite-start", (e) => e.hidden), "Auswertung ist eine eigene Seite");
+    pruefe(await p.$eval('.navigation a[data-ziel="auswertung"]', (a) => a.getAttribute("aria-current") === "page"),
+      "„Auswertung“ ist in der Navigation markiert");
+    pruefe((await p.$$eval(".start-tabelle tbody tr", (r) => r.length)) === 12, "Jahrestabelle hat 12 Monate");
+    pruefe(await p.$eval(".start-tabelle tr.gewaehlt th", (t) => t.textContent.includes("bis heute")),
+      "laufender Monat ist in der Tabelle markiert");
+    pruefe(await kachel(p, "Fluktuation 12 Monate") === fmt(zw.fluktuation), "Auswertung: Fluktuation 12 Monate");
+    pruefe(Boolean(await kachel(p, "Brutto im Monat")), "Personalbüro sieht Brutto im Monat");
+    pruefe(Boolean(await kachel(p, "Vollzeitäquivalente")), "Personalbüro sieht Vollzeitäquivalente");
+    pruefe(await p.$$eval("#seite-auswertung svg[role=img]", (s) => s.length) === 2, "zwei Diagramme mit Beschreibung");
+    const titel = await p.$$eval("#seite-auswertung .kachel-titel", (t) => t.map((x) => x.textContent.trim()));
+    pruefe(new Set(titel).size === titel.length, `Auswertung: keine Kachel doppelt (${titel.join(", ")})`);
+    pruefe(!titel.includes("Im Dienst") && titel.filter((t) => t.startsWith("Im Dienst")).length === 1, "„Im Dienst“ nur einmal");
+    pruefe(!titel.some((t) => t.endsWith("im Jahr")), "Jahressummen nur in der Tabelle, nicht noch einmal als Kacheln");
 
     // Monat wechseln
     const vor = k.monatPlus(jahr, monat, -1);
     if (vor.jahr === jahr) {
-      await p.selectOption('#start-steuerung select[name="monat"]', String(vor.monat));
+      await p.selectOption('#aw-steuerung select[name="monat"]', String(vor.monat));
       await p.waitForFunction((t) => document.querySelector("#t-monat").textContent.includes(t),
         ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November"][vor.monat - 1]);
       const vm = k.monatsZahlen(d.belegschaft, vor.jahr, vor.monat, heute);
       pruefe(await kachel(p, "Stand am Monatsende") === String(vm.standEnde), "Vormonat zeigt Stand am Monatsende");
       pruefe(await kachel(p, "Eintritte") === String(vm.eintritte), "Vormonat zeigt seine Eintritte");
+      pruefe(await kachel(p, "Im Dienst heute") === String(m.standEnde), "Vormonat: „Im Dienst heute“ steht unter Personal heute");
     }
 
     // Arbeitsort filtern
-    await p.selectOption('#start-steuerung select[name="arbeitsort"]', "s3");
-    await p.waitForFunction(() => document.querySelector("#start-untertitel").textContent.includes("Wien Mitte"));
-    const nurS3 = d.belegschaft.filter((z) => z.standort_id === "s3" && k.imDienst(z, heute)).length;
-    pruefe(await kachel(p, "Im Dienst") === String(nurS3), `Filter Arbeitsort: ${nurS3} im Dienst in Wien Mitte`);
+    await p.selectOption('#aw-steuerung select[name="monat"]', String(monat));
+    await p.selectOption('#aw-steuerung select[name="arbeitsort"]', "s3");
+    await p.waitForFunction(() => document.querySelector("#aw-untertitel").textContent.includes("Wien Mitte"));
+    const nurS3 = k.monatsZahlen(d.belegschaft.filter((z) => z.standort_id === "s3"), jahr, monat, heute).standEnde;
+    pruefe(await kachel(p, "Im Dienst heute") === String(nurS3), `Filter Arbeitsort: ${nurS3} im Dienst in Wien Mitte`);
 
     // Ohne Recht „Analyse herunterladen“: kein Download-Knopf, keine Rechte-Verwaltung
-    pruefe(await p.$eval("#start-pdf", (e) => e.hidden), "Personalbüro ohne Recht: kein Download-Knopf");
+    pruefe(await p.$eval("#aw-pdf", (e) => e.hidden), "Personalbüro ohne Recht: kein Download-Knopf");
     pruefe(!(await p.$("[data-analyse-recht]")), "Personalbüro: keine Verwaltung des Download-Rechts");
 
-    // Ruhiger Einstieg: vier Zahlen oben, der Rest zugeklappt; offen bleibt offen beim Monatswechsel
-    pruefe(await p.$$eval("section[aria-labelledby='t-monat'] .kachel", (x) => x.length) === 4, "oben genau vier Zahlen");
-    pruefe(await p.$$eval("section[aria-labelledby='t-monat'] svg", (x) => x.length) === 1, "oben genau ein Diagramm");
-    pruefe(!(await p.$eval("#start-details", (e) => e.open)), "Details sind anfangs zugeklappt");
-    pruefe(!(await p.isVisible(".start-tabelle")), "Monatstabelle erst nach dem Aufklappen sichtbar");
-    const vorAchtung = await p.$eval("#t-achtung", (h) => h.compareDocumentPosition(document.querySelector("#t-monat")) & 4);
-    pruefe(Boolean(vorAchtung), "„Was ansteht“ steht vor den Zahlen");
-    await p.click("#start-details > summary");
-    pruefe(await p.isVisible(".start-tabelle"), "nach dem Aufklappen: Monatstabelle sichtbar");
-    const monate = await p.$$eval('#start-steuerung select[name="monat"] option', (o) => o.map((x) => x.value));
-    await p.selectOption('#start-steuerung select[name="monat"]', monate[0]);
-    pruefe(await p.$eval("#start-details", (e) => e.open), "Details bleiben beim Monatswechsel offen");
-    pruefe(await p.$$eval(".kachel-titel", (t) => t.filter((x) => x.textContent.trim() === "Fluktuation 12 Monate").length) === 1,
-      "keine Zahl doppelt (Fluktuation 12 Monate nur einmal)");
+    // Handy: Monatstabelle ohne seitliches Scrollen
+    await p.setViewportSize({ width: 390, height: 844 });
+    pruefe(await p.$eval(".start-tabelle", (t) => t.scrollWidth <= t.parentElement.clientWidth + 1), "Handy: Monatstabelle passt in die Breite");
+    pruefe(await p.evaluate(() => document.documentElement.scrollWidth <= 390), "Handy: Auswertung ohne seitliches Scrollen");
+    const hoehen = await p.$$eval("#seite-auswertung section[aria-labelledby='t-monat'] .kacheln-vier .kachel", (x) => x.map((e) => e.offsetHeight));
+    pruefe(hoehen[0] === hoehen[1] && hoehen[2] === hoehen[3], `Handy: Kacheln einer Reihe gleich hoch (${hoehen})`);
+    await p.setViewportSize({ width: 1280, height: 900 });
 
     // Dienstzettel-Erfassung bleibt erreichbar
     await p.goto(`${ADRESSE}#erfassen`);
@@ -147,18 +163,21 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
           : { roh: pdf, kopf: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="Personalanalyse-2026-11.pdf"', "Access-Control-Expose-Headers": "content-disposition" } }; } },
     });
     await anmelden(adm, "admin@demo.invalid");
-    await adm.waitForSelector("#t-monat");
-    pruefe(!(await adm.$eval("#start-pdf", (e) => e.hidden)), "Admin mit Recht: Knopf „PDF herunterladen“");
-    await adm.selectOption('#start-steuerung select[name="arbeitsort"]', "s3");
-    const [download] = await Promise.all([adm.waitForEvent("download"), adm.click("#start-pdf")]);
+    await adm.waitForSelector("#t-kern");
+    pruefe(!(await adm.$("#seite-start .knopf-pdf")), "Startseite hat keinen Download-Knopf");
+    await adm.goto(`${ADRESSE}#auswertung`);
+    await adm.waitForSelector("#seite-auswertung #t-monat");
+    pruefe(!(await adm.$eval("#aw-pdf", (e) => e.hidden)), "Admin mit Recht: Knopf „PDF herunterladen“ in der Auswertung");
+    await adm.selectOption('#aw-steuerung select[name="arbeitsort"]', "s3");
+    const [download] = await Promise.all([adm.waitForEvent("download"), adm.click("#aw-pdf")]);
     pruefe(download.suggestedFilename() === "Personalanalyse-2026-11.pdf", "PDF wird mit Dateinamen heruntergeladen");
     pruefe(adm.pdfAnfragen[0]?.monat === monat && adm.pdfAnfragen[0]?.jahr === jahr && adm.pdfAnfragen[0]?.standort === "s3",
       "gewählter Monat und Arbeitsort gehen an den Server");
     adm.pdfFehler = true;
-    await adm.click("#start-pdf");
-    await adm.waitForSelector("#start-pdf-meldung:not([hidden])");
-    pruefe((await adm.textContent("#start-pdf-meldung")).includes("nicht herunterladen"), "Ablehnung vom Server wird angezeigt");
-    pruefe(!(await adm.$("[data-analyse-recht]")), "Startseite zeigt die Vergabe des Rechts nicht mehr");
+    await adm.click("#aw-pdf");
+    await adm.waitForSelector("#aw-pdf-meldung:not([hidden])");
+    pruefe((await adm.textContent("#aw-pdf-meldung")).includes("nicht herunterladen"), "Ablehnung vom Server wird angezeigt");
+    pruefe(!(await adm.$("[data-analyse-recht]")), "Auswertung zeigt die Vergabe des Rechts nicht");
     await adm.screenshot({ path: `${OUT}/startseite-admin.png`, fullPage: true });
 
     // Vergabe in den Einstellungen
@@ -173,9 +192,9 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
     pruefe((await adm.textContent("#einstellungen-status")).includes("Gespeichert"), "Bestätigung nach dem Speichern");
     await adm.uncheck('[data-analyse-recht="admin"]');
     await adm.waitForFunction(() => !document.querySelector('[data-analyse-recht="admin"]').disabled);
-    await adm.goto(`${ADRESSE}#start`);
-    await adm.waitForSelector("#t-monat");
-    pruefe(await adm.$eval("#start-pdf", (e) => e.hidden), "eigenes Recht entzogen: kein Download-Knopf mehr");
+    await adm.goto(`${ADRESSE}#auswertung`);
+    await adm.waitForSelector("#seite-auswertung #t-monat");
+    pruefe(await adm.$eval("#aw-pdf", (e) => e.hidden), "eigenes Recht entzogen: kein Download-Knopf mehr");
     pruefe(adm.jsFehler.length === 0, `keine JS-Fehler (${adm.jsFehler.join("; ")})`);
     await adm.close();
     d.rollen_recht.find((r) => r.rolle === "admin").darf_analyse_export = true;
@@ -184,7 +203,7 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
     const gf = await neueSeite(browser, d, { rpc: rpcFuer(d, {
       analyse_recht_setzen: () => ({ status: 400, body: { message: "Das Recht „Analyse herunterladen“ können nur Rollen ändern, die es vergeben dürfen." } }) }) });
     await anmelden(gf, "gf@demo.invalid");
-    await gf.waitForSelector("#t-monat");
+    await gf.waitForSelector("#t-kern");
     pruefe(!(await gf.$eval('.navigation a[data-ziel="einstellungen"]', (a) => a.hidden)), "GF sieht „Einstellungen“");
     await gf.goto(`${ADRESSE}#einstellungen`);
     await gf.waitForSelector("#einstellung-analyse:not([hidden]) [data-analyse-recht]");
@@ -198,21 +217,23 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
     // ------------------------------------------------ Studioleitung: eigene Studios, kein Geld, keine Personendaten
     const sl = await neueSeite(browser, d, { rpc: rpcFuer(d) });
     await anmelden(sl, "sl@demo.invalid");
-    await sl.waitForSelector("#t-monat");
-    const nurS1 = d.belegschaft.filter((z) => z.standort_id === "s1" && k.imDienst(z, heute)).length;
-    pruefe(await kachel(sl, "Im Dienst") === String(nurS1), `Studioleitung sieht nur ihr Studio (${nurS1})`);
+    await sl.waitForSelector("#t-kern");
+    const nurS1 = k.monatsZahlen(d.belegschaft.filter((z) => z.standort_id === "s1"), jahr, monat, heute).standEnde;
+    pruefe(await kachel(sl, "Im Dienst heute") === String(nurS1), `Studioleitung sieht nur ihr Studio (${nurS1})`);
+    pruefe(!(await sl.$$eval(".achtung h3", (h) => h.some((x) => x.textContent.includes("Befristung")))),
+      "ohne Personendaten keine Befristungen");
+    pruefe(!(await sl.$(".zu-tun-kasten.unterschreiben")), "ohne Arbeitgeber-Recht kein „Zu unterschreiben“");
+    await sl.screenshot({ path: `${OUT}/startseite-studioleitung.png`, fullPage: true });
+    await sl.goto(`${ADRESSE}#auswertung`);
+    await sl.waitForSelector("#seite-auswertung #t-monat");
     pruefe(!(await kachel(sl, "Brutto im Monat")), "Studioleitung sieht kein Brutto");
     pruefe(!sl.anfragen.some((a) => a.pfad === "/rest/v1/entgelt"), "für die Studioleitung wird kein Entgelt geladen");
     pruefe(!(await kachel(sl, "Vollzeitäquivalente")), "ohne Personendaten keine Vollzeitäquivalente");
-    pruefe(!(await sl.$$eval(".achtung h3", (h) => h.some((x) => x.textContent.includes("Befristung")))),
-      "ohne Personendaten keine Befristungen");
-    pruefe(await sl.$eval('#start-steuerung select[name="arbeitsort"]', (s) => s.closest("label").hidden),
+    pruefe(await sl.$eval('#aw-steuerung select[name="arbeitsort"]', (s) => s.closest("label").hidden),
       "bei nur einem Arbeitsort keine Ortsauswahl");
-    pruefe(!(await sl.$(".zu-tun-kasten.unterschreiben")), "ohne Arbeitgeber-Recht kein „Zu unterschreiben“");
-    pruefe(await sl.$eval("#start-pdf", (e) => e.hidden), "Studioleitung: kein Download-Knopf");
+    pruefe(await sl.$eval("#aw-pdf", (e) => e.hidden), "Studioleitung: kein Download-Knopf");
     pruefe(!(await sl.$("[data-analyse-recht]")), "Studioleitung: keine Rechte-Verwaltung");
     pruefe(sl.jsFehler.length === 0, `keine JS-Fehler (${sl.jsFehler.join("; ")})`);
-    await sl.screenshot({ path: `${OUT}/startseite-studioleitung.png`, fullPage: true });
     await sl.close();
 
     // ------------------------------------------------ Noch keine Austritte: Hinweis
@@ -220,10 +241,10 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
     leer.belegschaft = leer.belegschaft.map((z) => ({ ...z, austritt: null }));
     const v = await neueSeite(browser, leer, { rpc: rpcFuer(leer) });
     await anmelden(v, "verw@demo.invalid");
-    await v.waitForSelector("#t-monat");
+    await v.waitForSelector("#t-kern");
     pruefe(await v.$eval(".start-hinweis", (e) => e.textContent.includes("Austritte kann die App noch nicht")),
       "ohne Austritte erklärt ein Hinweis, warum die Fluktuation leer ist");
-    pruefe(await kachel(v, "Fluktuation 12 Monate") === "0,0 %", "Fluktuation ohne Austritte 0,0 %");
+    pruefe(await kachel(v, "Fluktuation") === "0,0 %", "Fluktuation ohne Austritte 0,0 %");
 
     // Handybreite: nichts ragt seitlich hinaus
     await v.setViewportSize({ width: 390, height: 844 });
@@ -235,7 +256,7 @@ const kachel = (p, titel) => p.$$eval(".kachel", (ks, t) => {
     // ------------------------------------------------ Nichts offen: keine Kästen
     const n = await neueSeite(browser, d, { rpc: rpcFuer(d, { offene_punkte: () => [], arbeitgeber_offen_liste: () => [] }) });
     await anmelden(n, "hr@demo.invalid");
-    await n.waitForSelector("#t-monat");
+    await n.waitForSelector("#t-kern");
     pruefe(!(await n.$(".zu-tun-kasten")), "ohne offene Punkte und Unterschriften keine Kästen");
     pruefe(n.jsFehler.length === 0, `keine JS-Fehler (${n.jsFehler.join("; ")})`);
     await n.close();
