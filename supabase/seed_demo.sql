@@ -130,6 +130,13 @@ update public.funktion set taetigkeit = case id
   end
   where organisation_id = 'de000000-0000-0000-0000-000000000001' and taetigkeit = '';
 
+-- Organigramm (Migration 047): Studioleitung und Regionalleitung erscheinen
+update public.funktion set organigramm = case id
+    when 'de000000-0000-0000-0000-0000000000f2' then 'standort'
+    when 'de000000-0000-0000-0000-0000000000f5' then 'region'
+  end
+  where organisation_id = 'de000000-0000-0000-0000-000000000001';
+
 insert into public.vertragsvorlage (id, organisation_id, name) values
   ('de000000-0000-0000-0000-000000000071', 'de000000-0000-0000-0000-000000000001', 'Dienstvertrag allgemein (Demo)')
 on conflict (id) do nothing;

@@ -149,7 +149,9 @@ async function stammdatenLaden() {
     api.lesen("standort", "select=id,name,art,vertragsbezeichnung,gesellschaft_id,tarifzone_id&order=name"),
     api.lesen("gesellschaft", "select=id,name,strasse,plz,ort"),
     api.lesen("tarifzone", "select=id,name"),
-    api.lesen("funktion", "select=id,name,bereich,anlegen_durch,leiterzulage_moeglich,taetigkeit&order=name"),
+    // Spalte organigramm gibt es erst mit Migration 047: ohne sie wie bisher laden
+    api.lesen("funktion", "select=id,name,bereich,anlegen_durch,leiterzulage_moeglich,taetigkeit,organigramm&order=name")
+      .catch(() => api.lesen("funktion", "select=id,name,bereich,anlegen_durch,leiterzulage_moeglich,taetigkeit&order=name")),
     stand.recht.sieht_entgelt ? api.lesen("brutto_tabelle", "select=tarifzone_id,netto,brutto,gueltig_ab&order=gueltig_ab.desc")
                : Promise.resolve([]),
     leitung ? api.lesen("zustaendigkeit", "select=standort_id") : Promise.resolve(null),
@@ -179,6 +181,7 @@ async function stammdatenLaden() {
     stand.erfassbareFunktionen = [];
   }
 
+  stand.meineStandorte = zust ? zust.map((z) => z.standort_id) : null;
   stand.zentrale = istZentrale();
   stand.leitung = leitung;
   stand.rollenText = rolleText(stand.profil.rolle);
@@ -254,8 +257,9 @@ function standorteFuellen() {
 
 const SEITEN = ["start", "erfassen", "mitarbeiter", "organigramm", "offen", "unterschreiben", "akte", "mappe", "einstellungen"];
 const darfOffenePunkte = () => istZentrale() || istLeitung();
-// Organigramm: alle, die mehr als die eigene Akte sehen (die Datenbank liefert nur, was die Rolle sehen darf)
-const darfOrganigramm = () => Boolean(stand.recht.reichweite) && stand.recht.reichweite !== "eigene";
+// Organigramm: jede Rolle. Die Datenbank liefert nur, was die Rolle sehen darf
+// (Mitarbeiter: die eigene Studio- und Regionalleitung).
+const darfOrganigramm = () => Boolean(stand.recht.reichweite);
 
 // Einstellungen: wer verwaltet, oder wer das Recht „Analyse herunterladen“ vergeben darf (sieht dann nur diesen Teil)
 const einstellungenErlaubt = () => Boolean(stand.recht.darf_verwalten || stand.recht.vergibt_analyse_export);

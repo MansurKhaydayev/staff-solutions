@@ -1223,3 +1223,11 @@ textarea.taetigkeit { min-width: 14rem; }
 @media (prefers-reduced-transparency: reduce) {
   .org-standort { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+.org-buero .org-kopf { background: linear-gradient(135deg, #001d39, #0a4174 70%, #49769f); }
+.org-abteilung::before { background: #49769f; }
+.org-abteilung .org-ebene { margin-bottom: .2rem; }
+.org-meine { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); align-items: start; }
+.org-meine .org-standort::before { background: var(--warm); }
+.org-person .name:is(span) { color: var(--tinte); }
+.org-kopf .org-person .name:is(span) { color: #fff; }
+.org-meine .org-standort::after { content: none; }
