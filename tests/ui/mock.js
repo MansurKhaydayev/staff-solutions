@@ -17,7 +17,7 @@ const plus = (tage) => { const d = new Date(heute); d.setDate(d.getDate() + tage
 const ROLLEN = {
   "admin@demo.invalid": "admin", "hr@demo.invalid": "hr", "verw@demo.invalid": "verwaltung",
   "buch@demo.invalid": "buchhaltung", "rl@demo.invalid": "bereichsleitung", "sl@demo.invalid": "standortleitung",
-  "gf@demo.invalid": "geschaeftsfuehrung",
+  "gf@demo.invalid": "geschaeftsfuehrung", "ma@demo.invalid": "mitarbeiter",
 };
 
 function demoDaten() {
@@ -89,7 +89,8 @@ function filtern(zeilen, suche) {
 // Neue Browser-Seite. optionen.rpc = { name: (body, seite) => antwort | { status, body } }
 // optionen.funktionen = { name: (body, seite) => { status?, body } }  (Edge Functions)
 async function neueSeite(browser, daten, optionen = {}) {
-  const page = await browser.newPage({ viewport: optionen.groesse || { width: 1280, height: 900 }, locale: "de-AT" });
+  const page = await browser.newPage({ viewport: optionen.groesse || { width: 1280, height: 900 }, locale: "de-AT",
+    deviceScaleFactor: optionen.skala || 1, isMobile: Boolean(optionen.handy), hasTouch: Boolean(optionen.handy) });
   page.setDefaultTimeout(5000);
   page.jsFehler = [];
   page.anfragen = [];

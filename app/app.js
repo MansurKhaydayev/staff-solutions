@@ -8,6 +8,7 @@ import { mappeZeigen } from "./mappe.js";
 import { arbeitgeberZeigen } from "./arbeitgeber.js";
 import { startseiteZeigen } from "./startseite.js";
 import { auswertungZeigen } from "./auswertung.js";
+import { organigrammZeigen } from "./organigramm.js";
 import { menueEinrichten } from "./menue.js";
 import { avatarFarbe, tagesgruss } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
@@ -149,7 +150,9 @@ async function stammdatenLaden() {
     api.lesen("standort", "select=id,name,art,vertragsbezeichnung,gesellschaft_id,tarifzone_id&order=name"),
     api.lesen("gesellschaft", "select=id,name,strasse,plz,ort"),
     api.lesen("tarifzone", "select=id,name"),
-    api.lesen("funktion", "select=id,name,bereich,anlegen_durch,leiterzulage_moeglich,taetigkeit&order=name"),
+    // Spalte organigramm gibt es erst mit Migration 047: ohne sie wie bisher laden
+    api.lesen("funktion", "select=id,name,bereich,anlegen_durch,leiterzulage_moeglich,taetigkeit,organigramm&order=name")
+      .catch(() => api.lesen("funktion", "select=id,name,bereich,anlegen_durch,leiterzulage_moeglich,taetigkeit&order=name")),
     stand.recht.sieht_entgelt ? api.lesen("brutto_tabelle", "select=tarifzone_id,netto,brutto,gueltig_ab&order=gueltig_ab.desc")
                : Promise.resolve([]),
     leitung ? api.lesen("zustaendigkeit", "select=standort_id") : Promise.resolve(null),
@@ -179,6 +182,7 @@ async function stammdatenLaden() {
     stand.erfassbareFunktionen = [];
   }
 
+  stand.meineStandorte = zust ? zust.map((z) => z.standort_id) : null;
   stand.zentrale = istZentrale();
   stand.leitung = leitung;
   stand.rollenText = rolleText(stand.profil.rolle);
@@ -187,6 +191,7 @@ async function stammdatenLaden() {
   document.querySelector('[data-ziel="erfassen"]').hidden = !darfErfassen;
   document.querySelector('[data-ziel="einstellungen"]').hidden = !einstellungenErlaubt();
   document.querySelector('[data-ziel="offen"]').hidden = !darfOffenePunkte();
+  document.querySelector('[data-ziel="organigramm"]').hidden = !darfOrganigramm();
   document.querySelector('[data-ziel="unterschreiben"]').hidden = !stand.recht.darf_arbeitgeber_unterschreiben;
   $('#filter option[value="befristung"]').hidden = !stand.recht.sieht_personendaten;
   $("#liste-export").hidden = !stand.recht.darf_liste_export;
@@ -251,8 +256,11 @@ function standorteFuellen() {
 
 // ------------------------------------------------------------------ Seiten
 
-const SEITEN = ["start", "auswertung", "erfassen", "mitarbeiter", "offen", "unterschreiben", "akte", "mappe", "einstellungen"];
+const SEITEN = ["start", "auswertung", "erfassen", "mitarbeiter", "organigramm", "offen", "unterschreiben", "akte", "mappe", "einstellungen"];
 const darfOffenePunkte = () => istZentrale() || istLeitung();
+// Organigramm: jede Rolle. Die Datenbank liefert nur, was die Rolle sehen darf
+// (Mitarbeiter: die eigene Studio- und Regionalleitung).
+const darfOrganigramm = () => Boolean(stand.recht.reichweite);
 
 // Einstellungen: wer verwaltet, oder wer das Recht „Analyse herunterladen“ vergeben darf (sieht dann nur diesen Teil)
 const einstellungenErlaubt = () => Boolean(stand.recht.darf_verwalten || stand.recht.vergibt_analyse_export);
@@ -265,6 +273,7 @@ function seiteZeigen() {
   if (ziel === "einstellungen" && !einstellungenErlaubt()) ziel = "mitarbeiter";
   if ((ziel === "akte" || ziel === "mappe") && !rest[0]) ziel = "mitarbeiter";
   if (ziel === "offen" && !darfOffenePunkte()) ziel = "mitarbeiter";
+  if (ziel === "organigramm" && !darfOrganigramm()) ziel = "mitarbeiter";
   if (ziel === "unterschreiben" && !stand.recht.darf_arbeitgeber_unterschreiben) ziel = "mitarbeiter";
   for (const name of SEITEN) $(`#seite-${name}`).hidden = name !== ziel;
   // In der Akte bleibt "Mitarbeiter" in der Navigation markiert
@@ -277,6 +286,7 @@ function seiteZeigen() {
   if (ziel === "mappe") mappeZeigen(stand, rest[0]);
   if (ziel === "unterschreiben") arbeitgeberZeigen(stand);
   if (ziel === "offen") offenePunkteZeigen(stand);
+  if (ziel === "organigramm") organigrammZeigen(stand, verzeichnisLaden);
   if (ziel === "mitarbeiter") listeLaden();
   if (ziel === "start") startseiteZeigen(stand, { offenePunkte: darfOffenePunkte() });
   if (ziel === "auswertung") auswertungZeigen(stand);

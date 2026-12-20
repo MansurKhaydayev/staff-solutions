@@ -622,6 +622,44 @@ angezeigt wird (Filter, Suche, Sortierung), als CSV mit Semikolon, die Excel dir
   ausführt. Telefonnummern werden darum als `0043 …` statt `+43 …` geschrieben.
 - Technisch: `app/export.js` (CSV), `app/suche.js` (Suche), Migrationen 041 und 042, DB-Test 21.
 
+## 11c. Das Organigramm (seit 20.12.2026, nach Rollen seit Migration 047)
+
+**Wozu:** Wer leitet gerade was? Das Büro sieht Wechsel sofort, jeder Mitarbeiter weiß, wer seine Vorgesetzten sind.
+
+**Wer was sieht** (entscheidet die Datenbank, Funktion `public.organigramm`):
+
+| Rolle (Reichweite) | sieht |
+|---|---|
+| Büro (Reichweite „alle“: Admin, Geschäftsführung, Personalbüro, Verwaltung, Buchhaltung) | alle: Geschäftsführung, Leitungen im Büro, alle Regionen und Studios |
+| Studio- und Regionalleitung („zugeordnet“) | Geschäftsführung und Büro, die eigenen Studios mit ihrer Leitung und die zuständige Regionalleitung |
+| Mitarbeiter („eigene“) | nur die eigene Studioleitung und Regionalleitung (wer im Büro arbeitet: Geschäftsführung und Leitungen im Büro) |
+
+- Telefon und E-Mail nur mit der Datenstufe **Kontakt**. Mitarbeiter sehen daher in der Voreinstellung nur Namen.
+- Der Name ist nur dann ein Link zur Akte, wenn man diese Akte auch öffnen darf.
+- Damit ein Mitarbeiter seine Vorgesetzten sieht, muss sein Zugang mit seiner Person verknüpft sein
+  (`profil.mitarbeiter_id`, siehe „Einen neuen Benutzer freischalten“).
+
+**Welche Funktion wo erscheint:** In den Einstellungen bei den Funktionen gibt es die Spalte **„Im Organigramm“**:
+Geschäftsführung, Leitung im Büro, Regionalleitung, Studioleitung oder „Nicht zeigen“. Migration 047 hat sie aus dem
+Namen vorbelegt (z. B. „Studioleitung“ → Studioleitung, „Personalleitung“ im Büro → Leitung im Büro). Bitte einmal
+prüfen, besonders für den Chef (Funktion z. B. „Geschäftsführer“).
+
+**Welche Studios eine Regionalleitung betreut:** Hat sie einen eigenen Zugang mit zugeordneten Studios
+(`zustaendigkeit`), gelten diese. Sonst alle Studios der GmbH ihres Arbeitsorts.
+
+**Was man sieht (Büro und Leitungen):**
+- Oben „Was sich gerade ändert“: wer in den nächsten 60 Tagen geht, wer in den nächsten 60 Tagen beginnt,
+  wer seit höchstens 30 Tagen neu ist.
+- Darunter die Geschäftsführung mit den Leitungen im Büro, dann je GmbH die Regionalleitung und die Studios.
+- Ein Studio ohne Leitung ist orange gestrichelt. Ein Suchfeld filtert nach Name, Studio, Abteilung oder GmbH.
+- Nicht angetreten, Storno ausständig, abgemeldet oder schon ausgetreten zählt nicht.
+
+**Ohne Migration 047** (z. B. eine ältere Datenbank) rechnet die App wie in der ersten Fassung aus der
+Mitarbeiterliste, Mitarbeiter sehen dann nichts.
+
+Technisch: Migration 047, DB-Test 25, `app/organigramm.js`, Tests `tests/unit/organigramm.test.mjs` und
+`tests/ui/organigramm.test.js`.
+
 ## 11b. Der Dienstvertrag (seit 19.12.2026)
 
 Zusätzlich zum Dienstzettel kann die Unterschriftsmappe einen **Dienstvertrag** enthalten. Die Reihenfolge ist
