@@ -89,7 +89,8 @@ function filtern(zeilen, suche) {
 // Neue Browser-Seite. optionen.rpc = { name: (body, seite) => antwort | { status, body } }
 // optionen.funktionen = { name: (body, seite) => { status?, body } }  (Edge Functions)
 async function neueSeite(browser, daten, optionen = {}) {
-  const page = await browser.newPage({ viewport: optionen.groesse || { width: 1280, height: 900 }, locale: "de-AT" });
+  const page = await browser.newPage({ viewport: optionen.groesse || { width: 1280, height: 900 }, locale: "de-AT",
+    deviceScaleFactor: optionen.skala || 1, isMobile: Boolean(optionen.handy), hasTouch: Boolean(optionen.handy) });
   page.setDefaultTimeout(5000);
   page.jsFehler = [];
   page.anfragen = [];

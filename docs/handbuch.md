@@ -614,6 +614,40 @@ angezeigt wird (Filter, Suche, Sortierung), als CSV mit Semikolon, die Excel dir
   ausführt. Telefonnummern werden darum als `0043 …` statt `+43 …` geschrieben.
 - Technisch: `app/export.js` (CSV), `app/suche.js` (Suche), Migrationen 041 und 042, DB-Test 21.
 
+## 11c. Das Organigramm (seit 20.12.2026)
+
+**Wozu:** Wer leitet gerade welche Region und welches Studio? Der Menüpunkt **Organigramm** zeigt es auf einen
+Blick, damit das Büro Wechsel nicht erst spät erfährt.
+
+**Was man sieht:**
+- Je GmbH ein Kasten mit der **Regionalleitung**, darunter alle Studios dieser GmbH mit ihrer **Studioleitung**
+  (Name, Telefon, E-Mail; der Name öffnet die Akte). Die Wörter kommen aus den Rollen-Bezeichnungen der Firma.
+- Ein Studio ohne Leitung ist orange gestrichelt: „Keine Studioleitung eingetragen“.
+- Oben „Was sich gerade ändert“: wer in den nächsten 60 Tagen geht (letzter Tag), wer in den nächsten 60 Tagen
+  beginnt, und wer seit höchstens 30 Tagen neu ist. Dieselben Hinweise stehen auch im Studio.
+- Ganz unten das Büro, nur mit Funktionen, die eine Leitung sind (z. B. Büroleitung).
+- Ein Suchfeld filtert nach Name, Studio oder GmbH.
+
+**Woher die Daten kommen:** Es gibt nichts extra zu pflegen. Grundlage ist die Funktion im Dienstverhältnis
+und der Arbeitsort, also dasselbe wie in der Mitarbeiterliste (`mitarbeiter_verzeichnis`). Wer eine neue
+Studioleitung als Mitarbeiter mit der Funktion „Studioleitung“ anlegt, steht ab dann im Organigramm.
+- Als **Regionalleitung** zählt eine Funktion, die so heißt wie die Rolle `bereichsleitung` der Firma
+  (z. B. „Regionalleitung“), oder die „Region“, „Bereich“ oder „Gebiet“ zusammen mit „leit“ im Namen hat.
+  Sie steht bei der GmbH ihres Arbeitsorts.
+- Als **Studioleitung** zählt eine Funktion, die so heißt wie die Rolle `standortleitung`, eine Leiterzulage
+  erlaubt oder „leit“ im Namen hat.
+- Nicht angetreten, Storno ausständig, abgemeldet oder schon ausgetreten zählt nicht.
+
+**Wer es sieht:** Alle Rollen, die mehr als die eigene Akte sehen. Die Datenbank liefert wie bei der Liste nur,
+was die Rolle sehen darf: das Büro die ganze Firma, eine Studio- oder Regionalleitung ihre zugeordneten Studios.
+Telefon und E-Mail nur mit der Datenstufe Kontakt.
+
+**Grenze:** Welche Studios eine Regionalleitung betreut, steht in `zustaendigkeit` beim Benutzerzugang, nicht
+beim Mitarbeiter. Das Organigramm ordnet die Regionalleitung darum der GmbH ihres Arbeitsorts zu.
+
+Technisch: `app/organigramm.js`, Test `tests/unit/organigramm.test.mjs` und `tests/ui/organigramm.test.js`.
+Keine Änderung an der Datenbank.
+
 ## 11b. Der Dienstvertrag (seit 19.12.2026)
 
 Zusätzlich zum Dienstzettel kann die Unterschriftsmappe einen **Dienstvertrag** enthalten. Die Reihenfolge ist
