@@ -7,7 +7,8 @@ const path = require("path");
 
 const SUPABASE = "https://dzvalpnptlbrogfkunbr.supabase.co";
 const PORT = 8765;
-const ADRESSE = `http://localhost:${PORT}/`;
+const ADRESSE = `http://localhost:${PORT}/app.html`;
+const WURZEL = `http://localhost:${PORT}/`;
 
 const heute = new Date();
 const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -136,6 +137,7 @@ async function neueSeite(browser, daten, optionen = {}) {
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.slice("/rest/v1/rpc/".length);
       const h = optionen.rpc && optionen.rpc[name];
+      if (!h && name === "mein_demo_ende") return json(optionen.demoBis ?? null); // echter Zugang, außer der Test sagt anderes
       if (!h) return json({ message: `RPC ${name} nicht simuliert` }, 404);
       const a = await h(body || {}, page);
       if (a && typeof a.status === "number") return json(a.body, a.status);
@@ -177,7 +179,7 @@ function pruefer() {
   return { pruefe, ende };
 }
 
-module.exports = { chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, plus, ADRESSE };
+module.exports = { chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, plus, ADRESSE, WURZEL };
 
 // Rauchtest: Anmelden als Personalbüro, Startseite sichtbar, Dienstzettel erreichbar, keine JS-Fehler
 if (require.main === module) {

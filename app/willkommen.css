@@ -1,0 +1,194 @@
+/* Öffentliche Startseite (Vorstellung). Baut auf den Farben und Knöpfen aus style.css auf.
+   Alle Klassen beginnen mit "v-", damit nichts mit dem Programm kollidiert. */
+
+html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.v-seite { overflow-x: hidden; }
+.v-seite main { display: block; }
+
+.v-sprung { position: absolute; left: -999px; top: .5rem; z-index: 100; background: var(--feld); padding: .5rem 1rem; border-radius: 999px; }
+.v-sprung:focus { left: .5rem; }
+
+/* ---------- Leiste oben ---------- */
+.v-leiste {
+  position: sticky; top: .75rem; z-index: 20;
+  display: flex; align-items: center; gap: 1.5rem;
+  width: min(100% - 1.5rem, 76rem); margin: .75rem auto 0; padding: .5rem .6rem .5rem 1.1rem;
+  background: var(--papier); border: 1px solid var(--kante); border-radius: 999px;
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: 0 10px 30px var(--schatten), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.v-marke { display: inline-flex; align-items: center; gap: .6rem; font-weight: 800; font-size: 1.125rem; letter-spacing: -.02em; color: var(--tinte); text-decoration: none; }
+.v-marke:hover { color: var(--tinte); }
+.v-marke .marke-zeichen { width: 2rem; height: auto; }
+.v-abschnitte { display: flex; gap: .25rem; margin-left: auto; }
+.v-abschnitte a {
+  color: var(--tinte); text-decoration: none; font-weight: 600; font-size: .9375rem;
+  padding: .55rem .9rem; border-radius: 999px; min-height: 44px; display: inline-flex; align-items: center;
+}
+.v-abschnitte a:hover { background: var(--grund); color: var(--tinte); }
+.v-leiste-knoepfe { display: flex; gap: .5rem; }
+.v-leiste .knopf { min-height: 2.75rem; padding: .5rem 1.25rem; }
+
+@media (max-width: 960px) { .v-abschnitte { display: none; } .v-leiste-knoepfe { margin-left: auto; } }
+@media (max-width: 520px) {
+  .v-leiste { gap: .5rem; padding-left: .8rem; }
+  .v-leiste .marke-text { display: none; }
+  .v-leiste .knopf { padding: .5rem 1rem; font-size: .9375rem; }
+}
+
+/* ---------- Gemeinsame Bausteine ---------- */
+.v-abschnitt { width: min(100% - 2.5rem, 76rem); margin: 0 auto; padding: clamp(3.5rem, 9vw, 6.5rem) 0 0; }
+.v-zeile { margin: 0 0 .75rem; font-size: .875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--warm-tinte); }
+.v-abschnitt h2 { margin: 0; font-size: clamp(1.875rem, 4vw, 2.75rem); line-height: 1.1; font-weight: 800; letter-spacing: -.03em; max-width: 22ch; }
+.v-einleitung { margin: 1rem 0 0; max-width: 40rem; font-size: 1.125rem; color: var(--tinte-leise); }
+.v-klein { margin: 0; font-size: .9375rem; color: var(--tinte-leise); }
+.v-gross { min-height: 3.5rem; padding: .8rem 1.75rem; font-size: 1.0625rem; }
+
+/* ---------- Hauptbereich ---------- */
+.v-held {
+  width: min(100% - 2.5rem, 76rem); margin: 0 auto; padding: clamp(3rem, 8vw, 6rem) 0 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 4rem); align-items: center;
+}
+.v-held h1 { margin: 0; font-size: clamp(2.5rem, 5vw, 3.9rem); line-height: 1.02; font-weight: 800; letter-spacing: -.045em; }
+.v-held h1 span { display: block; color: var(--tanne); }
+.v-satz { margin: 1.5rem 0 0; font-size: 1.1875rem; line-height: 1.6; color: var(--tinte-leise); max-width: 34rem; }
+.v-held-knoepfe { display: flex; flex-wrap: wrap; gap: .75rem; margin: 2rem 0 1rem; }
+
+.v-held-bild { position: relative; margin: 0; padding: 0 0 2.5rem; }
+.v-fenster {
+  margin: 0; border-radius: 22px; overflow: hidden; background: var(--papier);
+  border: 1px solid var(--kante); box-shadow: 0 30px 80px var(--schatten), 0 2px 0 rgba(255, 255, 255, .5) inset;
+}
+.v-fenster-leiste { display: flex; gap: .4rem; padding: .7rem .9rem; background: var(--papier); border-bottom: 1px solid var(--linie); }
+.v-fenster-leiste i { width: .7rem; height: .7rem; border-radius: 50%; background: var(--linie); }
+.v-fenster img, .v-handy img { display: block; width: 100%; height: auto; }
+.v-handy {
+  position: absolute; right: -1rem; bottom: 0; width: 28%; min-width: 7.5rem;
+  border-radius: 26px; overflow: hidden; border: 6px solid #0b1a2c;
+  box-shadow: 0 24px 60px rgba(0, 29, 57, .45);
+}
+@media (max-width: 900px) {
+  .v-held { grid-template-columns: 1fr; }
+  .v-handy { right: .5rem; }
+}
+
+/* ---------- Band mit Vorteilen ---------- */
+.v-band {
+  list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 2.25rem;
+  width: min(100% - 2.5rem, 76rem); margin: clamp(2.5rem, 6vw, 4rem) auto 0; padding: 1.1rem 1.5rem;
+  background: var(--papier); border: 1px solid var(--kante); border-radius: 999px; font-weight: 600;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.v-band li { display: flex; align-items: center; gap: .6rem; }
+.v-band span {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  background: var(--knopf); color: #fff; font-size: .8rem;
+}
+@media (max-width: 700px) { .v-band { border-radius: 24px; justify-content: flex-start; flex-direction: column; } }
+
+/* ---------- Karten ---------- */
+.v-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 1rem; margin-top: 2.5rem; }
+.v-raster-drei { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.v-karte {
+  padding: 1.5rem; border-radius: var(--radius-gross); background: var(--papier); border: 1px solid var(--kante);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: 0 12px 40px var(--schatten), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.v-karte h3 { margin: 0 0 .5rem; font-size: 1.125rem; font-weight: 700; letter-spacing: -.01em; }
+.v-karte p { margin: 0; color: var(--tinte-leise); }
+.v-symbol {
+  display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; margin-bottom: 1rem;
+  border-radius: 14px; background: var(--knopf); color: #fff;
+  box-shadow: 0 8px 20px rgba(10, 65, 116, .3);
+}
+.v-symbol svg, .v-schliessen svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Bild und Text nebeneinander ---------- */
+.v-zeigen { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 4rem); align-items: center; }
+.v-zeigen-andersrum .v-zeigen-text { order: 2; }
+.v-zeigen-text > p:not(.v-zeile) { margin: 1rem 0 0; font-size: 1.0625rem; color: var(--tinte-leise); }
+.v-haken { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; gap: .6rem; font-weight: 600; }
+.v-haken li { position: relative; padding-left: 2rem; }
+.v-haken li::before {
+  content: "✓"; position: absolute; left: 0; top: .1rem; width: 1.4rem; height: 1.4rem; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; background: var(--warm-hell); color: var(--warm-tinte);
+}
+@media (max-width: 900px) {
+  .v-zeigen { grid-template-columns: 1fr; }
+  .v-zeigen-andersrum .v-zeigen-text { order: 0; }
+}
+
+/* ---------- Ablauf ---------- */
+.v-schritte { list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; counter-reset: none; }
+.v-schritte li { padding: 1.5rem; border-radius: var(--radius-gross); border: 1px dashed var(--linie); }
+.v-schritte h3 { margin: 1rem 0 .4rem; font-size: 1.125rem; }
+.v-schritte p { margin: 0; color: var(--tinte-leise); }
+.v-nummer {
+  display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  font-weight: 800; background: var(--warm); color: #fff;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .v-nummer { color: #2b1006; } }
+:root[data-theme="dark"] .v-nummer { color: #2b1006; }
+
+/* ---------- Aufruf zur Demo ---------- */
+.v-aufruf {
+  margin-top: clamp(3.5rem, 9vw, 6.5rem); padding: clamp(2.5rem, 6vw, 4.5rem); border-radius: 36px; color: #fff; position: relative; overflow: hidden;
+  background: linear-gradient(160deg, #001d39 0%, #0a3a69 60%, #14507c 100%);
+  box-shadow: 0 30px 80px rgba(0, 29, 57, .35);
+}
+.v-aufruf::before {
+  content: ""; position: absolute; right: -10%; bottom: -60%; width: 60%; aspect-ratio: 1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 140, 90, .75), rgba(255, 140, 90, 0));
+}
+.v-aufruf > * { position: relative; }
+.v-aufruf h2 { color: #fff; }
+.v-aufruf p { margin: 1rem 0 0; max-width: 38rem; font-size: 1.125rem; color: rgba(255, 255, 255, .9); }
+.v-seite .v-aufruf .knopf.v-hell { background: #fff; color: #001d39; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.v-seite .v-aufruf .knopf.v-hell:hover { background: #fff; }
+.v-aufruf .v-auf-dunkel { background: rgba(255, 255, 255, .12); color: #fff; border-color: rgba(255, 255, 255, .4); }
+.v-aufruf .v-auf-dunkel:hover { border-color: #fff; color: #fff; }
+
+/* ---------- Fragen ---------- */
+.v-fragen h2 { margin-bottom: 2rem; }
+.v-fragen details {
+  max-width: 48rem; margin-bottom: .75rem; border-radius: 20px; background: var(--papier); border: 1px solid var(--kante);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.v-fragen summary {
+  cursor: pointer; list-style: none; padding: 1.1rem 3rem 1.1rem 1.4rem; font-weight: 700; position: relative; min-height: 44px;
+}
+.v-fragen summary::-webkit-details-marker { display: none; }
+.v-fragen summary::after { content: "+"; position: absolute; right: 1.4rem; top: 50%; transform: translateY(-50%); font-size: 1.5rem; font-weight: 400; }
+.v-fragen details[open] summary::after { content: "–"; }
+.v-fragen details p { margin: 0; padding: 0 1.4rem 1.2rem; color: var(--tinte-leise); }
+
+/* ---------- Fuß ---------- */
+.v-fuss {
+  width: min(100% - 2.5rem, 76rem); margin: clamp(3.5rem, 9vw, 6rem) auto 0; padding: 2rem 0 2.5rem;
+  border-top: 1px solid var(--linie); display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem;
+}
+.v-fuss nav { display: flex; gap: 1.5rem; }
+.v-fuss p { margin: 0 0 0 auto; color: var(--tinte-leise); font-size: .9375rem; }
+.v-marke-fuss .marke-zeichen { width: 1.75rem; }
+
+/* ---------- Demo-Dialog ---------- */
+.v-dialog {
+  width: min(100% - 2rem, 30rem); max-height: calc(100% - 2rem); padding: 0; border: 1px solid var(--kante); border-radius: var(--radius-gross);
+  background: var(--feld); color: var(--tinte); box-shadow: 0 30px 80px rgba(0, 29, 57, .4);
+}
+.v-dialog::backdrop { background: rgba(0, 29, 57, .45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.v-demo-formular { display: grid; gap: 1rem; padding: 1.75rem; }
+.v-dialog-kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.v-dialog h2 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+.v-dialog-text { margin: 0; color: var(--tinte-leise); }
+.v-schliessen {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linie); background: transparent; color: var(--tinte);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.v-schliessen:hover { border-color: var(--tinte-leise); }
+.v-dialog .ankreuzen { align-items: flex-start; gap: .75rem; font-size: .9375rem; }
+.v-dialog .ankreuzen input { flex: none; margin-top: .1rem; }
+.v-falle { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.v-dialog .v-klein { text-align: center; }

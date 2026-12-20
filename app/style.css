@@ -1231,3 +1231,14 @@ textarea.taetigkeit { min-width: 14rem; }
 .org-person .name:is(span) { color: var(--tinte); }
 .org-kopf .org-person .name:is(span) { color: #fff; }
 .org-meine .org-standort::after { content: none; }
+
+/* Anmeldung: Marke führt zurück zur öffentlichen Startseite, Hinweis auf die Demo */
+.anmelde-zurueck { display: inline-flex; align-items: center; gap: .75rem; color: inherit; text-decoration: none; border-radius: 12px; }
+.anmelde-zurueck:hover { color: inherit; opacity: .9; }
+.anmelde-demo { margin: 0; text-align: center; font-size: .9375rem; color: var(--tinte-leise); }
+/* Demo-Zugang: Hinweis in der Seitenleiste, bis wann er gilt */
+.demo-hinweis {
+  display: block; padding: .4rem .75rem; border-radius: 999px; font-size: .8125rem; font-weight: 700;
+  background: var(--warm-hell); color: var(--warm-tinte);
+}
+.kopf .demo-hinweis { background: rgba(255, 155, 106, .22); color: #ffe1d1; }

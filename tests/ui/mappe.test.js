@@ -471,7 +471,7 @@ async function teilEinstellungen(browser) {
   await p.close();
 }
 
-(async () => {
+if (require.main === module) (async () => {
   const server = await starteServer(APP);
   const browser = await chromium.launch();
   try {
@@ -484,3 +484,5 @@ async function teilEinstellungen(browser) {
   }
   ende("Mappe-Tests bestanden");
 })();
+
+module.exports = { mappeStand, zeichnen };

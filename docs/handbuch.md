@@ -41,7 +41,8 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 
 | Ordner / Datei | Inhalt |
 |---|---|
-| `app/index.html` | Aufbau aller Seiten: Anmeldung, Formular, Liste, Einstellungen |
+| `app/index.html` | Öffentliche Startseite: stellt das Programm vor, mit „Anmelden“ und „Demo probieren“ (Abschnitt 11d) |
+| `app/app.html` | Das Programm: Anmeldung, Formular, Liste, Einstellungen |
 | `app/style.css` | Aussehen: Farben, Schrift, Abstände. Alle Farben stehen oben als Variablen (Glas-Design in Blau) |
 | `app/menue.js` | Menü-Knopf der Seitenleiste auf schmalen Bildschirmen |
 | `app/app.js` | Ablauf der App: Daten laden, Formular, Mitarbeiterliste |
@@ -75,7 +76,7 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 | `netlify.toml` | Einstellungen für Netlify |
 
 **Beispiel:** Du willst den Text „Dienstzettel speichern“ auf dem Knopf ändern.
-Er steht in `app/index.html`. Suche dort nach dem Text, ändere ihn, speichere, fertig.
+Er steht in `app/app.html`. Suche dort nach dem Text, ändere ihn, speichere, fertig.
 
 ---
 
@@ -651,6 +652,35 @@ Mitarbeiterliste, Mitarbeiter sehen dann nichts.
 
 Technisch: Migration 047, DB-Test 25, `app/organigramm.js`, Tests `tests/unit/organigramm.test.mjs` und
 `tests/ui/organigramm.test.js`.
+
+## 11d. Öffentliche Startseite und Demo-Zugang (seit 20.12.2026)
+
+**Was Besucher sehen:** Die Adresse der App (`/`) zeigt jetzt eine Vorstellungsseite (`app/index.html`,
+`willkommen.css`, `willkommen.js`). Oben stehen „Anmelden“ (führt zu `app.html`, der bisherigen Anmeldung)
+und „Demo probieren“. Alte Links wie `/#akte/…` leiten automatisch ins Programm weiter.
+Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
+`NODE_PATH=$(npm root -g) node tests/ui/demo_vorstellung.js app app/bilder`.
+
+**Wie die Demo funktioniert:**
+
+1. Der Besucher gibt Vorname, E-Mail, Passwort und freiwillig einen Firmennamen ein.
+2. Die Edge Function `demo` legt den Zugang an und ruft `demo_firma_anlegen` auf (Migration 048).
+   Die Datenbank kopiert die „Demo Fitness Gruppe“ aus `seed_demo.sql` (Studios, GmbHs, Funktionen,
+   Vorlagen, Texte) und legt 30 erfundene Mitarbeiter an. Der Besucher ist dort Admin.
+3. Danach meldet sich der Browser ganz normal an. In der Seitenleiste steht „Demo bis … · noch n Tage“.
+4. Nach 7 Tagen liefert `app.organisation_id()` für diese Firma nichts mehr: Alle Zugriffsregeln sperren
+   sofort. Die Anmeldung sagt „Deine Demo ist am … abgelaufen“.
+5. Beim nächsten Demo-Antrag löscht die Funktion abgelaufene Demos ganz (Dateien, Daten, Zugang).
+   Von Hand oder per Zeitplan: `POST /functions/v1/demo` mit `{"aktion":"aufraeumen"}` und dem
+   Dienst-Schlüssel als Bearer.
+
+**Schutz vor Missbrauch:** höchstens 50 Demos pro Tag insgesamt und 3 pro Anschluss (die Adresse wird nur
+als Hash gespeichert, Tabelle `app.demo_anfrage`), ein für Menschen unsichtbares Lockfeld im Formular.
+Echte Firmen (ohne `demo_bis`) kann `demo_loeschen` nie löschen.
+
+**Einspielen:** Migration `048_demo_zugang` einspielen, dann die Edge Function `demo` mit
+**verify_jwt = aus** hochladen (Besucher haben noch keinen Zugang). Die Vorlage „Demo Fitness Gruppe“
+muss in der Datenbank stehen (`seed_demo.sql`). Datenbank-Test: `supabase/tests/26_demo_zugang.sql`.
 
 ## 11b. Der Dienstvertrag (seit 19.12.2026)
 
