@@ -7,6 +7,7 @@ import { offenePunkteZeigen } from "./offene_punkte.js";
 import { mappeZeigen } from "./mappe.js";
 import { arbeitgeberZeigen } from "./arbeitgeber.js";
 import { startseiteZeigen } from "./startseite.js";
+import { organigrammZeigen } from "./organigramm.js";
 import { menueEinrichten } from "./menue.js";
 import { avatarFarbe, tagesgruss } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
@@ -186,6 +187,7 @@ async function stammdatenLaden() {
   document.querySelector('[data-ziel="erfassen"]').hidden = !darfErfassen;
   document.querySelector('[data-ziel="einstellungen"]').hidden = !einstellungenErlaubt();
   document.querySelector('[data-ziel="offen"]').hidden = !darfOffenePunkte();
+  document.querySelector('[data-ziel="organigramm"]').hidden = !darfOrganigramm();
   document.querySelector('[data-ziel="unterschreiben"]').hidden = !stand.recht.darf_arbeitgeber_unterschreiben;
   $('#filter option[value="befristung"]').hidden = !stand.recht.sieht_personendaten;
   $("#liste-export").hidden = !stand.recht.darf_liste_export;
@@ -250,8 +252,10 @@ function standorteFuellen() {
 
 // ------------------------------------------------------------------ Seiten
 
-const SEITEN = ["start", "erfassen", "mitarbeiter", "offen", "unterschreiben", "akte", "mappe", "einstellungen"];
+const SEITEN = ["start", "erfassen", "mitarbeiter", "organigramm", "offen", "unterschreiben", "akte", "mappe", "einstellungen"];
 const darfOffenePunkte = () => istZentrale() || istLeitung();
+// Organigramm: alle, die mehr als die eigene Akte sehen (die Datenbank liefert nur, was die Rolle sehen darf)
+const darfOrganigramm = () => Boolean(stand.recht.reichweite) && stand.recht.reichweite !== "eigene";
 
 // Einstellungen: wer verwaltet, oder wer das Recht „Analyse herunterladen“ vergeben darf (sieht dann nur diesen Teil)
 const einstellungenErlaubt = () => Boolean(stand.recht.darf_verwalten || stand.recht.vergibt_analyse_export);
@@ -264,6 +268,7 @@ function seiteZeigen() {
   if (ziel === "einstellungen" && !einstellungenErlaubt()) ziel = "mitarbeiter";
   if ((ziel === "akte" || ziel === "mappe") && !rest[0]) ziel = "mitarbeiter";
   if (ziel === "offen" && !darfOffenePunkte()) ziel = "mitarbeiter";
+  if (ziel === "organigramm" && !darfOrganigramm()) ziel = "mitarbeiter";
   if (ziel === "unterschreiben" && !stand.recht.darf_arbeitgeber_unterschreiben) ziel = "mitarbeiter";
   for (const name of SEITEN) $(`#seite-${name}`).hidden = name !== ziel;
   // In der Akte bleibt "Mitarbeiter" in der Navigation markiert
@@ -276,6 +281,7 @@ function seiteZeigen() {
   if (ziel === "mappe") mappeZeigen(stand, rest[0]);
   if (ziel === "unterschreiben") arbeitgeberZeigen(stand);
   if (ziel === "offen") offenePunkteZeigen(stand);
+  if (ziel === "organigramm") organigrammZeigen(stand, verzeichnisLaden);
   if (ziel === "mitarbeiter") listeLaden();
   if (ziel === "start") startseiteZeigen(stand, { offenePunkte: darfOffenePunkte() });
   if (ziel === "einstellungen") einstellungenZeigen(stand, async () => { await stammdatenLaden(); });

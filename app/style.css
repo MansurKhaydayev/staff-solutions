@@ -1157,3 +1157,69 @@ textarea.taetigkeit { min-width: 14rem; }
 .vorlage-vorschau mark { background: #fde68a; color: #1f2937; padding: 0 .15rem; }
 #vertrag-ab-hinweis { margin: .25rem 0 .75rem; }
 .vorlage-editor .feld.schmal { flex: 1 1 12rem; }
+
+/* ---------- Organigramm: Regionen (GmbH) mit ihren Standorten ---------- */
+.org-filter .feld { flex: 0 1 22rem; }
+.organigramm { display: grid; gap: 2rem; }
+.org-personen { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.org-person { display: flex; align-items: flex-start; gap: .75rem; min-width: 0; }
+.org-person .avatar { margin: 0; }
+.org-person-text { display: grid; gap: .15rem; min-width: 0; justify-items: start; }
+.org-person .name { font-weight: 700; color: var(--tanne); text-decoration: none; }
+.org-person .name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.org-person-text { max-width: 100%; }
+.org-person-text .merkmal { white-space: nowrap; margin-top: .15rem; }
+.org-kontakt { display: flex; flex-wrap: wrap; gap: .1rem .9rem; font-size: .8125rem; max-width: 100%; }
+.org-kontakt a { color: var(--tanne); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-merkmal-neu { background: var(--grund); color: var(--tanne-dunkel); border: 1px solid var(--linie); }
+.org-merkmal-kommt, .org-merkmal-geht { background: var(--warm-hell); color: var(--warm-tinte); border: 1px solid transparent; }
+.org-kommt .avatar { opacity: .7; }
+.org-ebene { display: block; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tinte-leise); margin-bottom: .55rem; }
+.org-leer { margin: 0; color: var(--tinte-leise); font-style: italic; }
+
+.org-wechsel .org-personen { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem 1.5rem; }
+
+.org-gruppe { position: relative; }
+.org-kopf {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem;
+  padding: 1.1rem 1.5rem; border-radius: var(--radius-gross); position: relative; z-index: 1;
+  background: var(--knopf); color: #fff; box-shadow: 0 12px 34px var(--schatten);
+}
+.org-kopf h2 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; }
+.org-kopf .org-region { min-width: min(100%, 15rem); }
+.org-kopf .org-ebene, .org-kopf .zeile-unter, .org-kopf .org-leer { color: rgba(255, 255, 255, .82); }
+.org-kopf .name, .org-kopf .org-kontakt a { color: #fff; }
+.org-kopf .avatar { box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); }
+.org-kopf .org-merkmal-neu { background: rgba(255, 255, 255, .18); color: #fff; border-color: rgba(255, 255, 255, .35); }
+
+/* Linien von der Region zu den Standorten */
+.org-standorte {
+  list-style: none; margin: 0; padding: 1.5rem 0 0; position: relative;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 1rem; align-items: start;
+}
+.org-standorte::before { content: ""; position: absolute; left: 2.25rem; top: 0; height: 1.5rem; border-left: 2px solid var(--linie); }
+.org-standort {
+  position: relative; padding: 1rem 1.15rem 1.1rem; border-radius: 22px; min-width: 0;
+  background: var(--papier); border: 1px solid var(--kante);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: 0 10px 30px var(--schatten), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.org-standort::before { content: ""; position: absolute; left: 1rem; right: 1rem; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: #2f9e92; }
+.org-standort h3 { margin: 0 0 .65rem; font-size: 1.0625rem; font-weight: 700; }
+.org-standort .org-ebene { margin-bottom: .45rem; }
+.org-ohne { border-style: dashed; border-color: var(--warm); }
+.org-ohne::before { background: var(--warm); }
+.org-ohne .org-leer { color: var(--warm-tinte); font-style: normal; font-weight: 600; }
+.org-standort .org-personen + .org-leer { margin-top: .5rem; }
+
+@media (max-width: 700px) {
+  .organigramm { gap: 1.5rem; }
+  .org-kopf { padding: 1rem 1.1rem; border-radius: 22px; }
+  .org-standorte { grid-template-columns: minmax(0, 1fr); padding: .75rem 0 0 1.25rem; gap: .75rem; }
+  .org-standorte::before { left: .55rem; top: 0; bottom: 1.5rem; height: auto; }
+  .org-standort::after { content: ""; position: absolute; left: -.7rem; top: 1.6rem; width: .7rem; border-top: 2px solid var(--linie); }
+  .org-wechsel .org-personen { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .org-standort { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
