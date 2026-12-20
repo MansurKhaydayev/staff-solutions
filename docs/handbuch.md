@@ -53,9 +53,10 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 | `app/akte_dokumente.js` | Reiter „Dokumente“: hochladen, ansehen, ersetzen, Klärung schließen |
 | `app/akte_stammdaten.js` | Reiter „Lohnverrechnung“ und „Änderung eintragen“ |
 | `app/akte_protokoll.js` | Reiter „Protokoll“ |
-| `app/startseite.js`, `app/startseite.css` | Startseite mit Kennzahlen, Diagrammen und PDF-Ausdruck |
+| `app/startseite.js` | Startseite: was ansteht, vier Kernzahlen, Weg zur Auswertung |
+| `app/auswertung.js`, `app/startseite.css` | Seite „Auswertung“ mit allen Kennzahlen, Diagrammen, Monatstabelle und PDF-Ausdruck (die CSS-Datei gilt für beide Seiten) |
 | `supabase/functions/analyse/` | Edge Function: Personalanalyse als PDF (Recht prüfen, Download vermerken) |
-| `app/kennzahlen.js` | Rechnungen der Startseite (Fluktuation, Stände, Verteilungen), ohne Seitenzugriff testbar |
+| `app/kennzahlen.js` | Rechnungen für Startseite und Auswertung (Fluktuation, Stände, Verteilungen), ohne Seitenzugriff testbar |
 | `app/offene_punkte.js` | Seite „Offene Punkte“ (wem fehlt was) |
 | `app/akte_austritt.js` | Austritt und „nicht angetreten“ in der Akte: melden, bestätigen, korrigieren, Verlauf |
 | `app/uebermittlung.js`, `app/sammelmail.js` | „An Lohnverrechner übermitteln“: PDFs speichern, Mail-Link, „Gesendet?“ |
@@ -536,19 +537,26 @@ gelöscht, damit alte Meldungen ihre Art behalten.
 
 ---
 
-## 10. Die Startseite (Kennzahlen)
+## 10. Startseite und Auswertung (Kennzahlen)
 
-Nach der Anmeldung kommt jetzt die **Startseite**. Das Formular für neue Mitarbeiter liegt unter „Neuer Mitarbeiter“.
+Nach der Anmeldung kommt die **Startseite**. Sie zeigt bewusst wenig, damit man nach der Anmeldung nicht erschlagen wird
+(Wunsch Mansur 20.12.2026). Alle Details stehen auf der eigenen Seite **„Auswertung“** in der Seitenleiste.
 
-**Was sie zeigt**
+**Startseite**
+- **Was ansteht (30 Tage):** die ersten 5 offenen Punkte (überfällige zuerst), „Zu unterschreiben“, noch nicht angemeldet,
+  kommende Dienstantritte, Probezeit endet, Befristung endet.
+- **Personal auf einen Blick:** genau vier Zahlen für den laufenden Monat: im Dienst heute, Eintritte, Austritte,
+  Fluktuation der letzten 12 Monate. Darunter der Link „Alle Zahlen in der Auswertung“.
+- Keine Auswahl von Jahr, Monat oder Arbeitsort, keine Diagramme, kein PDF-Knopf.
+
+**Auswertung** (Auswahl von Jahr, Monat und Arbeitsort oben)
 - **Gewählter Monat** (Voreinstellung: der laufende Monat, gezählt bis heute): im Dienst, Eintritte, Austritte,
-  Fluktuation im Monat, Fluktuation der letzten 12 Monate, Frühfluktuation der letzten 12 Monate.
-- **Jahresübersicht** (Jänner bis Dezember): Summen, Fluktuation im Jahr, Säulen für Eintritte und Austritte,
-  Linie für den Personalstand, Tabelle mit allen Monaten.
-- **Personal heute:** Anzahl, Vollzeitäquivalente, durchschnittliche Betriebszugehörigkeit, Brutto im Monat,
-  Aufteilung nach Arbeitsort, Beschäftigungsart und Funktion.
-- **Was bald ansteht (30 Tage):** noch nicht angemeldet, kommende Dienstantritte, Probezeit endet, Befristung endet,
-  dazu die Zahl der offenen Punkte und „Zu unterschreiben“.
+  Fluktuation im Monat; darunter **Letzte 12 Monate**: Fluktuation und Frühfluktuation.
+- **Jahr:** Säulen für Eintritte und Austritte, Linie für den Personalstand, Tabelle mit allen Monaten.
+  Die Jahressummen stehen nur in der Tabellenzeile „Jahr“, die Frühfluktuation im Jahr darunter. Jede Zahl steht nur einmal.
+  Am Handy zeigt die Tabelle kurze Monats- und Spaltennamen und passt ohne seitliches Scrollen.
+- **Personal heute:** Vollzeitäquivalente, durchschnittliche Betriebszugehörigkeit, Brutto im Monat,
+  Aufteilung nach Arbeitsort, Beschäftigungsart und Funktion. „Im Dienst heute“ steht hier nur, wenn oben ein früherer Monat gewählt ist.
 
 **So wird gerechnet**
 - Fluktuation = Austritte ÷ durchschnittlicher Personalstand × 100.
@@ -560,20 +568,20 @@ Nach der Anmeldung kommt jetzt die **Startseite**. Das Formular für neue Mitarb
 **Rechte:** Die Zahlen kommen aus `mitarbeiter_verzeichnis`. Jede Rolle sieht also nur die Mitarbeiter in ihrer Reichweite.
 Beschäftigungsart, Vollzeitäquivalente und Befristungen nur mit „Personendaten“, Brutto nur mit „Entgelt“.
 
-**PDF herunterladen:** Knopf „PDF herunterladen“ (gewählter Monat und Arbeitsort). Nur Rollen mit dem Recht
+**PDF herunterladen:** Knopf „PDF herunterladen“ in der Auswertung (gewählter Monat und Arbeitsort). Nur Rollen mit dem Recht
 **„Analyse herunterladen“** sehen den Knopf. Voreinstellung: Admin und Geschäftsführung.
 - Das PDF erzeugt die Edge Function `analyse` mit dem Zugang der Person. Die Datenbank prüft das Recht
   (`public.analyse_export_vermerken`) und schreibt **jeden Download ins Protokoll** (`audit_log`, Tabelle „analyse“).
   Die Protokoll-Nr. steht im PDF.
 - **Recht vergeben oder entziehen:** Wer das Recht vergeben darf (Spalte `vergibt_analyse_export`, Voreinstellung
   Admin und Geschäftsführung), findet unter **Einstellungen → Analyse herunterladen** einen Haken je Rolle
-  (Wunsch Mansur 26.11.2026: gehört in die Einstellungen, nicht auf die Startseite). Wer nur vergeben, aber nicht
+  (Wunsch Mansur 26.11.2026: gehört in die Einstellungen, nicht auf die Startseite oder Auswertung). Wer nur vergeben, aber nicht
   „Einstellungen verwalten“ darf (Geschäftsführung), sieht in den Einstellungen nur diesen Teil.
   Jede Änderung steht im Protokoll (`audit_log`, Aktion „analyse_recht“). Direkt in der Tabelle lässt sich das Recht nicht ändern.
 - Wer vergeben darf, lässt sich in der App nicht ändern, nur per SQL durch den Betreiber.
 - Hinweis: Ein Bildschirmfoto oder „Drucken“ der Seite kann die App nicht verhindern. Das Recht steuert den offiziellen Download.
 
-**Wichtig:** Austritte kann die App erst mit dem Austritt-Modul erfassen. Bis dahin steht ein Hinweis auf der Seite,
+**Wichtig:** Austritte kann die App erst mit dem Austritt-Modul erfassen. Bis dahin steht ein Hinweis auf Startseite und Auswertung,
 und Austritte und Fluktuation bleiben bei 0.
 
 ---

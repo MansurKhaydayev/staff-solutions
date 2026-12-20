@@ -41,11 +41,9 @@ async function unterschreiben(p) {
       const p = await neueSeite(browser, d, { rpc: startRpc(d), groesse: { width: 1280, height: 820 }, skala: SKALA });
       await p.emulateMedia({ colorScheme: farbe });
       await anmelden(p, "admin@demo.invalid");
-      await p.evaluate(() => { location.hash = "#start"; });
-      await p.waitForTimeout(1000);
-      // Für das Bild oben: die Kennzahlen zuerst (der Teil „Was ansteht“ kommt im Bild der Liste vor)
-      await p.addStyleTag({ content: "#start-inhalt > section:first-child { display: none !important; }" });
-      await p.waitForTimeout(200);
+      // Für das Bild oben: die Auswertung mit Kennzahlen und Diagrammen
+      await p.evaluate(() => { location.hash = "#auswertung"; });
+      await p.waitForTimeout(1200);
       await jpg(p, "start", farbe);
       await p.setViewportSize({ width: 1180, height: 820 });
       await p.evaluate(() => { location.hash = "#mitarbeiter"; });

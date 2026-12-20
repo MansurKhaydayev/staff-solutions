@@ -73,6 +73,16 @@ function verzeichnisFuer(zeilen, recht, zugeordnet = ["s1"]) {
     }));
 }
 
+// Erfundene offene Punkte für die Bilder (einer überfällig)
+const OFFEN = () => [
+  { dienstverhaeltnis_id: "dv57", vorname: "Marie", nachname: "Fuchs", standort_id: "s1", art: "sv_nummer",
+    beschreibung: "Versicherungsnummer nachreichen", datum: null },
+  { dienstverhaeltnis_id: "dv58", vorname: "Clara", nachname: "Weber", standort_id: "s2", art: "dienstzettel",
+    beschreibung: "Dienstzettel unterschreiben lassen", datum: plus(4) },
+  { dienstverhaeltnis_id: "dv12", vorname: "Jonas", nachname: "Eder", standort_id: "s3", art: "abmeldung",
+    beschreibung: "Abmeldung übermitteln", datum: plus(-1) },
+];
+
 // Fertige Testdaten und Antworten für Bilder und Design-Test der Startseite
 function startDaten(demoDaten) {
   const d = demoDaten();
@@ -89,8 +99,10 @@ function startDaten(demoDaten) {
 function startRpc(d) {
   return {
     mitarbeiter_verzeichnis: (_, seite) => verzeichnisFuer(d.belegschaft, d.rollen_recht.find((r) => r.rolle === seite.rolle)),
-    offene_punkte: () => [{ art: "a" }, { art: "b" }, { art: "c" }],
-    arbeitgeber_offen_liste: () => [{ dokument_id: "x" }],
+    offene_punkte: () => OFFEN(),
+    arbeitgeber_offen_liste: () => [
+      { dokument_id: "x1", vorname: "Clara", nachname: "Weber", arbeitsort: "Graz", eintritt: plus(4), dringend_grund: null },
+    ],
   };
 }
 
