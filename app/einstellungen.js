@@ -4,6 +4,7 @@
 import * as api from "./api.js";
 import { austrittsartenVergessen } from "./akte_austritt.js";
 import { vertragEinrichten, vertragLaden } from "./einstellungen_vertrag.js";
+import { EBENEN, ebenenText } from "./organigramm.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -389,15 +390,21 @@ function zeichnen() {
     </tr>`;
   }).join("");
 
+  // Spalte „Im Organigramm“ erst, wenn die Datenbank sie kennt (Migration 047)
+  const mitOrganigramm = stand.funktionen.some((f) => "organigramm" in f);
   // Spalten „… darf anlegen“: die Rollen der Gruppe Leitung mit ihrem Anzeigenamen
   const SPALTEN = ["standortleitung", "bereichsleitung"];   // bisherige Reihenfolge: Studioleitung vor Regionalleitung
   const rang = (r) => (SPALTEN.includes(r.rolle) ? SPALTEN.indexOf(r.rolle) : SPALTEN.length);
   const leitungen = rechte.filter((r) => r.gruppe === "leitung").sort((a, b) => rang(a) - rang(b));
   $("#funktionen-kopf").innerHTML = `<th scope="col">Funktion</th><th scope="col">Arbeitet im</th>
     ${leitungen.map((r) => `<th scope="col">${text(r.bezeichnung)} darf anlegen</th>`).join("")}
-    <th scope="col">Leiterzulage möglich</th><th scope="col">Tätigkeit (Dienstzettel und Vertrag)</th>`;
+    <th scope="col">Leiterzulage möglich</th>${mitOrganigramm ? '<th scope="col">Im Organigramm</th>' : ""}<th scope="col">Tätigkeit (Dienstzettel und Vertrag)</th>`;
   const ort = stand.begriffe?.standort?.einzahl || "Studio";
   const zentraleText = stand.begriffe?.zentrale?.einzahl || "Büro";
+  const ebenen = ebenenText(stand);
+  const ebeneWahl = (f) => `<select data-id="${f.id}" data-feld="organigramm" aria-label="${text(f.name)}: im Organigramm">
+    <option value="">Nicht zeigen</option>${EBENEN.map((e) =>
+    `<option value="${e}"${f.organigramm === e ? " selected" : ""}>${text(ebenen[e])}</option>`).join("")}</select>`;
   $("#funktionen").innerHTML = stand.funktionen.map((f) => {
     const zentrale = f.bereich === "zentrale";
     const darf = (rolle) => (f.anlegen_durch || []).includes(rolle);
@@ -408,6 +415,7 @@ function zeichnen() {
         aria-label="${text(f.name)}: ${text(r.bezeichnung)} darf anlegen"${darf(r.rolle) ? " checked" : ""}${zentrale ? " disabled" : ""}></td>`).join("")}
       <td><input type="checkbox" data-id="${f.id}" data-feld="leiterzulage_moeglich"
         aria-label="${text(f.name)}: Leiterzulage möglich"${f.leiterzulage_moeglich ? " checked" : ""}></td>
+      ${mitOrganigramm ? `<td>${ebeneWahl(f)}</td>` : ""}
       <td><textarea data-id="${f.id}" data-feld="taetigkeit" rows="2" maxlength="2000" class="taetigkeit"
         aria-label="${text(f.name)}: Tätigkeit" placeholder="z. B. Betreuung der Mitglieder">${text(f.taetigkeit || "")}</textarea></td>
     </tr>`;
@@ -455,6 +463,8 @@ async function funktionAendern(e) {
   let werte;
   if (el.dataset.feld === "taetigkeit") {
     werte = { taetigkeit: el.value.trim() };
+  } else if (el.dataset.feld === "organigramm") {
+    werte = { organigramm: el.value || null };
   } else if (el.dataset.feld) {
     werte = { [el.dataset.feld]: el.checked };
   } else {
