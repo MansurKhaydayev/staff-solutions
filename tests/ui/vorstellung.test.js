@@ -30,6 +30,25 @@ async function teilStartseite(browser) {
   await q.waitForURL(/app\.html#mitarbeiter$/);
   pruefe(true, "alter Link /#mitarbeiter → app.html#mitarbeiter");
   await q.close();
+
+  // Impressum und Datenschutz: erreichbar von Startseite, Anmeldung und Demo-Formular; nichts von fremden Servern
+  const r = await neueSeite(browser, demoDaten());
+  const fremd = [];
+  r.on("request", (a) => { const u = new URL(a.url()); if (u.hostname !== "localhost" && !a.url().includes(".supabase.co")) fremd.push(a.url()); });
+  await r.goto(WURZEL);
+  const fuss = await r.$$eval(".v-fuss a", (a) => a.map((e) => e.getAttribute("href")));
+  pruefe(fuss.includes("impressum.html") && fuss.includes("datenschutz.html"), "Startseite: Impressum und Datenschutz unten verlinkt");
+  pruefe((await r.getAttribute("#demo-dialog .v-datenschutz a", "href")).startsWith("datenschutz.html"), "Demo-Formular verweist auf den Datenschutz");
+  for (const [seite, titel] of [["impressum.html", "Impressum"], ["datenschutz.html", "Datenschutzerklärung"]]) {
+    await r.goto(`${WURZEL}${seite}`);
+    pruefe((await r.textContent("h1")).trim() === titel, `${titel}: Seite lädt`);
+    pruefe(await r.evaluate(() => document.fonts.check('700 16px "Plus Jakarta Sans"')), `${titel}: eigene Schrift geladen`);
+  }
+  await r.goto(ADRESSE);
+  pruefe(await r.isVisible(".anmelde-recht a[href='impressum.html']") && await r.isVisible(".anmelde-recht a[href='datenschutz.html']"), "Anmeldung: Impressum und Datenschutz verlinkt");
+  pruefe(fremd.length === 0, `keine Anfragen an fremde Server (${fremd.join(", ")})`);
+  pruefe(r.jsFehler.length === 0, `Rechtsseiten: keine JS-Fehler (${r.jsFehler.join("; ")})`);
+  await r.close();
 }
 
 async function teilDemo(browser) {
@@ -47,7 +66,7 @@ async function teilDemo(browser) {
   await p.fill("#demo-formular [name=email]", "mia@example.com");
   await p.fill("#demo-formular [name=passwort]", "kurz");
   await p.click("#demo-formular button[type=submit]");
-  pruefe((await p.textContent("#demo-fehler")).includes("8 Zeichen"), "kurzes Passwort → Hinweis");
+  pruefe((await p.textContent("#demo-fehler")).includes("8 bis 72 Zeichen"), "kurzes Passwort → Hinweis");
   await p.fill("#demo-formular [name=passwort]", "geheim123");
   await p.click("#demo-formular button[type=submit]");
   pruefe((await p.textContent("#demo-fehler")).includes("bestätige"), "ohne Häkchen → Hinweis");
@@ -59,6 +78,9 @@ async function teilDemo(browser) {
   pruefe(true, "Meldung der Funktion wird angezeigt");
   pruefe(gesendet[0]?.email === "mia@example.com" && !("einverstanden" in gesendet[0]) && gesendet[0].website === "", "Formular richtig gesendet");
   pruefe(!(await p.isDisabled("#demo-formular button[type=submit]")), "Knopf wieder bereit");
+  const { aufgabePruefen } = await import("../../supabase/functions/demo/ablauf.js");
+  const sha = async (b) => require("crypto").createHash("sha256").update(b).digest("hex");
+  pruefe(await aufgabePruefen("mia@example.com", gesendet[0]?.aufgabe, sha), "Rechenaufgabe im Browser gelöst, Funktion erkennt sie an");
 
   // Erfolg: anmelden und ins Programm
   antwort = { body: { ok: true, organisation_id: "o" } };

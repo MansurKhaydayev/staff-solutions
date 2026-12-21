@@ -169,7 +169,9 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
   width: min(100% - 2.5rem, 76rem); margin: clamp(3.5rem, 9vw, 6rem) auto 0; padding: 2rem 0 2.5rem;
   border-top: 1px solid var(--linie); display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem;
 }
-.v-fuss nav { display: flex; gap: 1.5rem; }
+.v-fuss nav { display: flex; flex-wrap: wrap; gap: 0 .5rem; }
+.v-fuss nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .5rem; border-radius: 999px; }
+.v-fuss nav a:first-child { margin-left: -.5rem; }
 .v-fuss p { margin: 0 0 0 auto; color: var(--tinte-leise); font-size: .9375rem; }
 .v-marke-fuss .marke-zeichen { width: 1.75rem; }
 
@@ -179,7 +181,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
   background: var(--feld); color: var(--tinte); box-shadow: 0 30px 80px rgba(0, 29, 57, .4);
 }
 .v-dialog::backdrop { background: rgba(0, 29, 57, .45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.v-demo-formular { display: grid; gap: 1rem; padding: 1.75rem; }
+.v-demo-formular { display: grid; gap: .85rem; padding: 1.75rem; }
 .v-dialog-kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .v-dialog h2 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
 .v-dialog-text { margin: 0; color: var(--tinte-leise); }
@@ -192,3 +194,21 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-dialog .ankreuzen input { flex: none; margin-top: .1rem; }
 .v-falle { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .v-dialog .v-klein { text-align: center; }
+
+/* ---------- Impressum und Datenschutz ---------- */
+.r-text {
+  width: min(100% - 2.5rem, 46rem); margin: clamp(2rem, 6vw, 4rem) auto 0; padding: clamp(1.5rem, 4vw, 2.75rem);
+  background: var(--papier); border: 1px solid var(--kante); border-radius: var(--radius-gross);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  line-height: 1.65; overflow-wrap: break-word;
+}
+.r-text h1 { margin: 0 0 1rem; font-size: clamp(1.75rem, 5vw, 2.5rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.r-text h2 { margin: 2rem 0 .5rem; font-size: 1.1875rem; font-weight: 700; scroll-margin-top: 6rem; }
+.r-text p, .r-text ul { margin: 0 0 .85rem; }
+.r-text ul { padding-left: 1.25rem; }
+.r-text a { color: var(--tanne); }
+.r-stand { margin-top: 2rem !important; color: var(--tinte-leise); font-size: .9375rem; }
+.v-fuss nav a[aria-current="page"] { font-weight: 700; }
+.v-dialog .v-datenschutz { margin: 0; font-size: .875rem; line-height: 1.5; color: var(--tinte-leise); text-align: left; }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.v-marke + .v-leiste-knoepfe { margin-left: auto; }

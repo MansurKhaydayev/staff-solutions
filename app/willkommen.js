@@ -34,10 +34,29 @@ document.addEventListener("DOMContentLoaded", () => {
   if (location.hash === "#demo") oeffnen();
 });
 
+// Kleine Rechenaufgabe gegen Massen-Anmeldungen (gleich wie supabase/functions/demo/ablauf.js):
+// eine Zahl finden, sodass SHA-256 von „E-Mail|Zeitpunkt|Zahl“ mit 16 Null-Bits beginnt.
+export const SCHWIERIGKEIT = 16;
+const nullBits = (b) => {
+  let n = 0;
+  for (const x of b) { if (x === 0) { n += 8; continue; } return n + Math.clz32(x) - 24; }
+  return n;
+};
+export async function aufgabeLoesen(email, zeit = Date.now()) {
+  const enc = new TextEncoder();
+  for (let start = 0; ; start += 256) {
+    const versuche = [];
+    for (let n = start; n < start + 256; n++) versuche.push(crypto.subtle.digest("SHA-256", enc.encode(`${email}|${zeit}|${n}`)));
+    const hashes = await Promise.all(versuche);
+    const i = hashes.findIndex((h) => nullBits(new Uint8Array(h)) >= SCHWIERIGKEIT);
+    if (i >= 0) return { zeit, nonce: String(start + i) };
+  }
+}
+
 export function demoPruefen(d) {
   if (!d.vorname) return ["vorname", "Bitte gib deinen Vornamen ein."];
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return ["email", "Bitte gib eine gültige E-Mail-Adresse ein."];
-  if (d.passwort.length < 8) return ["passwort", "Das Passwort braucht mindestens 8 Zeichen."];
+  if (d.passwort.length < 8 || new TextEncoder().encode(d.passwort).length > 72) return ["passwort", "Das Passwort braucht 8 bis 72 Zeichen."];
   if (!d.einverstanden) return ["einverstanden", "Bitte bestätige, dass du nur erfundene Daten eingibst."];
   return null;
 }
@@ -63,7 +82,8 @@ async function demoStarten(e) {
   knopf.disabled = true;
   knopf.textContent = "Demo-Firma wird angelegt …";
   try {
-    await api.demoAnlegen({ vorname: d.vorname, email: d.email, passwort: d.passwort, firma: d.firma, website: d.website });
+    const aufgabe = await aufgabeLoesen(d.email);
+    await api.demoAnlegen({ vorname: d.vorname, email: d.email, passwort: d.passwort, firma: d.firma, website: d.website, aufgabe });
     await api.anmelden(d.email, d.passwort);
     location.href = "app.html#start";
   } catch (err) {

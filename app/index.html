@@ -6,9 +6,7 @@
   <title>Staff-Solutions · Personalverwaltung für Betriebe mit vielen Standorten</title>
   <meta name="description" content="Dienstzettel, Unterschriften am iPad, Personalakten, Fristen und Kennzahlen an einem Ort. Für Betriebe mit vielen Standorten und viel Wechsel im Team. 7 Tage kostenlos testen.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="schrift/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="willkommen.css">
   <script type="module" src="willkommen.js"></script>
@@ -257,6 +255,8 @@
     <nav aria-label="Weitere Links">
       <a href="app.html">Anmelden</a>
       <a href="#demo" data-demo>Demo probieren</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="datenschutz.html">Datenschutz</a>
     </nav>
     <p>© <span id="jahr">2026</span> Staff-Solutions</p>
   </footer>
@@ -293,6 +293,7 @@
       </label>
       <!-- Feld für Programme, die Formulare automatisch ausfüllen; Menschen sehen es nicht -->
       <label class="v-falle" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+      <p class="v-klein v-datenschutz">Wir verwenden deine Angaben nur für den Demo-Zugang und löschen alles nach Ablauf automatisch. Mehr dazu in der <a href="datenschutz.html#demo" target="_blank" rel="noopener">Datenschutzerklärung<span class="nur-vorlesen"> (öffnet in neuem Tab)</span></a>.</p>
       <p class="fehler" id="demo-fehler" role="alert" hidden></p>
       <button type="submit" class="knopf knopf-haupt v-gross">Demo starten</button>
       <p class="v-klein">Schon einen Zugang? <a href="app.html">Hier anmelden</a></p>

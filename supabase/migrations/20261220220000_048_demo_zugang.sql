@@ -2,7 +2,8 @@
 -- 048 Demo-Zugang von der öffentlichen Startseite
 -- Jeder Besucher bekommt eine eigene Kopie der „Demo Fitness Gruppe“ mit erfundenen Mitarbeitern,
 -- ist dort Admin und kann 7 Tage lang alles ausprobieren. Danach sperrt die Datenbank den Zugriff
--- (app.organisation_id liefert nichts mehr) und die Edge Function „demo“ löscht Firma, Dateien und Zugang.
+-- (app.organisation_id liefert nichts mehr, die Schnittstelle lehnt jede Anfrage ab) und die Edge Function
+-- „demo“ löscht Firma, Dateien und Zugang (täglich, siehe Abschnitt 8).
 --
 -- Angelegt und gelöscht wird nur über die Edge Function mit dem Dienst-Schlüssel (service_role).
 -- Die Vorlage ist die Firma aus supabase/seed_demo.sql; ändert sich dort etwas, erben neue Demos es.
@@ -12,6 +13,23 @@
 alter table public.organisation add column if not exists demo_bis timestamptz;
 comment on column public.organisation.demo_bis is
   'Nur bei Demo-Firmen von der Startseite: bis wann der Zugang gilt. Danach sieht niemand mehr Daten, die Firma wird gelöscht.';
+alter table public.organisation add column if not exists demo_loeschversuch timestamptz;
+comment on column public.organisation.demo_loeschversuch is
+  'Nur bei Demo-Firmen: wann das Aufräumen zuletzt versucht hat, sie zu löschen. Wer scheitert, kommt beim nächsten Mal zuletzt dran.';
+
+-- Das Ablaufdatum setzt und ändert nur das System. Sonst könnte der Admin einer Demo sie
+-- unbegrenzt verlängern (seine Rolle darf die Firmendaten ändern).
+create or replace function app.demo_bis_schuetzen() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is not null and new.demo_bis is distinct from old.demo_bis then
+    raise exception 'Das Ende der Demo kann nicht geändert werden.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists demo_bis_schuetzen on public.organisation;
+create trigger demo_bis_schuetzen before update on public.organisation
+  for each row execute function app.demo_bis_schuetzen();
 
 -- 2) Abgelaufene Demo: kein Zugriff mehr. Alle Zugriffsregeln hängen an dieser Funktion.
 create or replace function app.organisation_id() returns uuid
@@ -31,6 +49,29 @@ $$;
 revoke execute on function public.mein_demo_ende() from public, anon;
 grant execute on function public.mein_demo_ende() to authenticated;
 
+-- Sperre an der Schnittstelle: Einige Funktionen mit erhöhten Rechten (Verzeichnis, Organigramm, Akte …)
+-- lesen die Firma direkt aus profil, nicht über app.organisation_id. Damit eine abgelaufene Demo über
+-- keinen Weg mehr Daten bekommt, prüft die Schnittstelle (PostgREST) diese Funktion vor JEDER Anfrage.
+-- Nur „mein_demo_ende“ bleibt erlaubt, damit die Anmeldung den Ablauf erklären kann.
+-- Liegt in public, weil die Schnittstelle sie auch für nicht angemeldete Besucher aufruft (anon darf
+-- das Schema app nicht benutzen). Sie gibt nichts preis.
+create or replace function public.demo_sperre() returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is null then return; end if;
+  if ltrim(coalesce(current_setting('request.path', true), ''), '/') = 'rpc/mein_demo_ende' then return; end if;
+  if exists (select 1 from public.profil p join public.organisation o on o.id = p.organisation_id
+             where p.user_id = (select auth.uid()) and o.demo_bis is not null and o.demo_bis <= now()) then
+    raise sqlstate 'PGRST' using
+      message = json_build_object('code', 'DEMO_ABGELAUFEN', 'message', 'Deine Demo ist abgelaufen.')::text,
+      detail = json_build_object('status', 403, 'headers', json_build_object())::text;
+  end if;
+end $$;
+revoke execute on function public.demo_sperre() from public;
+grant execute on function public.demo_sperre() to anon, authenticated, service_role;
+alter role authenticator set pgrst.db_pre_request = 'public.demo_sperre';
+notify pgrst, 'reload config';
+
 -- 3) Schutz vor Missbrauch: wie viele Demos pro Tag (gesamt und je Anschluss)
 create table if not exists app.demo_anfrage (
   id          bigint generated always as identity primary key,
@@ -39,6 +80,24 @@ create table if not exists app.demo_anfrage (
 );
 create index if not exists demo_anfrage_zeit on app.demo_anfrage (angelegt_am);
 revoke all on app.demo_anfrage from public, anon, authenticated;
+
+-- Platz für eine neue Demo vormerken. Läuft VOR dem Anlegen des Zugangs, damit nach Erreichen der
+-- Höchstzahl gar kein Zugang mehr entsteht. p_ip_hash null = Anschluss unbekannt: dann zählt nur die
+-- Gesamtgrenze (sonst teilten sich alle Besucher ohne Adresse dieselben 3 Demos).
+create or replace function app.demo_platz_reservieren(p_ip_hash text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  -- Gleichzeitige Anträge nacheinander prüfen, damit die Höchstzahlen nicht überlaufen
+  perform pg_advisory_xact_lock(hashtext('staff-solutions-demo-anlegen'));
+  if (select count(*) from app.demo_anfrage where angelegt_am > now() - interval '1 day') >= 50 then
+    raise exception 'Heute wurden schon sehr viele Demos angelegt. Bitte morgen noch einmal versuchen.';
+  end if;
+  if p_ip_hash is not null and (select count(*) from app.demo_anfrage
+      where ip_hash = p_ip_hash and angelegt_am > now() - interval '1 day') >= 3 then
+    raise exception 'Von diesem Anschluss wurden heute schon mehrere Demos angelegt. Bitte morgen noch einmal versuchen.';
+  end if;
+  insert into app.demo_anfrage (ip_hash) values (coalesce(p_ip_hash, ''));
+end $$;
 
 -- 4) Hilfsfunktion: Zeilen einer Tabelle aus der Vorlage in die neue Firma kopieren.
 --    Neue IDs werden in pg_temp.demo_id gemerkt, damit Verweise (z. B. standort.gesellschaft_id) mitwandern.
@@ -72,8 +131,7 @@ end $$;
 
 -- 5) Demo-Firma anlegen. Gibt die neue Firma und die Dienstverhältnisse zurück, die eine
 --    Anmeldebestätigung bekommen sollen (die Edge Function legt dafür eine Demo-PDF ab).
-create or replace function app.demo_firma_anlegen(p_user uuid, p_vorname text, p_firma text, p_ip_hash text,
-                                                  p_tage int default 7)
+create or replace function app.demo_firma_anlegen(p_user uuid, p_firma text, p_tage int default 7)
 returns table (organisation_id uuid, angemeldet uuid[])
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
@@ -102,13 +160,6 @@ begin
   if exists (select 1 from public.profil where user_id = p_user) then
     raise exception 'Dieser Zugang gehört schon zu einer Firma.';
   end if;
-  if (select count(*) from app.demo_anfrage where angelegt_am > now() - interval '1 day') >= 50 then
-    raise exception 'Heute wurden schon sehr viele Demos angelegt. Bitte morgen noch einmal versuchen.';
-  end if;
-  if (select count(*) from app.demo_anfrage where ip_hash = p_ip_hash and angelegt_am > now() - interval '1 day') >= 3 then
-    raise exception 'Von diesem Anschluss wurden heute schon mehrere Demos angelegt. Bitte morgen noch einmal versuchen.';
-  end if;
-  insert into app.demo_anfrage (ip_hash) values (coalesce(p_ip_hash, ''));
 
   drop table if exists pg_temp.demo_id;
   create temp table demo_id (tabelle text, alt uuid, neu uuid, primary key (tabelle, alt)) on commit drop;
@@ -207,29 +258,65 @@ begin
   where d.organisation_id = p_org and d.id = any (p_dienstverhaeltnisse);
 end $$;
 
--- 7) Abgelaufene Demos finden und löschen
-create or replace function app.demo_abgelaufen() returns table (organisation_id uuid, benutzer uuid[], dateien text[])
-language sql stable security definer set search_path = '' as $$
-  select o.id,
-    coalesce((select array_agg(p.user_id) from public.profil p where p.organisation_id = o.id), '{}'),
-    coalesce((select array_agg(s.name) from storage.objects s where s.bucket_id = 'personalakte' and s.name like o.id || '/%'), '{}')
-  from public.organisation o
-  where o.demo_bis is not null and o.demo_bis < now()
-  order by o.demo_bis
-  limit 20
-$$;
+-- 7) Abgelaufene Demos finden und löschen.
+--    Bis zu 20 auf einmal; jede bekommt einen Zeitstempel „Löschversuch“. Wer beim letzten Mal
+--    gescheitert ist, kommt zuletzt dran: Eine Firma, die sich nicht löschen lässt, hält die anderen nicht auf.
+drop function if exists app.demo_abgelaufen();
+create function app.demo_abgelaufen() returns table (organisation_id uuid, benutzer uuid[], dateien text[])
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  return query
+  with dran as (
+    select o.id from public.organisation o
+    where o.demo_bis is not null and o.demo_bis < now()
+    order by o.demo_loeschversuch nulls first, o.demo_bis
+    limit 20
+    for update skip locked
+  ), markiert as (
+    update public.organisation o set demo_loeschversuch = now() from dran where o.id = dran.id returning o.id
+  )
+  select m.id,
+    coalesce((select array_agg(p.user_id) from public.profil p where p.organisation_id = m.id), '{}'),
+    coalesce((select array_agg(s.name) from storage.objects s where s.bucket_id = 'personalakte' and s.name like m.id || '/%'), '{}')
+  from markiert m;
+end $$;
+
+-- Reste: Prüfwerte der Missbrauchs-Grenze nach 2 Tagen und Demo-Zugänge ohne Firma (z. B. wenn das
+-- Anlegen mittendrin abbrach oder der Demo-Admin sein eigenes Profil gelöscht hat). Ein Zugang ohne
+-- Firma, der älter als 1 Tag ist und beim Anlegen als Demo markiert wurde (app_metadata.demo, das kann
+-- der Benutzer selbst nicht ändern), wird gelöscht.
+create or replace function app.demo_reste_loeschen() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  z uuid;
+begin
+  delete from app.demo_anfrage where angelegt_am < now() - interval '2 days';
+  -- Einzeln: Verweist noch etwas auf einen Zugang, bleibt nur dieser stehen (nächster Versuch in einer Stunde)
+  for z in select u.id from auth.users u
+           where u.raw_app_meta_data ->> 'demo' = 'true' and u.created_at < now() - interval '1 day'
+             and not exists (select 1 from public.profil p where p.user_id = u.id)
+  loop
+    begin
+      delete from auth.users where id = z;
+    exception when foreign_key_violation then
+      raise notice 'Demo-Zugang % noch nicht löschbar', z;
+    end;
+  end loop;
+end $$;
 
 -- Löscht alles einer Demo-Firma. Läuft ohne angemeldete Person (Dienst-Schlüssel), darum greift das
 -- Löschverbot der Personalakte hier nicht. Echte Firmen (ohne demo_bis) werden nie angefasst.
 create or replace function app.demo_loeschen(p_org uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  t text; offen text[]; runde int := 0; rest int;
+  t text; offen text[]; runde int := 0; benutzer uuid[];
 begin
   if (select auth.uid()) is not null then raise exception 'Nur für den Betreiber.'; end if;
   if not exists (select 1 from public.organisation where id = p_org and demo_bis is not null) then
     raise exception 'Das ist keine Demo-Firma.';
   end if;
+  select array_agg(p.user_id) into benutzer from public.profil p where p.organisation_id = p_org;
   select array_agg(c.relname::text) into offen
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind = 'r' and c.relname not in ('organisation', 'audit_log')
@@ -249,21 +336,30 @@ begin
   end loop;
   delete from public.audit_log where organisation_id = p_org;
   delete from public.organisation where id = p_org;
+  -- Zugänge in derselben Transaktion löschen: entweder ist alles weg oder nichts
+  -- Nur Zugänge, die beim Anlegen als Demo markiert wurden (app_metadata kann nur der Dienst-Schlüssel setzen)
+  delete from auth.users u where u.id = any (coalesce(benutzer, '{}'))
+    and u.raw_app_meta_data ->> 'demo' = 'true'
+    and not exists (select 1 from public.profil p where p.user_id = u.id);
 end $$;
 
-revoke execute on function app.demo_kopieren(text, uuid, uuid, text[], text),
-  app.demo_firma_anlegen(uuid, text, text, text, int), app.demo_anmeldungen_eintragen(uuid, uuid[], text, text, int),
-  app.demo_abgelaufen(), app.demo_loeschen(uuid) from public, anon, authenticated;
+revoke execute on function app.demo_kopieren(text, uuid, uuid, text[], text), app.demo_platz_reservieren(text),
+  app.demo_firma_anlegen(uuid, text, int), app.demo_anmeldungen_eintragen(uuid, uuid[], text, text, int),
+  app.demo_abgelaufen(), app.demo_loeschen(uuid), app.demo_reste_loeschen(), app.demo_bis_schuetzen() from public, anon, authenticated;
 grant usage on schema app to service_role;
-grant execute on function app.demo_firma_anlegen(uuid, text, text, text, int), app.demo_anmeldungen_eintragen(uuid, uuid[], text, text, int),
-  app.demo_abgelaufen(), app.demo_loeschen(uuid) to service_role;
+grant execute on function app.demo_platz_reservieren(text), app.demo_firma_anlegen(uuid, text, int),
+  app.demo_anmeldungen_eintragen(uuid, uuid[], text, text, int), app.demo_abgelaufen(), app.demo_loeschen(uuid) to service_role;
 
 -- Die Edge Function ruft über die REST-Schnittstelle nur Funktionen im Schema public auf: dünne Hüllen,
 -- nur für den Dienst-Schlüssel.
-create or replace function public.demo_firma_anlegen(p_user uuid, p_vorname text, p_firma text, p_ip_hash text)
+create or replace function public.demo_platz_reservieren(p_ip_hash text) returns void
+language sql security definer set search_path = '' as $$
+  select app.demo_platz_reservieren(p_ip_hash)
+$$;
+create or replace function public.demo_firma_anlegen(p_user uuid, p_firma text)
 returns table (organisation_id uuid, angemeldet uuid[])
 language sql security definer set search_path = '' as $$
-  select * from app.demo_firma_anlegen(p_user, p_vorname, p_firma, p_ip_hash)
+  select * from app.demo_firma_anlegen(p_user, p_firma)
 $$;
 create or replace function public.demo_anmeldungen_eintragen(p_org uuid, p_dienstverhaeltnisse uuid[], p_dateiname text,
                                                              p_hash text, p_groesse int) returns void
@@ -271,14 +367,34 @@ language sql security definer set search_path = '' as $$
   select app.demo_anmeldungen_eintragen(p_org, p_dienstverhaeltnisse, p_dateiname, p_hash, p_groesse)
 $$;
 create or replace function public.demo_abgelaufen() returns table (organisation_id uuid, benutzer uuid[], dateien text[])
-language sql stable security definer set search_path = '' as $$
+language sql security definer set search_path = '' as $$
   select * from app.demo_abgelaufen()
 $$;
 create or replace function public.demo_loeschen(p_org uuid) returns void
 language sql security definer set search_path = '' as $$
   select app.demo_loeschen(p_org)
 $$;
-revoke execute on function public.demo_firma_anlegen(uuid, text, text, text), public.demo_anmeldungen_eintragen(uuid, uuid[], text, text, int),
-  public.demo_abgelaufen(), public.demo_loeschen(uuid) from public, anon, authenticated;
-grant execute on function public.demo_firma_anlegen(uuid, text, text, text), public.demo_anmeldungen_eintragen(uuid, uuid[], text, text, int),
-  public.demo_abgelaufen(), public.demo_loeschen(uuid) to service_role;
+revoke execute on function public.demo_platz_reservieren(text), public.demo_firma_anlegen(uuid, text),
+  public.demo_anmeldungen_eintragen(uuid, uuid[], text, text, int), public.demo_abgelaufen(), public.demo_loeschen(uuid)
+  from public, anon, authenticated;
+grant execute on function public.demo_platz_reservieren(text), public.demo_firma_anlegen(uuid, text),
+  public.demo_anmeldungen_eintragen(uuid, uuid[], text, text, int), public.demo_abgelaufen(), public.demo_loeschen(uuid) to service_role;
+
+-- 8) Stündliches Aufräumen (bis zu 20 Firmen je Lauf, also mehr als die 50 Demos, die pro Tag entstehen dürfen):
+--    die Datenbank ruft die Edge Function „demo“ mit der Aktion „aufraeumen“ auf.
+--    Sie löscht Dateien, Daten und Zugänge abgelaufener Demos. Damit nicht jeder die Funktion beliebig oft
+--    auslösen kann, schickt die Datenbank einen geheimen Wert mit: Er liegt im Vault unter „demo_aufraeumen“
+--    und bei der Edge Function als Geheimnis DEMO_AUFRAEUMEN_SCHLUESSEL (beide beim Einspielen anlegen,
+--    siehe Handbuch 11d; nie im Code). Fehlt er, lehnt die Funktion das Aufräumen ab.
+--    Stündlich: Reste löschen (Prüfwerte älter als 2 Tage, Demo-Zugänge ohne Firma).
+create extension if not exists pg_net;
+create extension if not exists pg_cron;
+select cron.schedule('demo-aufraeumen', '7 * * * *', $c$
+  select net.http_post(
+    url := 'https://dzvalpnptlbrogfkunbr.supabase.co/functions/v1/demo',
+    body := '{"aktion":"aufraeumen"}'::jsonb,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-demo-aufraeumen',
+      coalesce((select decrypted_secret from vault.decrypted_secrets where name = 'demo_aufraeumen'), '')),
+    timeout_milliseconds := 60000)
+$c$);
+select cron.schedule('demo-reste-loeschen', '17 * * * *', $c$ select app.demo_reste_loeschen() $c$);
