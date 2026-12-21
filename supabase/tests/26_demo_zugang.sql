@@ -95,7 +95,7 @@ begin
   exception when others then
     get stacked diagnostics ende_text = pg_exception_detail;
   end;
-  perform testhilfe.pruefe((ende_text::jsonb ->> 'status') = '403' and (ende_text::jsonb ? 'headers'), 'Sperre antwortet mit 403');
+  perform testhilfe.pruefe(coalesce((ende_text::jsonb ->> 'status') = '403' and (ende_text::jsonb ? 'headers'), false), 'Sperre antwortet mit 403');
   -- … außer der Frage nach dem Ende, damit die Anmeldung es erklären kann
   perform set_config('request.path', '/rpc/mein_demo_ende', true);
   perform public.demo_sperre();

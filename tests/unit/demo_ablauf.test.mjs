@@ -137,7 +137,7 @@ test("Aufräumen: viele Dateien in Paketen zu 1000", async () => {
   assert.deepEqual(r.body, { geloescht: 1 });
 });
 
-test("Tägliches Aufräumen: ein Fehler hält die anderen nicht auf", async () => {
+test("Stündliches Aufräumen: ein Fehler hält die anderen nicht auf", async () => {
   const a = abhFuer({ abgelaufen: [{ organisation_id: "kaputt", dateien: ["k/1"] }, { organisation_id: "alt", dateien: [] }] });
   a.dateienLoeschen = async () => { throw new Error("Speicher weg"); };
   const r = await bearbeiten({ daten: { aktion: "aufraeumen" }, schluessel: "zeitplan-geheim" }, a);

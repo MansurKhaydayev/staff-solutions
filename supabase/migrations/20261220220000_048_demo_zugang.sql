@@ -3,7 +3,7 @@
 -- Jeder Besucher bekommt eine eigene Kopie der „Demo Fitness Gruppe“ mit erfundenen Mitarbeitern,
 -- ist dort Admin und kann 7 Tage lang alles ausprobieren. Danach sperrt die Datenbank den Zugriff
 -- (app.organisation_id liefert nichts mehr, die Schnittstelle lehnt jede Anfrage ab) und die Edge Function
--- „demo“ löscht Firma, Dateien und Zugang (täglich, siehe Abschnitt 8).
+-- „demo“ löscht Firma, Dateien und Zugang (stündlich, siehe Abschnitt 8).
 --
 -- Angelegt und gelöscht wird nur über die Edge Function mit dem Dienst-Schlüssel (service_role).
 -- Die Vorlage ist die Firma aus supabase/seed_demo.sql; ändert sich dort etwas, erben neue Demos es.
