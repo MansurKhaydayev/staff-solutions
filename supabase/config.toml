@@ -1,0 +1,14 @@
+# Einstellungen für das Supabase-Werkzeug (Supabase CLI), z. B. für `supabase functions deploy`.
+# Bisher werden Migrationen und Edge Functions über das Supabase-Werkzeug im Chat (MCP: apply_migration,
+# deploy_edge_function) eingespielt; dort muss verify_jwt beim Hochladen genauso gesetzt werden.
+# Diese Datei hält fest, wie jede Funktion laufen muss, damit ein Hochladen mit der CLI nichts verstellt.
+project_id = "dzvalpnptlbrogfkunbr"
+
+# Demo-Zugang von der Startseite: Besucher haben noch keinen Zugang, darum ohne Anmeldung aufrufbar.
+# Die Funktion prüft selbst (Rechenaufgabe, Höchstzahlen, geheimer Wert fürs Aufräumen), siehe Handbuch 11d.
+[functions.demo]
+verify_jwt = false
+
+# Alle anderen Funktionen (mappe, analyse) nutzen den Standard der CLI: Aufruf nur mit Anmeldung
+# (verify_jwt = true). So läuft mappe heute. Bei analyse vor dem ersten Hochladen mit der CLI im
+# Supabase-Dashboard nachsehen, wie sie eingestellt ist, und bei Bedarf hier eintragen.

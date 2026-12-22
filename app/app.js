@@ -10,7 +10,7 @@ import { startseiteZeigen } from "./startseite.js";
 import { auswertungZeigen } from "./auswertung.js";
 import { organigrammZeigen } from "./organigramm.js";
 import { menueEinrichten } from "./menue.js";
-import { avatarFarbe, tagesgruss } from "./hilfen.js";
+import { avatarFarbe, tagesgruss, text } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
 import { fehlerzeilenAnlegen } from "./feldfehler.js";
 import { sucheEinrichten, normalisieren } from "./suche.js";
@@ -686,14 +686,6 @@ function kontakt(d) {
 // Erlaubt den Umbruch vor @, bei langen Teilen auch vor Punkten. <wbr> ist unsichtbar und wird nicht mitkopiert.
 function mailUmbruch(email) {
   return email.split("@").map((teil) => (teil.length > 20 ? teil.split(".").map(text).join("<wbr>.") : text(teil))).join("<wbr>@");
-}
-
-// ------------------------------------------------------------------ Hilfen
-
-function text(wert) {
-  return String(wert ?? "").replace(/[&<>"']/g, (z) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[z]);
 }
 
 // ------------------------------------------------------------------ Export der Mitarbeiterliste

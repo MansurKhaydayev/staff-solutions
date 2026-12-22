@@ -342,6 +342,27 @@ async function teilDokumente(browser) {
   pruefe(JSON.stringify(kat) === JSON.stringify(["onboarding"]), `Studioleitung: nur Onboarding (${kat})`);
   pruefe(sl.jsFehler.length === 0, `keine JS-Fehler (${sl.jsFehler.join("; ")})`);
   await sl.close();
+
+  // Speicher lehnt ab: in einer vollen Demo verständliche Meldung, sonst die Meldung des Speichers
+  for (const voll of [true, false]) {
+    const s = await neueSeite(browser, d, {
+      rpc: rpcFuer(d, { demo_speicher_voll: () => voll }),
+      storage: (req) => (req.method() === "POST" ? { status: 400, body: { statusCode: "403", message: "new row violates row-level security policy" } } : null),
+    });
+    await anmelden(s, "hr@demo.invalid");
+    await s.goto(`${ADRESSE}#akte/d1/dokumente`);
+    await s.click("text=Unterlage hochladen");
+    await s.selectOption(`${f} [name=kategorie]`, "onboarding");
+    await s.selectOption(`${f} [name=unterlage]`, "b1");
+    await s.setInputFiles(`${f} [name=datei]`, { name: "scan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 x") });
+    await s.click(`${f} button[type=submit]`);
+    await s.waitForFunction((sel) => document.querySelector(sel)?.textContent.trim(), `${f} .fehler`);
+    const meldung = await s.textContent(`${f} .fehler`);
+    pruefe(voll ? meldung.includes("In der Demo ist der Speicher voll") : meldung.includes("Hochladen hat nicht geklappt") && !meldung.includes("Demo"),
+      voll ? "volle Demo: Hinweis auf die Speichergrenze" : "echte Firma: kein Demo-Hinweis");
+    pruefe(s.jsFehler.length === 0, `keine JS-Fehler (${s.jsFehler.join("; ")})`);
+    await s.close();
+  }
 }
 
 async function teilStammdaten(browser) {
@@ -520,6 +541,24 @@ async function teilKlaerung(browser) {
   pruefe(gesendet[0]?.p_klaerung_id === "kl1" && gesendet[0]?.p_vermerk === "GF: Zusammenarbeit möglich", "Klärung geschlossen");
   pruefe(p.jsFehler.length === 0, `keine JS-Fehler (${p.jsFehler.join("; ")})`);
   await p.close();
+
+  // Klärung wurde inzwischen woanders geschlossen: Hinweis sichtbar direkt beim Knopf (Listenpunkt, keine Tabelle)
+  d.onboarding_stand[1].status = "klaerung";
+  d.onboarding_klaerung[0].geschlossen_am = `${plus(0)}T08:00:00Z`;
+  const q = await neueSeite(browser, d, { rpc });
+  await anmelden(q, "hr@demo.invalid");
+  await q.goto(`${ADRESSE}#akte/d1/dokumente`);
+  await q.waitForSelector("#dokumente-onboarding [data-klaerung='b2']");
+  await q.click("#dokumente-onboarding [data-klaerung='b2']");
+  await q.click("#dokumente-onboarding [data-klaerung='b2']");
+  const hinweis = q.locator("#dokumente-onboarding li.klaerung-aktion p.fehler[role=alert]");
+  await hinweis.first().waitFor();
+  pruefe(await hinweis.count() === 1 && await hinweis.isVisible() && (await hinweis.textContent()).includes("schon geschlossen"),
+    "Hinweis „schon geschlossen“ sichtbar beim Knopf, nur einmal");
+  pruefe(!(await q.$("#klaerung-form")), "kein Formular für geschlossene Klärung");
+  pruefe(q.jsFehler.length === 0, `keine JS-Fehler (${q.jsFehler.join("; ")})`);
+  await q.close();
+  d.onboarding_klaerung[0].geschlossen_am = null;
 
   const sl = await neueSeite(browser, d, { rpc });
   d.onboarding_stand[1].status = "klaerung";

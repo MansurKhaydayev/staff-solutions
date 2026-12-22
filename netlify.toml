@@ -9,4 +9,6 @@
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Content-Security-Policy = "default-src 'self'; connect-src 'self' https://dzvalpnptlbrogfkunbr.supabase.co; style-src 'self'; font-src 'self'; img-src 'self' data:; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; connect-src 'self' https://dzvalpnptlbrogfkunbr.supabase.co; style-src 'self'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    # Kamera, Mikrofon, Standort, Bezahlen und USB braucht die App nicht: für alle Seiten abgeschaltet
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"

@@ -75,6 +75,7 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 | `app/config.js` | Adresse und öffentlicher Schlüssel der Datenbank |
 | `supabase/migrations/` | Alle Änderungen an der Datenbank, nummeriert in der Reihenfolge, in der sie eingespielt wurden |
 | `supabase/seed_demo.sql` | Die erfundene Demo-Firma |
+| `supabase/config.toml` | Einstellungen für das Supabase-Werkzeug (z. B. Edge Function `demo` ohne Anmeldung) |
 | `vorlagen/demo/` | Vertragsvorlagen mit Platzhaltern wie `{{name}}` |
 | `generator/` | Werkzeuge zum Befüllen von Vorlagen |
 | `netlify.toml` | Einstellungen für Netlify |
@@ -610,7 +611,7 @@ und Austritte und Fluktuation bleiben bei 0.
 - **Keine Unschärfe in der Seite (seit 22.12.2026):** Karten, Tabellen, Reiter und Knöpfe sind durchscheinend, aber ohne Unschärfe (`blur`). Chrome und Edge unter Windows haben beim Darüberfahren mit der Maus sonst helle senkrechte Streifen durch die Akte gezeichnet. Die zwei Lichtflecken im Hintergrund liegen auf einer einzigen Fläche über das ganze Fenster (`body::before`, Lage in `--licht-1` und `--licht-2`). Der Design-Test prüft beides. Unschärfe gibt es nur noch bei der festen Leiste oben auf der Startseite und hinter Dialogen.
 - **Lesbarkeit:** Karten sind nur teilweise durchsichtig, Eingabefelder fast deckend. Wer am Gerät „Transparenz reduzieren“ eingestellt hat, sieht feste Karten. Das Unterschriftsfeld und das Blatt der Mappe bleiben immer weiß.
 - **Prüfung:** `tests/ui/design.test.js` berechnet auf den Hauptseiten den Kontrast jedes Textes (mindestens 4,5 zu 1, große Schrift 3 zu 1) und prüft, dass Knöpfe und Felder mindestens 44 Pixel hoch sind. Bilder zum Anschauen erzeugt `tests/ui/demo_design.js`.
-- **Sicherheitsregel:** `netlify.toml` verbietet dem Browser Stile und Befehle, die direkt im HTML stehen (`style="…"`, `onsubmit="…"`). Längen und Reaktionen deshalb immer in den JavaScript-Dateien setzen. Alle Browser-Tests laufen mit derselben Regel. Gesperrte Stellen erscheinen dort als JavaScript-Fehler (`jsFehler`), deshalb am Ende jedes Tests mitprüfen.
+- **Sicherheitsregel:** `netlify.toml` verbietet dem Browser Stile und Befehle, die direkt im HTML stehen (`style="…"`, `onsubmit="…"`). Längen und Reaktionen deshalb immer in den JavaScript-Dateien setzen. Alle Browser-Tests laufen mit derselben Regel. Gesperrte Stellen erscheinen dort als JavaScript-Fehler (`jsFehler`), deshalb am Ende jedes Tests mitprüfen. Außerdem sperrt die Regel Plugins (`object-src 'none'`), ein fremdes `<base>` und Formulare, die an eine andere Adresse senden (`form-action 'self'`). Kamera, Mikrofon, Standort, Bezahlen und USB sind über `Permissions-Policy` abgeschaltet; braucht eine neue Funktion davon etwas, muss `netlify.toml` angepasst werden (`tests/unit/sicherheitsregeln.test.mjs` prüft die Einstellungen).
 - **iPhone und iPad (Safari):** Safari zeichnet Datum-, Zeit-, Zahl- und Auswahlfelder anders als Chrome. Darum haben alle einzeiligen Felder am Ende von `app/style.css` dieselbe Höhe (48 Pixel), `appearance: none` und `min-width: 0`; Auswahlfelder bekommen einen eigenen Pfeil. Formularkarten haben keine Unschärfe, weil Safari Überschriften in unscharfen Karten verwischt. Der Design-Test prüft, dass Felder in ihrer Karte bleiben, gleich hoch sind und sich nicht überlappen. Ein echtes iPhone ersetzt das nicht: Neues am besten dort kurz ansehen.
 - **Gleiche Namen:** `startseite.css` und `style.css` teilen sich eine Seite. Klassennamen deshalb nicht doppelt vergeben (so war die Rechte-Erklärung in den Einstellungen mit dem Diagramm-Legendenstil vermischt und deshalb schief).
 
@@ -719,7 +720,16 @@ zurück. Fehlt ein Feld im Demo-Dialog, steht die Meldung direkt unter diesem Fe
   (`demo_platz_reservieren`). Die Adresse wird nicht gespeichert, nur ein Prüfwert (HMAC mit geheimem
   Schlüssel und Tagesdatum) in `app.demo_anfrage`. Diese Einträge werden nach 2 Tagen gelöscht.
 - Ein für Menschen unsichtbares Lockfeld im Formular.
+- Speicher: Eine Demo-Firma darf höchstens 50 Dateien mit zusammen 100 MB ablegen (Migration 050,
+  `app.demo_speicher_frei`, geprüft in der Zugriffsregel fürs Hochladen). Ist er voll, sagt die App „In der Demo
+  ist der Speicher voll“. Echte Firmen haben diese Grenze nicht. Dateien, die Edge Functions mit dem
+  Dienst-Schlüssel ablegen (Demo-Anmeldebestätigung, PDFs der Mappe), zählen mit, werden aber nicht gesperrt.
 - Echte Firmen (ohne `demo_bis`) kann `demo_loeschen` nie löschen.
+
+**Wichtig, die Vorlage:** Die Firma „Demo Fitness Gruppe“ (`seed_demo.sql`, feste Kennung
+`de000000-0000-0000-0000-000000000001`) wird an **jeden** Demo-Besucher kopiert: Studios, GmbHs, Funktionen,
+Vorlagen, Textbausteine, Dienstvertrag. Dort dürfen darum **nie echte Daten** stehen (keine echten Firmennamen,
+Adressen, Personen, Verträge). Was dort geändert wird, sehen alle neuen Demo-Besucher.
 
 **Impressum und Datenschutz:** `impressum.html` und `datenschutz.html` stammen von der Rolle Recht &
 Datenschutz. Vor dem Start müssen alle Platzhalter in [eckigen Klammern] ausgefüllt werden (Anschrift,
@@ -734,8 +744,11 @@ Wert für das Aufräumen zufällig im Vault (`demo_aufraeumen`), und die Edge Fu
 Datenbank prüfen. Niemand muss den Wert sehen oder abtippen. Ein altes Geheimnis
 `DEMO_AUFRAEUMEN_SCHLUESSEL` bei der Edge Function wird nicht mehr gebraucht. Freiwillig: einen Zufallswert als Geheimnis
 `DEMO_HMAC_SCHLUESSEL` bei der Edge Function hinterlegen (sonst wird der Dienst-Schlüssel genommen). Die Vorlage
-„Demo Fitness Gruppe“ muss in der Datenbank stehen (`seed_demo.sql`). Datenbank-Test:
-`supabase/tests/26_demo_zugang.sql`.
+„Demo Fitness Gruppe“ muss in der Datenbank stehen (`seed_demo.sql`). Migration `050_demo_speicher_grenze`
+(Speicher-Obergrenze) nach 049 einspielen. `supabase/config.toml` hält fest, dass `demo` ohne Anmeldung laufen
+muss (für das Supabase-Werkzeug auf der Kommandozeile; beim Hochladen im Chat `verify_jwt` genauso setzen).
+Datenbank-Tests: `supabase/tests/26_demo_zugang.sql`, `supabase/tests/27_demo_grenzen.sql` (Speicher,
+3 Demos pro Anschluss, 50 pro Tag).
 
 ## 11b. Der Dienstvertrag (seit 19.12.2026)
 
@@ -783,8 +796,13 @@ Technisch: Migrationen 043–046, DB-Tests 22–24, `app/einstellungen_vertrag.j
 
 | Art | Wie | Bestanden, wenn |
 |---|---|---|
-| Einheitstests und Browser-Tests | im Terminal: `tests/lauf.sh` | am Ende „UI-Tests Startseite bestanden“, keine Zeile mit „FEHL“ |
+| Einheitstests und Browser-Tests | im Terminal: `tests/lauf.sh` | am Ende „Alle Tests bestanden.“, keine Zeile mit „FEHL“ |
 | Datenbank-Tests | Inhalt einer Datei aus `supabase/tests/` im Supabase **SQL Editor** ausführen | Ergebnis „alle Tests bestanden“ |
+
+`tests/lauf.sh` lässt alle Tests durchlaufen, auch wenn einer scheitert, und listet am Ende die
+gescheiterten auf (Rückgabewert dann ungleich 0). Die Browser-Tests starten einen kleinen Server auf
+Port 8765; mit `UI_PORT=8790 tests/lauf.sh` nimmt er einen anderen Port, so können zwei Läufe
+gleichzeitig laufen.
 
 Die Datenbank-Tests legen Testpersonen nur innerhalb einer Transaktion an und machen am Ende
 alles rückgängig (`rollback`). Sie brauchen einmalig die Testhilfen aus `supabase/tests/_hilfen.sql`
