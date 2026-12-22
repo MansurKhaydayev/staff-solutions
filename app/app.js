@@ -12,7 +12,7 @@ import { organigrammZeigen } from "./organigramm.js";
 import { menueEinrichten } from "./menue.js";
 import { avatarFarbe, tagesgruss, text } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
-import { fehlerzeilenAnlegen } from "./feldfehler.js";
+import { fehlerzeilenAnlegen, feldMeldungSetzen } from "./feldfehler.js";
 import { sucheEinrichten, normalisieren } from "./suche.js";
 import { csvAus, exportDateiname } from "./export.js";
 
@@ -350,16 +350,7 @@ function auswahl(w) {
 // Fehlertext direkt unter dem Feld anzeigen oder leeren.
 // Das Meldungsfeld bleibt immer stehen (siehe feldfehler.js), damit nichts verrutscht.
 function feldMeldung(feld, meldung) {
-  const el = feld.closest("label")?.querySelector(":scope > .feld-fehler");
-  if (!el) return;
-  el.textContent = meldung || "";
-  if (meldung) {
-    feld.setAttribute("aria-invalid", "true");
-    feld.setAttribute("aria-describedby", el.id);
-  } else {
-    feld.removeAttribute("aria-invalid");
-    feld.removeAttribute("aria-describedby");
-  }
+  feldMeldungSetzen(feld, feld.closest("label")?.querySelector(":scope > .feld-fehler"), meldung);
 }
 
 function aktualisieren() {

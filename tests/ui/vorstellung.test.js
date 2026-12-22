@@ -70,6 +70,11 @@ async function teilDemo(browser) {
   pruefe((await p.textContent("#demo-fehler-vorname")).includes("Vornamen"), "leer → Hinweis auf Vornamen direkt unter dem Feld");
   pruefe(await p.$eval("#demo-formular [name=vorname]", (e) => e.getAttribute("aria-invalid") === "true"
     && e.getAttribute("aria-describedby") === "demo-fehler-vorname"), "Feld als fehlerhaft markiert und mit der Meldung verknüpft");
+  pruefe((await p.locator("#demo-dialog").getByRole("textbox", { name: "Vorname", exact: true }).count()) === 1,
+    "Vorleseprogramm: Feldname ist nur „Vorname“ (Meldung nicht doppelt im Namen)");
+  pruefe(await p.$eval("#demo-formular [name=vorname]", (e) => document.getElementById(e.getAttribute("aria-describedby"))?.textContent.includes("Vornamen")),
+    "Vorleseprogramm: Meldung kommt über die Beschreibung");
+  pruefe((await p.textContent("#demo-titel")).trim() === "7 Tage kostenlos testen", "Überschrift des Demo-Dialogs");
   await p.fill("#demo-formular [name=vorname]", "Mia");
   await p.fill("#demo-formular [name=email]", "mia@example.com");
   await p.fill("#demo-formular [name=passwort]", "kurz");

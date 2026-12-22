@@ -273,25 +273,25 @@
   <dialog class="v-dialog" id="demo-dialog" aria-labelledby="demo-titel">
     <form id="demo-formular" class="v-demo-formular" novalidate>
       <div class="v-dialog-kopf">
-        <h2 id="demo-titel">Demo für 7 Tage starten</h2>
+        <h2 id="demo-titel">7 Tage kostenlos testen</h2>
         <button type="button" class="v-schliessen" id="demo-schliessen" aria-label="Schließen">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
       <p class="v-dialog-text">Du bekommst eine eigene Demo-Firma mit erfundenen Daten. Mit dieser E-Mail und dem Passwort meldest du dich später wieder an.</p>
       <label class="feld">
-        <span>Vorname</span>
-        <input name="vorname" autocomplete="given-name" maxlength="60" required>
+        <span id="demo-name-vorname">Vorname</span>
+        <input aria-labelledby="demo-name-vorname" name="vorname" autocomplete="given-name" maxlength="60" required>
         <small class="feld-fehler" id="demo-fehler-vorname"></small>
       </label>
       <label class="feld">
-        <span>E-Mail</span>
-        <input type="email" name="email" autocomplete="email" maxlength="200" required>
+        <span id="demo-name-email">E-Mail</span>
+        <input aria-labelledby="demo-name-email" type="email" name="email" autocomplete="email" maxlength="200" required>
         <small class="feld-fehler" id="demo-fehler-email"></small>
       </label>
       <label class="feld">
-        <span>Passwort (mindestens 8 Zeichen)</span>
-        <input type="password" name="passwort" autocomplete="new-password" minlength="8" maxlength="72" required>
+        <span id="demo-name-passwort">Passwort (mindestens 8 Zeichen)</span>
+        <input aria-labelledby="demo-name-passwort" type="password" name="passwort" autocomplete="new-password" minlength="8" maxlength="72" required>
         <small class="feld-fehler" id="demo-fehler-passwort"></small>
       </label>
       <label class="feld">
