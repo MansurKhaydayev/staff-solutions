@@ -70,6 +70,28 @@ const { pruefe, ende } = pruefer();
       return r.scrollLeft > 0 ? Math.abs(th.left - r.getBoundingClientRect().left) < 3 : null;
     });
     pruefe(fest !== false, `Rechte-Tabelle: erste Spalte bleibt beim seitlichen Wischen stehen${fest === null ? " (Tabelle passt ganz)" : ""}`);
+    const rand = await a.evaluate(async () => {
+      const r = document.querySelector("#einstellung-rechte .tabelle-rahmen");
+      const th = document.querySelector('#rechte th[scope="row"]');
+      const gewischt = { klasse: r.classList.contains("mehr-links"), farbe: getComputedStyle(th).backgroundColor };
+      r.scrollLeft = 0; await new Promise((x) => setTimeout(x, 50));
+      return { gewischt, links: r.classList.contains("mehr-links"), rechts: r.classList.contains("mehr-rechts"),
+        passt: r.scrollWidth <= r.clientWidth + 2, farbe: getComputedStyle(th).backgroundColor };
+    });
+    pruefe(rand.passt || (rand.rechts && !rand.links), "Breite Tabelle: Verlauf rechts, solange Spalten folgen");
+    pruefe(rand.passt || (rand.gewischt.klasse && rand.gewischt.farbe !== "rgba(0, 0, 0, 0)" && rand.farbe === "rgba(0, 0, 0, 0)"),
+      `Feste Spalte erst nach dem Wischen deckend (${rand.gewischt.farbe} / ${rand.farbe})`);
+    pruefe(await a.$eval("#einstellungen-status", (x) => { x.textContent = ""; return x.getBoundingClientRect().height === 0; }),
+      "Kein leerer Platz unter der Sprungleiste");
+    const pfeil = await a.$eval('#rechte select', (x) => parseFloat(getComputedStyle(x).paddingRight));
+    pruefe(pfeil >= 32, `Auswahl in der Tabelle: Platz für den Pfeil (${pfeil} px)`);
+    pruefe(await a.$$eval("#seite-einstellungen section.einstellung:not([hidden]) > .nach-oben a", (l) => l.length) >= 3,
+      "Jeder Bereich endet mit „Nach oben zur Übersicht“");
+    await a.click("#einstellung-rechte .nach-oben a");
+    await a.waitForTimeout(800);
+    pruefe(await a.evaluate(() => document.activeElement?.dataset.ziel === "einstellung-rechte"
+      && document.querySelector("#einstellungen-sprung").getBoundingClientRect().top >= 0),
+      "„Nach oben“ springt zur Sprungleiste, Fokus auf dem Bereich");
     pruefe(await a.$eval('#regeln [name="geringfuegig_grenze"]', (x) => x.value) === "551,10", "Geringfügigkeitsgrenze als 551,10 angezeigt");
     await a.fill('#regeln [name="tage_dazwischen_vor"]', "0");   // in den Testdaten leer, sonst sperrt der Browser das Speichern
     await a.fill('#regeln [name="tage_dazwischen_nach"]', "1");

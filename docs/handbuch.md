@@ -133,10 +133,11 @@ Die Admin-Zeile selbst ist gesperrt, damit sich niemand aussperrt.
 
 So ist die Seite Einstellungen bedienbar (seit 22.12.2026):
 
-- **Sprungleiste oben:** Ein Klick auf „Wer sieht was“, „Funktionen“, „Regeln“ usw. springt direkt zu dem Bereich. Die Leiste zeigt nur Bereiche, die die eigene Rolle sieht (`app/reiter.js`, Kurznamen im Attribut `data-kurz` der Bereiche in `app/app.html`).
+- **Sprungleiste oben:** Ein Klick auf „Wer sieht was“, „Funktionen“, „Regeln“ usw. springt direkt zu dem Bereich. Die Leiste zeigt nur Bereiche, die die eigene Rolle sieht (`app/reiter.js`, Kurznamen im Attribut `data-kurz` der Bereiche in `app/app.html`). Am Ende jedes Bereichs führt „Nach oben zur Übersicht“ zurück zur Leiste.
 - **Was sofort gilt:** Alles in den Tabellen gilt sofort, sobald man ein Häkchen setzt oder ein Feld verlässt. Bereiche mit einem Knopf wie „Regeln speichern“ gelten erst nach dem Klick darauf. Das steht auch oben auf der Seite.
 - **Kästchen:** Die ganze Tabellenzelle ist die Klickfläche (mindestens 48 Pixel), nicht nur das kleine Kästchen.
-- **Breite Tabellen am iPad:** Bei „Wer sieht was“ und „Funktionen“ bleibt die erste Spalte (Rolle bzw. Funktion) beim seitlichen Wischen stehen.
+- **Breite Tabellen am iPad:** Folgen rechts noch Spalten, blendet ein weicher Verlauf den rechten Rand aus (gleiche Klassen `mehr-links`/`mehr-rechts` wie bei den Reitern, `app/reiter.js`). Bei „Wer sieht was“ und „Funktionen“ bleibt die erste Spalte (Rolle bzw. Funktion) beim seitlichen Wischen stehen; deckend hinterlegt wird sie erst, wenn die Tabelle gewischt ist.
+- **Geldbeträge:** „1.234“ wird als 1234 gelesen (ein Punkt mit genau drei Ziffern danach), „,5“ als 0,50; Unsinn wie „1,2,3“ wird abgelehnt.
 - **Geringfügigkeitsgrenze:** wird als Betrag angezeigt (z. B. 551,10). Man darf mit Komma oder Punkt eintippen.
 
 ### Wer darf welche Funktion anlegen
