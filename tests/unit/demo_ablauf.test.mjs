@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { bearbeiten, eingabePruefen, demoPdf, aufgabePruefen, nullBits, SCHWIERIGKEIT, Meldung, gleich } from "../../supabase/functions/demo/ablauf.js";
+import { bearbeiten, eingabePruefen, demoPdf, aufgabePruefen, nullBits, SCHWIERIGKEIT, Meldung } from "../../supabase/functions/demo/ablauf.js";
 
 const sha = async (b) => createHash("sha256").update(b).digest("hex");
 // Rechenaufgabe lösen wie der Browser
@@ -31,7 +31,7 @@ function abhFuer({ vorhanden = false, dbFehler = null, platzFehler = null, abgel
     dateienLoeschen: async (p) => { a.geloeschteDateien.push(...p); },
     sha256: sha,
     ipHash: async (ip) => `hmac-${ip.length}`,
-    aufraeumSchluessel: "zeitplan-geheim",
+    aufraeumenErlaubt: async (s) => s === "zeitplan-geheim", // wie demo_aufraeumen_erlaubt in der Datenbank
   });
   return a;
 }
@@ -123,8 +123,10 @@ test("Aufräumen nur mit dem geheimen Wert des Zeitplans", async () => {
     assert.equal(a.aufrufe.length, 0);
   }
   const ohne = abhFuer();
-  ohne.aufraeumSchluessel = "";
-  assert.equal((await bearbeiten({ daten: { aktion: "aufraeumen" }, schluessel: "" }, ohne)).status, 403, "ohne eingerichteten Wert nie");
+  let gefragt = 0;
+  ohne.aufraeumenErlaubt = async () => { gefragt++; return true; };
+  assert.equal((await bearbeiten({ daten: { aktion: "aufraeumen" }, schluessel: "" }, ohne)).status, 403, "ohne Wert nie");
+  assert.equal(gefragt, 0, "leerer Wert wird gar nicht erst geprüft");
 });
 
 test("Aufräumen: viele Dateien in Paketen zu 1000", async () => {
@@ -165,9 +167,4 @@ test("Demo-PDF ist eine gültige kleine PDF", () => {
   const xref = Number(t.match(/startxref\n(\d+)/)[1]);
   assert.equal(t.slice(xref, xref + 4), "xref", "Verweistabelle steht an der angegebenen Stelle");
   assert.ok(t.includes("DEMO"));
-});
-
-test("Vergleich des geheimen Werts", () => {
-  assert.ok(gleich("abc", "abc"));
-  assert.ok(!gleich("abc", "abd") && !gleich("abc", "ab") && !gleich("", "a") && !gleich(undefined, "a"));
 });

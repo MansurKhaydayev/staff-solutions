@@ -136,6 +136,12 @@ begin
   perform testhilfe.pruefe(exists (select 1 from app.demo_anfrage where ip_hash = 'ip-test'), 'neue Prüfwerte bleiben');
   perform testhilfe.pruefe((select count(*) from cron.job where jobname in ('demo-aufraeumen', 'demo-reste-loeschen') and schedule like '% * * * *') = 2, 'Zeitpläne stündlich angelegt');
 
+  -- 049: Wert für das Aufräumen liegt im Vault, nur die Datenbank kennt ihn
+  perform testhilfe.pruefe(exists (select 1 from vault.secrets where name = 'demo_aufraeumen'), 'Aufräum-Wert im Vault angelegt');
+  perform testhilfe.pruefe(app.demo_aufraeumen_erlaubt((select decrypted_secret from vault.decrypted_secrets where name = 'demo_aufraeumen')), 'richtiger Aufräum-Wert erlaubt');
+  perform testhilfe.pruefe(not app.demo_aufraeumen_erlaubt('falsch') and not app.demo_aufraeumen_erlaubt('') and not coalesce(app.demo_aufraeumen_erlaubt(null), false), 'falscher oder leerer Wert abgelehnt');
+  perform testhilfe.pruefe(not has_function_privilege('anon', 'public.demo_aufraeumen_erlaubt(text)', 'execute') and not has_function_privilege('authenticated', 'public.demo_aufraeumen_erlaubt(text)', 'execute'), 'Prüfung nur für den Dienst');
+
   raise notice 'Demo-Zugang: alle Prüfungen bestanden';
 end $$;
 rollback;

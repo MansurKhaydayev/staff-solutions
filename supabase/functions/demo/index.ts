@@ -1,17 +1,15 @@
 // Edge Function „demo“: legt von der öffentlichen Startseite aus eine Demo-Firma für 7 Tage an
 // und löscht abgelaufene Demos. Ohne Anmeldung aufrufbar (verify_jwt = false), darum prüft sie selbst:
 // Eingaben, Lockfeld für Programme, Rechenaufgabe im Browser, Höchstzahl pro Tag und pro Anschluss (in der Datenbank).
-// Das Aufräumen braucht den geheimen Wert DEMO_AUFRAEUMEN_SCHLUESSEL (Kopfzeile x-demo-aufraeumen).
+// Das Aufräumen braucht den geheimen Wert aus dem Vault „demo_aufraeumen“ (Kopfzeile x-demo-aufraeumen),
+// geprüft von der Datenbank (Migration 049).
 // Beim Hochladen verify_jwt = false setzen (Besucher haben noch keinen Zugang), siehe Handbuch 11d.
 // Die Schlüssel kommen nur aus Deno.env – nie aus dem Code.
 import { bearbeiten, Meldung } from "./ablauf.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const DIENST = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-// Geheimnisse dieser Funktion (beim Einspielen anlegen, Handbuch 11d):
-// DEMO_AUFRAEUMEN_SCHLUESSEL – gleicher Wert wie im Vault „demo_aufraeumen“ (Zeitplan der Datenbank)
-// DEMO_HMAC_SCHLUESSEL – nur für den Prüfwert der Adresse; fehlt er, wird der Dienst-Schlüssel genommen
-const AUFRAEUMEN = Deno.env.get("DEMO_AUFRAEUMEN_SCHLUESSEL") || "";
+// Freiwilliges Geheimnis: DEMO_HMAC_SCHLUESSEL – nur für den Prüfwert der Adresse; fehlt er, wird der Dienst-Schlüssel genommen
 const HMAC = Deno.env.get("DEMO_HMAC_SCHLUESSEL") || DIENST;
 const BUCKET = "personalakte";
 
@@ -34,7 +32,8 @@ async function rpcAlsDienst(name: string, params: unknown) {
 
 const abh = {
   rpcAlsDienst,
-  aufraeumSchluessel: AUFRAEUMEN,
+  aufraeumenErlaubt: async (schluessel: string) =>
+    (await rpcAlsDienst("demo_aufraeumen_erlaubt", { p_schluessel: schluessel })) === true,
   benutzerAnlegen: async (email: string, passwort: string, vorname: string) => {
     const r = await fetch(`${URL_}/auth/v1/admin/users`, {
       method: "POST", headers: { ...dienstKopf, "Content-Type": "application/json" },

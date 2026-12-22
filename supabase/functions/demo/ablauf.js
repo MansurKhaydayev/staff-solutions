@@ -144,19 +144,12 @@ export async function demoAnlegen(daten, ip, abh) {
   return { organisation_id: demo.organisation_id };
 }
 
-// Vergleich in gleicher Zeit, egal wo sich die Werte unterscheiden
-export function gleich(a, b) {
-  a = String(a ?? ""); b = String(b ?? "");
-  let u = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) u |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  return u === 0;
-}
-
-// Einstieg: { status, body }. schluessel: Kopfzeile x-demo-aufraeumen (nur der Zeitplan der Datenbank kennt ihn)
+// Einstieg: { status, body }. schluessel: Kopfzeile x-demo-aufraeumen (nur der Zeitplan der Datenbank kennt ihn,
+// die Datenbank prüft ihn gegen den Vault: demo_aufraeumen_erlaubt)
 export async function bearbeiten({ daten, ip, schluessel }, abh) {
   try {
     if (daten?.aktion === "aufraeumen") {
-      if (!abh.aufraeumSchluessel || !gleich(schluessel, abh.aufraeumSchluessel)) {
+      if (!schluessel || !(await abh.aufraeumenErlaubt(String(schluessel)))) {
         return { status: 403, body: { meldung: "Nicht erlaubt." } };
       }
       return { status: 200, body: { geloescht: await aufraeumen(abh) } };
