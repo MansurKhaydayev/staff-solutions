@@ -156,7 +156,7 @@ Noch ohne eigene Seite in der App. So geht es über Supabase:
 
 ```sql
 insert into public.profil (user_id, organisation_id, rolle)
-values ('USER-UID', (select id from public.organisation where name = 'Demo Fitness Gruppe'), 'verwaltung');
+values ('USER-UID', (select id from public.organisation where id = 'de000000-0000-0000-0000-000000000001'), 'verwaltung');
 -- rolle: admin, geschaeftsfuehrung, hr, verwaltung, buchhaltung,
 --        bereichsleitung (Regionalleitung), standortleitung (Studioleitung), mitarbeiter
 ```
@@ -678,8 +678,11 @@ Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
 
 1. Der Besucher gibt Vorname, E-Mail, Passwort und freiwillig einen Firmennamen ein.
 2. Die Edge Function `demo` legt den Zugang an und ruft `demo_firma_anlegen` auf (Migration 048).
-   Die Datenbank kopiert die „Demo Fitness Gruppe“ aus `seed_demo.sql` (Studios, GmbHs, Funktionen,
-   Vorlagen, Texte) und legt 30 erfundene Mitarbeiter an. Der Besucher ist dort Admin.
+   Die Datenbank kopiert die Vorlage „Muster Gruppe“ aus `seed_demo.sql` (Filialen, GmbHs, Funktionen,
+   Vorlagen, Texte, Begriffe wie „Filiale“ und „Filialleitung“) und legt 30 erfundene Mitarbeiter an.
+   Der Besucher ist dort Admin. Bleibt das Feld für den Firmennamen leer, heißt die Demo „Muster Gruppe“.
+   Die Demo-Firma ist bewusst branchenneutral (Entscheidung 22.12.2026). Die Funktionen werden über ihre
+   festen IDs in der Vorlage gefunden, nicht über den Namen; Namen und Texte der Vorlage dürfen sich also ändern.
 3. Wer schon arbeitet (Eintritt heute oder früher, auch Ausgetretene), bekommt eine fertige Akte
    (Migration 050): Die Edge Function fragt `demo_akten_plan` nach den nötigen Dateien, legt kleine,
    als „DEMO“ beschriftete PDFs und zwei erfundene Unterschriftsbilder je Person im Speicher ab und ruft
@@ -728,7 +731,9 @@ Wert für das Aufräumen zufällig im Vault (`demo_aufraeumen`), und die Edge Fu
 Datenbank prüfen. Niemand muss den Wert sehen oder abtippen. Ein altes Geheimnis
 `DEMO_AUFRAEUMEN_SCHLUESSEL` bei der Edge Function wird nicht mehr gebraucht. Freiwillig: einen Zufallswert als Geheimnis
 `DEMO_HMAC_SCHLUESSEL` bei der Edge Function hinterlegen (sonst wird der Dienst-Schlüssel genommen). Die Vorlage
-„Demo Fitness Gruppe“ muss in der Datenbank stehen (`seed_demo.sql`). Migration `050_demo_fertige_akten`
+„Muster Gruppe“ (früher „Demo Fitness Gruppe“, feste ID `de000000-0000-0000-0000-000000000001`) muss in der
+Datenbank stehen (`seed_demo.sql`). Migration 050 benennt eine schon eingespielte Fitness-Vorlage branchenneutral
+um (nur Felder, die noch den alten Demo-Text haben). Migration `050_demo_fertige_akten`
 zuerst einspielen, dann die Edge Function neu hochladen (eine ältere Edge Function läuft mit 050 weiter wie
 bisher; eine neue ohne 050 auch, nur ohne fertige Akten). Datenbank-Tests:
 `supabase/tests/26_demo_zugang.sql` und `27_demo_fertige_akten.sql`.
