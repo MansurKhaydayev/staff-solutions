@@ -711,9 +711,10 @@ auf der Anmeldung und im Demo-Formular.
 
 **Einspielen:** Migration `048_demo_zugang` einspielen (legt auch die beiden Zeitpläne und die Sperre an
 der Schnittstelle an), dann die Edge Function `demo` mit **verify_jwt = aus** hochladen (Besucher haben
-noch keinen Zugang). Danach Migration `049_demo_aufraeumen_schluessel` einspielen: Sie erzeugt den geheimen
+noch keinen Zugang). Migration `049_demo_aufraeumen_schluessel` vor der Edge Function einspielen: Sie erzeugt den geheimen
 Wert für das Aufräumen zufällig im Vault (`demo_aufraeumen`), und die Edge Function lässt ihn von der
-Datenbank prüfen. Niemand muss den Wert sehen oder abtippen. Freiwillig: einen Zufallswert als Geheimnis
+Datenbank prüfen. Niemand muss den Wert sehen oder abtippen. Ein altes Geheimnis
+`DEMO_AUFRAEUMEN_SCHLUESSEL` bei der Edge Function wird nicht mehr gebraucht. Freiwillig: einen Zufallswert als Geheimnis
 `DEMO_HMAC_SCHLUESSEL` bei der Edge Function hinterlegen (sonst wird der Dienst-Schlüssel genommen). Die Vorlage
 „Demo Fitness Gruppe“ muss in der Datenbank stehen (`seed_demo.sql`). Datenbank-Test:
 `supabase/tests/26_demo_zugang.sql`.

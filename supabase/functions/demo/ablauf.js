@@ -149,7 +149,8 @@ export async function demoAnlegen(daten, ip, abh) {
 export async function bearbeiten({ daten, ip, schluessel }, abh) {
   try {
     if (daten?.aktion === "aufraeumen") {
-      if (!schluessel || !(await abh.aufraeumenErlaubt(String(schluessel)))) {
+      // Nur die Form des Werts aus dem Vault (64 Hex-Zeichen) wird überhaupt der Datenbank vorgelegt
+      if (!/^[0-9a-f]{64}$/.test(String(schluessel ?? "")) || !(await abh.aufraeumenErlaubt(String(schluessel)))) {
         return { status: 403, body: { meldung: "Nicht erlaubt." } };
       }
       return { status: 200, body: { geloescht: await aufraeumen(abh) } };

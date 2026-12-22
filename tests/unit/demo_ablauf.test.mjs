@@ -1,4 +1,6 @@
 import { test } from "node:test";
+
+const GEHEIM = "a".repeat(64); // Form wie der Vault-Wert: 64 Hex-Zeichen
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { bearbeiten, eingabePruefen, demoPdf, aufgabePruefen, nullBits, SCHWIERIGKEIT, Meldung } from "../../supabase/functions/demo/ablauf.js";
@@ -31,7 +33,7 @@ function abhFuer({ vorhanden = false, dbFehler = null, platzFehler = null, abgel
     dateienLoeschen: async (p) => { a.geloeschteDateien.push(...p); },
     sha256: sha,
     ipHash: async (ip) => `hmac-${ip.length}`,
-    aufraeumenErlaubt: async (s) => s === "zeitplan-geheim", // wie demo_aufraeumen_erlaubt in der Datenbank
+    aufraeumenErlaubt: async (s) => s === GEHEIM, // wie demo_aufraeumen_erlaubt in der Datenbank
   });
   return a;
 }
@@ -110,13 +112,13 @@ test("Aufräumen: Dateien zuerst, Zugänge löscht die Datenbank; ein Antrag lö
   const a = abhFuer({ abgelaufen: [{ organisation_id: "alt", benutzer: ["u-alt"], dateien: ["alt/dv/anmeldung/a.pdf"] }] });
   await bearbeiten({ daten: gut, ip: "x" }, a);
   assert.ok(!a.aufrufe.some(([n]) => n === "demo_abgelaufen"), "Anträge (auch massenhafte) räumen nicht auf");
-  await bearbeiten({ daten: { aktion: "aufraeumen" }, schluessel: "zeitplan-geheim" }, a);
+  await bearbeiten({ daten: { aktion: "aufraeumen" }, schluessel: GEHEIM }, a);
   assert.deepEqual(a.geloeschteDateien, ["alt/dv/anmeldung/a.pdf"]);
   assert.ok(a.aufrufe.some(([n, p]) => n === "demo_loeschen" && p.p_org === "alt"));
 });
 
 test("Aufräumen nur mit dem geheimen Wert des Zeitplans", async () => {
-  for (const schluessel of [undefined, "", "falsch", "zeitplan-geheim-x"]) {
+  for (const schluessel of [undefined, "", "falsch", GEHEIM.replace(/.$/, "x"), "b".repeat(64)]) {
     const a = abhFuer({ abgelaufen: [{ organisation_id: "alt", dateien: [] }] });
     const r = await bearbeiten({ daten: { aktion: "aufraeumen" }, schluessel }, a);
     assert.equal(r.status, 403);
@@ -127,6 +129,8 @@ test("Aufräumen nur mit dem geheimen Wert des Zeitplans", async () => {
   ohne.aufraeumenErlaubt = async () => { gefragt++; return true; };
   assert.equal((await bearbeiten({ daten: { aktion: "aufraeumen" }, schluessel: "" }, ohne)).status, 403, "ohne Wert nie");
   assert.equal(gefragt, 0, "leerer Wert wird gar nicht erst geprüft");
+  assert.equal((await bearbeiten({ daten: { aktion: "aufraeumen" }, schluessel: "kurz" }, ohne)).status, 403);
+  assert.equal(gefragt, 0, "falsche Form wird gar nicht erst geprüft");
 });
 
 test("Aufräumen: viele Dateien in Paketen zu 1000", async () => {
@@ -134,7 +138,7 @@ test("Aufräumen: viele Dateien in Paketen zu 1000", async () => {
   const a = abhFuer({ abgelaufen: [{ organisation_id: "alt", dateien }] });
   const pakete = [];
   a.dateienLoeschen = async (p) => { pakete.push(p.length); };
-  const r = await bearbeiten({ daten: { aktion: "aufraeumen" }, schluessel: "zeitplan-geheim" }, a);
+  const r = await bearbeiten({ daten: { aktion: "aufraeumen" }, schluessel: GEHEIM }, a);
   assert.deepEqual(pakete, [1000, 1000, 500]);
   assert.deepEqual(r.body, { geloescht: 1 });
 });
@@ -142,7 +146,7 @@ test("Aufräumen: viele Dateien in Paketen zu 1000", async () => {
 test("Stündliches Aufräumen: ein Fehler hält die anderen nicht auf", async () => {
   const a = abhFuer({ abgelaufen: [{ organisation_id: "kaputt", dateien: ["k/1"] }, { organisation_id: "alt", dateien: [] }] });
   a.dateienLoeschen = async () => { throw new Error("Speicher weg"); };
-  const r = await bearbeiten({ daten: { aktion: "aufraeumen" }, schluessel: "zeitplan-geheim" }, a);
+  const r = await bearbeiten({ daten: { aktion: "aufraeumen" }, schluessel: GEHEIM }, a);
   assert.deepEqual(r.body, { geloescht: 1 });
   assert.ok(!a.aufrufe.some(([n, p]) => n === "demo_loeschen" && p.p_org === "kaputt"), "Daten bleiben, bis die Dateien weg sind");
 });

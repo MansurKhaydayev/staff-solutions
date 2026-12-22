@@ -32,8 +32,11 @@ async function rpcAlsDienst(name: string, params: unknown) {
 
 const abh = {
   rpcAlsDienst,
-  aufraeumenErlaubt: async (schluessel: string) =>
-    (await rpcAlsDienst("demo_aufraeumen_erlaubt", { p_schluessel: schluessel })) === true,
+  // Fehler der Datenbank nie nach außen geben: im Zweifel „nicht erlaubt“
+  aufraeumenErlaubt: async (schluessel: string) => {
+    try { return (await rpcAlsDienst("demo_aufraeumen_erlaubt", { p_schluessel: schluessel })) === true; }
+    catch (e) { console.error(`Aufräum-Prüfung: ${(e as Error).message}`); return false; }
+  },
   benutzerAnlegen: async (email: string, passwort: string, vorname: string) => {
     const r = await fetch(`${URL_}/auth/v1/admin/users`, {
       method: "POST", headers: { ...dienstKopf, "Content-Type": "application/json" },
