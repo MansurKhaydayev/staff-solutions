@@ -985,7 +985,17 @@ textarea, .baustein textarea, .text-zeile textarea, .mappe-dringend textarea {
 .chip-reihe { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
 #seite-mitarbeiter .tabelle td .chip-reihe .merkmal { margin: 0; }
 #seite-mitarbeiter .tabelle td:first-child { min-width: 13rem; }
-#seite-mitarbeiter .tabelle td.kontakt { white-space: normal; overflow-wrap: anywhere; }
+/* Telefon und E-Mail bleiben in einer Zeile. Wird es eng, bricht die E-Mail vor @ um (<wbr>, siehe mailUmbruch in app.js).
+   Nicht "anywhere": Damit macht der Browser die Spalte so schmal, dass Wörter zerfallen. */
+#seite-mitarbeiter .tabelle td.kontakt { white-space: normal; overflow-wrap: break-word; }
+#seite-mitarbeiter .tabelle td.kontakt a[href^="tel:"] { white-space: nowrap; }
+/* iPad: Die anderen Spalten dürfen zwischen Wörtern umbrechen, damit die Tabelle rechts nicht abgeschnitten wird */
+@media (min-width: 721px) and (max-width: 1200px) {
+  #seite-mitarbeiter .tabelle td .wert { display: block; white-space: normal; }
+}
+@media (min-width: 800px) {
+  #seite-mitarbeiter .tabelle td[data-label="Im Team"] .wert { white-space: nowrap; }
+}
 
 /* Handy: jede Zeile wird eine eigene Karte statt einer breiten Tabelle */
 @media (max-width: 720px) {

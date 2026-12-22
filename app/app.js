@@ -677,8 +677,13 @@ function listeZeigen() {
 function kontakt(d) {
   const teile = [];
   if (d.telefon) teile.push(`<a href="tel:${text(d.telefon.replace(/[^+0-9]/g, ""))}">${text(d.telefon)}</a>`);
-  if (d.email) teile.push(`<a href="mailto:${text(d.email)}">${text(d.email)}</a>`);
+  if (d.email) teile.push(`<a href="mailto:${text(d.email)}">${mailUmbruch(d.email)}</a>`);
   return teile.join("<br>") || "–";
+}
+
+// Erlaubt den Umbruch vor @, bei langen Teilen auch vor Punkten. <wbr> ist unsichtbar und wird nicht mitkopiert.
+function mailUmbruch(email) {
+  return email.split("@").map((teil) => (teil.length > 20 ? teil.split(".").map(text).join("<wbr>.") : text(teil))).join("<wbr>@");
 }
 
 // ------------------------------------------------------------------ Hilfen
