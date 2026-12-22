@@ -6,6 +6,7 @@
 // Der reine Teil (organigrammAufbauen, leitungsEbene, wechsel, passt) wird mit Node getestet.
 import { $, text, datum, avatarFarbe, tageZwischen } from "./hilfen.js";
 import { normalisieren } from "./suche.js";
+import { heuteIso } from "./pruefungen.js";
 import * as api from "./api.js";
 
 // So weit zurück gilt eine Leitung als „neu“, so weit voraus zeigen wir kommende Wechsel
@@ -129,8 +130,6 @@ export function passt(eingabe, ...felder) {
 }
 
 // ------------------------------------------------------------------ Laden
-
-const heuteIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 async function zeilenLaden(stand, verzeichnisLaden) {
   try {

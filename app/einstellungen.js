@@ -2,6 +2,7 @@
 // Jede Änderung wird sofort gespeichert. Ob sie erlaubt ist, entscheidet die
 // Datenbank; diese Seite zeigt nur das Ergebnis an.
 import * as api from "./api.js";
+import { text } from "./hilfen.js";
 import { austrittsartenVergessen } from "./akte_austritt.js";
 import { vertragEinrichten, vertragLaden } from "./einstellungen_vertrag.js";
 import { EBENEN, ebenenText } from "./organigramm.js";
@@ -489,10 +490,4 @@ async function regelnSpeichern(e) {
     tage_dazwischen_vor: zahl("tage_dazwischen_vor"),
     tage_dazwischen_nach: zahl("tage_dazwischen_nach"),
   }), "Regeln gespeichert.");
-}
-
-function text(wert) {
-  return String(wert ?? "").replace(/[&<>"']/g, (z) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[z]);
 }
