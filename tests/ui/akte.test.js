@@ -342,6 +342,27 @@ async function teilDokumente(browser) {
   pruefe(JSON.stringify(kat) === JSON.stringify(["onboarding"]), `Studioleitung: nur Onboarding (${kat})`);
   pruefe(sl.jsFehler.length === 0, `keine JS-Fehler (${sl.jsFehler.join("; ")})`);
   await sl.close();
+
+  // Speicher lehnt ab: in einer vollen Demo verständliche Meldung, sonst die Meldung des Speichers
+  for (const voll of [true, false]) {
+    const s = await neueSeite(browser, d, {
+      rpc: rpcFuer(d, { demo_speicher_voll: () => voll }),
+      storage: (req) => (req.method() === "POST" ? { status: 400, body: { statusCode: "403", message: "new row violates row-level security policy" } } : null),
+    });
+    await anmelden(s, "hr@demo.invalid");
+    await s.goto(`${ADRESSE}#akte/d1/dokumente`);
+    await s.click("text=Unterlage hochladen");
+    await s.selectOption(`${f} [name=kategorie]`, "onboarding");
+    await s.selectOption(`${f} [name=unterlage]`, "b1");
+    await s.setInputFiles(`${f} [name=datei]`, { name: "scan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 x") });
+    await s.click(`${f} button[type=submit]`);
+    await s.waitForFunction((sel) => document.querySelector(sel)?.textContent.trim(), `${f} .fehler`);
+    const meldung = await s.textContent(`${f} .fehler`);
+    pruefe(voll ? meldung.includes("In der Demo ist der Speicher voll") : meldung.includes("Hochladen hat nicht geklappt") && !meldung.includes("Demo"),
+      voll ? "volle Demo: Hinweis auf die Speichergrenze" : "echte Firma: kein Demo-Hinweis");
+    pruefe(s.jsFehler.length === 0, `keine JS-Fehler (${s.jsFehler.join("; ")})`);
+    await s.close();
+  }
 }
 
 async function teilStammdaten(browser) {

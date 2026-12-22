@@ -74,6 +74,7 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 | `app/config.js` | Adresse und öffentlicher Schlüssel der Datenbank |
 | `supabase/migrations/` | Alle Änderungen an der Datenbank, nummeriert in der Reihenfolge, in der sie eingespielt wurden |
 | `supabase/seed_demo.sql` | Die erfundene Demo-Firma |
+| `supabase/config.toml` | Einstellungen für das Supabase-Werkzeug (z. B. Edge Function `demo` ohne Anmeldung) |
 | `vorlagen/demo/` | Vertragsvorlagen mit Platzhaltern wie `{{name}}` |
 | `generator/` | Werkzeuge zum Befüllen von Vorlagen |
 | `netlify.toml` | Einstellungen für Netlify |
@@ -702,7 +703,16 @@ Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
   (`demo_platz_reservieren`). Die Adresse wird nicht gespeichert, nur ein Prüfwert (HMAC mit geheimem
   Schlüssel und Tagesdatum) in `app.demo_anfrage`. Diese Einträge werden nach 2 Tagen gelöscht.
 - Ein für Menschen unsichtbares Lockfeld im Formular.
+- Speicher: Eine Demo-Firma darf höchstens 50 Dateien mit zusammen 100 MB ablegen (Migration 050,
+  `app.demo_speicher_frei`, geprüft in der Zugriffsregel fürs Hochladen). Ist er voll, sagt die App „In der Demo
+  ist der Speicher voll“. Echte Firmen haben diese Grenze nicht. Dateien, die Edge Functions mit dem
+  Dienst-Schlüssel ablegen (Demo-Anmeldebestätigung, PDFs der Mappe), zählen mit, werden aber nicht gesperrt.
 - Echte Firmen (ohne `demo_bis`) kann `demo_loeschen` nie löschen.
+
+**Wichtig, die Vorlage:** Die Firma „Demo Fitness Gruppe“ (`seed_demo.sql`, feste Kennung
+`de000000-0000-0000-0000-000000000001`) wird an **jeden** Demo-Besucher kopiert: Studios, GmbHs, Funktionen,
+Vorlagen, Textbausteine, Dienstvertrag. Dort dürfen darum **nie echte Daten** stehen (keine echten Firmennamen,
+Adressen, Personen, Verträge). Was dort geändert wird, sehen alle neuen Demo-Besucher.
 
 **Impressum und Datenschutz:** `impressum.html` und `datenschutz.html` stammen von der Rolle Recht &
 Datenschutz. Vor dem Start müssen alle Platzhalter in [eckigen Klammern] ausgefüllt werden (Anschrift,
@@ -717,8 +727,11 @@ Wert für das Aufräumen zufällig im Vault (`demo_aufraeumen`), und die Edge Fu
 Datenbank prüfen. Niemand muss den Wert sehen oder abtippen. Ein altes Geheimnis
 `DEMO_AUFRAEUMEN_SCHLUESSEL` bei der Edge Function wird nicht mehr gebraucht. Freiwillig: einen Zufallswert als Geheimnis
 `DEMO_HMAC_SCHLUESSEL` bei der Edge Function hinterlegen (sonst wird der Dienst-Schlüssel genommen). Die Vorlage
-„Demo Fitness Gruppe“ muss in der Datenbank stehen (`seed_demo.sql`). Datenbank-Test:
-`supabase/tests/26_demo_zugang.sql`.
+„Demo Fitness Gruppe“ muss in der Datenbank stehen (`seed_demo.sql`). Migration `050_demo_speicher_grenze`
+(Speicher-Obergrenze) nach 049 einspielen. `supabase/config.toml` hält fest, dass `demo` ohne Anmeldung laufen
+muss (für das Supabase-Werkzeug auf der Kommandozeile; beim Hochladen im Chat `verify_jwt` genauso setzen).
+Datenbank-Tests: `supabase/tests/26_demo_zugang.sql`, `supabase/tests/27_demo_grenzen.sql` (Speicher,
+3 Demos pro Anschluss, 50 pro Tag).
 
 ## 11b. Der Dienstvertrag (seit 19.12.2026)
 
