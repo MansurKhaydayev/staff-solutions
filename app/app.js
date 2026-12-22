@@ -65,8 +65,9 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#liste-export").addEventListener("click", listeExportieren);
   $("#naechster").addEventListener("click", neuesFormular);
 
+  // Enter in Such- und Auswahlfeldern lädt die Seite nicht neu (onsubmit im HTML sperrt die Sicherheitsregel)
+  for (const id of ["#filter", "#aw-steuerung", "#organigramm-filter"]) $(id).addEventListener("submit", (e) => e.preventDefault());
   const filter = $("#filter");
-  filter.addEventListener("submit", (e) => e.preventDefault());
   filter.addEventListener("input", listeZeigen);
   filter.addEventListener("change", listeZeigen);
 

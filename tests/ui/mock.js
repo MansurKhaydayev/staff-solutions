@@ -62,6 +62,9 @@ function demoDaten() {
   return d;
 }
 
+// Dieselbe Sicherheitsregel wie auf der echten Website, damit gesperrte Stellen schon im Test auffallen
+const CSP = fs.readFileSync(path.join(__dirname, "../../netlify.toml"), "utf8").match(/Content-Security-Policy = "([^"]+)"/)[1];
+
 function starteServer(app) {
   const wurzel = path.resolve(app);
   const server = http.createServer((req, res) => {
@@ -69,7 +72,7 @@ function starteServer(app) {
     if (!datei.startsWith(wurzel) || !fs.existsSync(datei) || fs.statSync(datei).isDirectory()) { res.writeHead(404); return res.end(); }
     const typ = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml",
       ".woff2": "font/woff2" }[path.extname(datei)];
-    res.writeHead(200, { "Content-Type": typ.startsWith("font/") ? typ : `${typ}; charset=utf-8` });
+    res.writeHead(200, { "Content-Type": typ.startsWith("font/") ? typ : `${typ}; charset=utf-8`, "Content-Security-Policy": CSP });
     fs.createReadStream(datei).pipe(res);
   });
   return new Promise((r) => server.listen(PORT, () => r(server)));
@@ -97,6 +100,7 @@ async function neueSeite(browser, daten, optionen = {}) {
   page.anfragen = [];
   page.rolle = "hr";
   page.on("pageerror", (e) => page.jsFehler.push(process.env.STACK ? e.stack : e.message));
+  page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) page.jsFehler.push(`Sicherheitsregel sperrt: ${m.text().slice(0, 160)}`); });
   await page.route(`${SUPABASE}/**`, async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -177,7 +181,7 @@ function pruefer() {
   return { pruefe, ende };
 }
 
-module.exports = { chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, plus, ADRESSE };
+module.exports = { CSP, chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, plus, ADRESSE };
 
 // Rauchtest: Anmelden als Personalbüro, Startseite sichtbar, Dienstzettel erreichbar, keine JS-Fehler
 if (require.main === module) {

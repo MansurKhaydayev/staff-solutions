@@ -105,6 +105,8 @@ function zeichnen(stand, heute) {
     teilJahr(j, fruehJahr, monat),
     teilHeute(stand, zeilen, heute, m.laufend),
   ].join("");
+  // Balkenlängen hier setzen: style="…" im HTML sperrt die Sicherheitsregel der Website (netlify.toml)
+  for (const balken of document.querySelectorAll("#aw-inhalt [data-breite]")) balken.style.width = balken.dataset.breite;
 }
 
 // Solange es keine Austritte gibt, erklärt ein Satz, warum Fluktuation leer ist (auch auf der Startseite)
@@ -253,7 +255,7 @@ function verteilungBalken(titel, eintraege, name) {
   if (rest) zeigen.push({ wert: null, anzahl: rest, sonstige: true });
   return `<figure class="karte verteilung"><figcaption>${text(titel)}</figcaption><ul>` +
     zeigen.map((e) => `<li><span class="v-name">${text(e.sonstige ? "Sonstige" : name(e.wert))}</span>` +
-      `<span class="v-balken" aria-hidden="true"><span style="width:${Math.max(2, (e.anzahl / max) * 100).toFixed(1)}%"></span></span>` +
+      `<span class="v-balken" aria-hidden="true"><span data-breite="${Math.max(2, (e.anzahl / max) * 100).toFixed(1)}%"></span></span>` +
       `<span class="v-zahl">${zahl(e.anzahl)} <small>(${zahl((e.anzahl / summe) * 100)} %)</small></span></li>`).join("") +
     `</ul></figure>`;
 }

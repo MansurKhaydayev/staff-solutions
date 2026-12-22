@@ -3,9 +3,7 @@
 //    Sicherheits-Einstellungen aus netlify.toml.
 // 2. Telefon und E-Mail in der Mitarbeiterliste brechen nie mitten im Wort um.
 // Nur erfundene Demo-Daten. Aufruf: NODE_PATH=$(npm root -g) node tests/ui/liste_schrift.test.js app /tmp/ui
-const fs = require("fs");
-const path = require("path");
-const { chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, ADRESSE } = require("./mock.js");
+const { CSP, chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, ADRESSE } = require("./mock.js");
 const { startDaten, startRpc } = require("./demo_startseite.js");
 
 const [APP = "app"] = process.argv.slice(2);
@@ -53,15 +51,8 @@ function schlechteUmbrueche() {
     };
     const p = await neueSeite(browser, d, { rpc });
 
-    // Seite mit genau den Sicherheits-Einstellungen ausliefern, die Netlify später mitschickt
-    const csp = fs.readFileSync(path.join(__dirname, "../../netlify.toml"), "utf8").match(/Content-Security-Policy = "([^"]+)"/)[1];
-    await p.route(ADRESSE, async (r) => {
-      const antwort = await r.fetch();
-      await r.fulfill({ response: antwort, headers: { ...antwort.headers(), "content-security-policy": csp } });
-    });
-    const fremd = [], gesperrt = [];
+    const fremd = [];
     p.on("request", (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(ADRESSE) && !r.url().startsWith(SUPABASE)) fremd.push(r.url()); });
-    p.on("console", (m) => { if (/Content Security Policy/i.test(m.text()) && /font|stylesheet/i.test(m.text())) gesperrt.push(m.text()); });
 
     await anmelden(p, "admin@demo.invalid");
     const schriften = await p.evaluate(async () => {
@@ -69,7 +60,7 @@ function schlechteUmbrueche() {
       return [...document.fonts].filter((f) => f.family.includes("Plus Jakarta Sans") && f.status === "loaded").length;
     });
     pruefe(schriften > 0, "Schrift Plus Jakarta Sans ist vom eigenen Server geladen");
-    pruefe(!/google|gstatic/.test(csp), "netlify.toml erlaubt keine Google-Server mehr");
+    pruefe(!/google|gstatic/.test(CSP), "netlify.toml erlaubt keine Google-Server mehr");
 
     await p.evaluate(() => { location.hash = "#mitarbeiter"; });
     await p.waitForSelector("#liste td.kontakt a[href^='mailto:']");
@@ -89,7 +80,6 @@ function schlechteUmbrueche() {
       if (breite !== 1024) pruefe(rest <= 1, `Liste bei ${breite} px: Tabelle rechts nicht abgeschnitten (${rest} px)`);
     }
     pruefe(fremd.length === 0, `Kein Aufruf an fremde Server ${[...new Set(fremd)].join(", ")}`);
-    pruefe(gesperrt.length === 0, `Sicherheits-Einstellungen sperren die Schrift nicht ${gesperrt.slice(0, 1).join("")}`);
     pruefe(p.jsFehler.length === 0, `Keine JavaScript-Fehler ${p.jsFehler.join(" | ")}`);
   } finally {
     await browser.close();
