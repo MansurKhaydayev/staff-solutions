@@ -60,7 +60,7 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
   ziel.onclick = async (e) => {
     const k = e.target.closest("button");
     if (!k) return;
-    if (k.dataset.klaerung) return klaerungZeigen($("#klaerung-bereich"), dv, k.dataset.klaerung, neuLaden);
+    if (k.dataset.klaerung) return klaerungZeigen(k, $("#klaerung-bereich"), dv, k.dataset.klaerung, neuLaden);
     if (k.dataset.abschrift) return dienstzettelAktion($("#dz-bereich"), "abschrift", doks.find((x) => x.id === k.dataset.abschrift), neuLaden);
     const dz = doks.find((x) => x.id === (k.dataset.uebermittelt || k.dataset.ausgehaendigt || k.dataset.neu));
     if (dz && k.dataset.uebermittelt) {
@@ -223,12 +223,16 @@ async function dateiOeffnen(knopf, pfad, herunterladen) {
   }
 }
 
+// Fehlermeldung direkt beim Knopf zeigen (Tabellenzelle oder Listenpunkt), ältere Meldung dort ersetzen
 function alertText(knopf, meldung) {
+  const ort = knopf.closest("td, li") || knopf.parentElement;
+  if (!ort) return;
+  ort.querySelector(":scope > p.fehler[role=alert]")?.remove();
   const p = document.createElement("p");
   p.className = "fehler";
   p.setAttribute("role", "alert");
   p.textContent = meldung;
-  knopf.closest("td")?.append(p);
+  ort.append(p);
 }
 
 // Hochladen-Dialog. vorgabe = { kategorie, bezeichnung, dokumentId, onboardingUnterlageId, ersetzen }
@@ -362,10 +366,15 @@ function vermerkZeigen(form, unterlageId, kopf, bereich, fertig) {
 }
 
 // Klärung mit der Geschäftsführung schließen (nur Büro, mit Vermerk der Entscheidung)
-async function klaerungZeigen(bereich, dv, unterlageId, fertig) {
-  const [kl] = await api.lesen("onboarding_klaerung",
-    `select=id&dienstverhaeltnis_id=eq.${dv}&onboarding_unterlage_id=eq.${unterlageId}&geschlossen_am=is.null`);
-  if (!kl) return;
+async function klaerungZeigen(knopf, bereich, dv, unterlageId, fertig) {
+  let kl;
+  try {
+    [kl] = await api.lesen("onboarding_klaerung",
+      `select=id&dienstverhaeltnis_id=eq.${dv}&onboarding_unterlage_id=eq.${unterlageId}&geschlossen_am=is.null`);
+  } catch (f) {
+    return alertText(knopf, `Klärung konnte nicht geladen werden: ${f.message}`);
+  }
+  if (!kl) return alertText(knopf, "Diese Klärung ist schon geschlossen. Bitte die Seite neu laden.");
   bereich.innerHTML = `
     <form class="dialog" id="klaerung-form" novalidate>
       <h3>Klärung schließen</h3>

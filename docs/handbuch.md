@@ -766,8 +766,13 @@ Technisch: Migrationen 043–046, DB-Tests 22–24, `app/einstellungen_vertrag.j
 
 | Art | Wie | Bestanden, wenn |
 |---|---|---|
-| Einheitstests und Browser-Tests | im Terminal: `tests/lauf.sh` | am Ende „UI-Tests Startseite bestanden“, keine Zeile mit „FEHL“ |
+| Einheitstests und Browser-Tests | im Terminal: `tests/lauf.sh` | am Ende „Alle Tests bestanden.“, keine Zeile mit „FEHL“ |
 | Datenbank-Tests | Inhalt einer Datei aus `supabase/tests/` im Supabase **SQL Editor** ausführen | Ergebnis „alle Tests bestanden“ |
+
+`tests/lauf.sh` lässt alle Tests durchlaufen, auch wenn einer scheitert, und listet am Ende die
+gescheiterten auf (Rückgabewert dann ungleich 0). Die Browser-Tests starten einen kleinen Server auf
+Port 8765; mit `UI_PORT=8790 tests/lauf.sh` nimmt er einen anderen Port, so können zwei Läufe
+gleichzeitig laufen.
 
 Die Datenbank-Tests legen Testpersonen nur innerhalb einer Transaktion an und machen am Ende
 alles rückgängig (`rollback`). Sie brauchen einmalig die Testhilfen aus `supabase/tests/_hilfen.sql`

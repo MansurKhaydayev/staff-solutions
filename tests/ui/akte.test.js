@@ -521,6 +521,24 @@ async function teilKlaerung(browser) {
   pruefe(p.jsFehler.length === 0, `keine JS-Fehler (${p.jsFehler.join("; ")})`);
   await p.close();
 
+  // Klärung wurde inzwischen woanders geschlossen: Hinweis sichtbar direkt beim Knopf (Listenpunkt, keine Tabelle)
+  d.onboarding_stand[1].status = "klaerung";
+  d.onboarding_klaerung[0].geschlossen_am = `${plus(0)}T08:00:00Z`;
+  const q = await neueSeite(browser, d, { rpc });
+  await anmelden(q, "hr@demo.invalid");
+  await q.goto(`${ADRESSE}#akte/d1/dokumente`);
+  await q.waitForSelector("#dokumente-onboarding [data-klaerung='b2']");
+  await q.click("#dokumente-onboarding [data-klaerung='b2']");
+  await q.click("#dokumente-onboarding [data-klaerung='b2']");
+  const hinweis = q.locator("#dokumente-onboarding li.klaerung-aktion p.fehler[role=alert]");
+  await hinweis.first().waitFor();
+  pruefe(await hinweis.count() === 1 && await hinweis.isVisible() && (await hinweis.textContent()).includes("schon geschlossen"),
+    "Hinweis „schon geschlossen“ sichtbar beim Knopf, nur einmal");
+  pruefe(!(await q.$("#klaerung-form")), "kein Formular für geschlossene Klärung");
+  pruefe(q.jsFehler.length === 0, `keine JS-Fehler (${q.jsFehler.join("; ")})`);
+  await q.close();
+  d.onboarding_klaerung[0].geschlossen_am = null;
+
   const sl = await neueSeite(browser, d, { rpc });
   d.onboarding_stand[1].status = "klaerung";
   await anmelden(sl, "sl@demo.invalid");

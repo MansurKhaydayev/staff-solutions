@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 
 const SUPABASE = "https://dzvalpnptlbrogfkunbr.supabase.co";
-const PORT = 8765;
+const PORT = Number(process.env.UI_PORT) || 8765; // UI_PORT erlaubt zwei Testläufe gleichzeitig
 const ADRESSE = `http://localhost:${PORT}/app.html`;
 const WURZEL = `http://localhost:${PORT}/`;
 
