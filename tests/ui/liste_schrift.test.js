@@ -5,7 +5,7 @@
 // Nur erfundene Demo-Daten. Aufruf: NODE_PATH=$(npm root -g) node tests/ui/liste_schrift.test.js app /tmp/ui
 const fs = require("fs");
 const path = require("path");
-const { chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, ADRESSE } = require("./mock.js");
+const { chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, ADRESSE, WURZEL } = require("./mock.js");
 const { startDaten, startRpc } = require("./demo_startseite.js");
 
 const [APP = "app"] = process.argv.slice(2);
@@ -60,7 +60,7 @@ function schlechteUmbrueche() {
       await r.fulfill({ response: antwort, headers: { ...antwort.headers(), "content-security-policy": csp } });
     });
     const fremd = [], gesperrt = [];
-    p.on("request", (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(ADRESSE) && !r.url().startsWith(SUPABASE)) fremd.push(r.url()); });
+    p.on("request", (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(WURZEL) && !r.url().startsWith(SUPABASE)) fremd.push(r.url()); });
     p.on("console", (m) => { if (/Content Security Policy/i.test(m.text()) && /font|stylesheet/i.test(m.text())) gesperrt.push(m.text()); });
 
     await anmelden(p, "admin@demo.invalid");

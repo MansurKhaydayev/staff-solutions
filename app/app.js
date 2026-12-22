@@ -77,7 +77,15 @@ document.addEventListener("DOMContentLoaded", () => {
 async function start() {
   if (!api.angemeldet()) return ansicht("anmeldung");
   try {
+    const demoBis = await demoEnde();
+    if (demoBis && demoBis <= new Date()) {
+      await api.abmelden().catch(() => {});
+      zeigeAnmeldeFehler(`Deine Demo ist am ${demoBis.toLocaleDateString("de-AT")} abgelaufen. ` +
+        "Die Demo-Firma wird gelöscht. Für einen echten Zugang melde dich bitte bei uns.");
+      return ansicht("anmeldung");
+    }
     await stammdatenLaden();
+    demoHinweisZeigen(demoBis);
     ansicht("programm");
     seiteZeigen();
   } catch (fehler) {
@@ -85,6 +93,24 @@ async function start() {
     zeigeAnmeldeFehler(fehler.message);
     ansicht("anmeldung");
   }
+}
+
+// Demo-Zugang von der öffentlichen Startseite: bis wann er gilt (null = echter Zugang)
+async function demoEnde() {
+  try {
+    const bis = await api.funktion("mein_demo_ende");
+    return bis ? new Date(bis) : null;
+  } catch {
+    return null; // ältere Datenbank ohne Demo-Funktion: wie ein echter Zugang
+  }
+}
+
+function demoHinweisZeigen(bis) {
+  const el = $("#demo-hinweis");
+  el.hidden = !bis;
+  if (!bis) return;
+  const tage = Math.max(1, Math.ceil((bis - new Date()) / 86400000));
+  el.textContent = `Demo bis ${bis.toLocaleDateString("de-AT")} · noch ${tage === 1 ? "1 Tag" : `${tage} Tage`}`;
 }
 
 function ansicht(name) {

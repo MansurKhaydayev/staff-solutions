@@ -167,3 +167,22 @@ export async function analysePdf(daten) {
   const name = /filename="([^"]+)"/.exec(antwort.headers.get("content-disposition") || "")?.[1] || "Personalanalyse.pdf";
   return { datei: await antwort.blob(), name };
 }
+
+// Öffentliche Startseite: eigene Demo-Firma für 7 Tage anlegen (ohne Anmeldung).
+// Die Edge Function "demo" legt Zugang und Firma an; danach meldet sich der Browser ganz normal an.
+export async function demoAnlegen(daten) {
+  let antwort;
+  try {
+    antwort = await fetch(`${SUPABASE_URL}/functions/v1/demo`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(daten),
+    });
+  } catch {
+    throw new ApiFehler("Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.", 0);
+  }
+  let d = null;
+  try { d = await antwort.json(); } catch { /* leer */ }
+  if (!antwort.ok) throw new ApiFehler(d?.meldung || "Die Demo konnte gerade nicht angelegt werden. Bitte später noch einmal versuchen.", antwort.status);
+  return d;
+}
