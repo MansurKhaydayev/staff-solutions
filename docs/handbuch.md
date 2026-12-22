@@ -41,7 +41,9 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 
 | Ordner / Datei | Inhalt |
 |---|---|
-| `app/index.html` | Aufbau aller Seiten: Anmeldung, Formular, Liste, Einstellungen |
+| `app/index.html` | Öffentliche Startseite: stellt das Programm vor, mit „Anmelden“ und „Demo probieren“ (Abschnitt 11d) |
+| `app/app.html` | Das Programm: Anmeldung, Formular, Liste, Einstellungen |
+| `app/impressum.html`, `app/datenschutz.html` | Impressum und Datenschutzerklärung (Abschnitt 11d). Platzhalter in [eckigen Klammern] vor dem Start ausfüllen |
 | `app/style.css` | Aussehen: Farben, Schrift, Abstände. Alle Farben stehen oben als Variablen (Glas-Design in Blau) |
 | `app/menue.js` | Menü-Knopf der Seitenleiste auf schmalen Bildschirmen |
 | `app/app.js` | Ablauf der App: Daten laden, Formular, Mitarbeiterliste |
@@ -77,7 +79,7 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 | `netlify.toml` | Einstellungen für Netlify |
 
 **Beispiel:** Du willst den Text „Dienstzettel speichern“ auf dem Knopf ändern.
-Er steht in `app/index.html`. Suche dort nach dem Text, ändere ihn, speichere, fertig.
+Er steht in `app/app.html`. Suche dort nach dem Text, ändere ihn, speichere, fertig.
 
 ---
 
@@ -663,6 +665,58 @@ Mitarbeiterliste, Mitarbeiter sehen dann nichts.
 
 Technisch: Migration 047, DB-Test 25, `app/organigramm.js`, Tests `tests/unit/organigramm.test.mjs` und
 `tests/ui/organigramm.test.js`.
+
+## 11d. Öffentliche Startseite und Demo-Zugang (seit 20.12.2026)
+
+**Was Besucher sehen:** Die Adresse der App (`/`) zeigt jetzt eine Vorstellungsseite (`app/index.html`,
+`willkommen.css`, `willkommen.js`). Oben stehen „Anmelden“ (führt zu `app.html`, der bisherigen Anmeldung)
+und „Demo probieren“. Alte Links wie `/#akte/…` leiten automatisch ins Programm weiter.
+Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
+`NODE_PATH=$(npm root -g) node tests/ui/demo_vorstellung.js app app/bilder`.
+
+**Wie die Demo funktioniert:**
+
+1. Der Besucher gibt Vorname, E-Mail, Passwort und freiwillig einen Firmennamen ein.
+2. Die Edge Function `demo` legt den Zugang an und ruft `demo_firma_anlegen` auf (Migration 048).
+   Die Datenbank kopiert die „Demo Fitness Gruppe“ aus `seed_demo.sql` (Studios, GmbHs, Funktionen,
+   Vorlagen, Texte) und legt 30 erfundene Mitarbeiter an. Der Besucher ist dort Admin.
+3. Danach meldet sich der Browser ganz normal an. In der Seitenleiste steht „Demo bis … · noch n Tage“.
+4. Nach 7 Tagen liefert `app.organisation_id()` für diese Firma nichts mehr, und die Schnittstelle lehnt
+   jede Anfrage dieses Zugangs ab (`public.demo_sperre`, läuft vor jeder Anfrage, eingestellt über
+   `pgrst.db_pre_request`). Nur die Frage nach dem Ende bleibt erlaubt: Die Anmeldung sagt „Deine Demo
+   ist am … abgelaufen“.
+5. Jede Stunde (Zeitplan `demo-aufraeumen` in der Datenbank, pg_cron) ruft die Datenbank die
+   Funktion `demo` mit `{"aktion":"aufraeumen"}` auf. Sie löscht abgelaufene Demos ganz: erst die Dateien,
+   dann in einem Schritt Daten, Firma und Zugang (`demo_loeschen`).
+   Eine Firma, die sich nicht löschen lässt, kommt beim nächsten Lauf zuletzt dran. Gelöscht werden nur
+   Zugänge mit dem Merkmal `app_metadata.demo` (setzt nur die Edge Function).
+   Das Aufräumen von außen geht nur mit dem geheimen Wert (siehe „Einspielen“).
+   Stündlich löscht `demo-reste-loeschen` Demo-Zugänge ohne Firma (älter als 1 Tag) und alte Prüfwerte.
+6. Das Ende der Demo (`demo_bis`) kann im Programm niemand ändern, auch der Demo-Admin nicht. So wird
+   aus einer Demo nie ein kostenloser Dauerzugang.
+
+**Schutz vor Missbrauch:**
+- Der Browser muss vor dem Anlegen eine kleine Rechenaufgabe lösen (1 bis 2 Sekunden, gilt 10 Minuten).
+  Für Programme, die tausende Demos anlegen wollen, wird das teuer.
+- Höchstens 50 Demos pro Tag insgesamt und 3 pro Anschluss. Geprüft wird VOR dem Anlegen des Zugangs
+  (`demo_platz_reservieren`). Die Adresse wird nicht gespeichert, nur ein Prüfwert (HMAC mit geheimem
+  Schlüssel und Tagesdatum) in `app.demo_anfrage`. Diese Einträge werden nach 2 Tagen gelöscht.
+- Ein für Menschen unsichtbares Lockfeld im Formular.
+- Echte Firmen (ohne `demo_bis`) kann `demo_loeschen` nie löschen.
+
+**Impressum und Datenschutz:** `impressum.html` und `datenschutz.html` stammen von der Rolle Recht &
+Datenschutz. Vor dem Start müssen alle Platzhalter in [eckigen Klammern] ausgefüllt werden (Anschrift,
+E-Mail, Telefon, Gewerbe, Behörde, WKO, Datum, Log-Dauer bei Netlify). Ändert sich etwas an der Demo
+(Dauer, Daten, Dienste), muss die Datenschutzerklärung mit. Verlinkt sind beide unten auf der Startseite,
+auf der Anmeldung und im Demo-Formular.
+
+**Einspielen:** Migration `048_demo_zugang` einspielen (legt auch die beiden Zeitpläne und die Sperre an
+der Schnittstelle an), dann die Edge Function `demo` mit **verify_jwt = aus** hochladen (Besucher haben
+noch keinen Zugang). Einen langen Zufallswert erzeugen und zweimal hinterlegen, nie im Code:
+im Vault (`select vault.create_secret('<wert>', 'demo_aufraeumen');`) und bei der Edge Function als
+Geheimnis `DEMO_AUFRAEUMEN_SCHLUESSEL`. Empfohlen: einen zweiten Zufallswert als `DEMO_HMAC_SCHLUESSEL`. Die Vorlage
+„Demo Fitness Gruppe“ muss in der Datenbank stehen (`seed_demo.sql`). Datenbank-Test:
+`supabase/tests/26_demo_zugang.sql`.
 
 ## 11b. Der Dienstvertrag (seit 19.12.2026)
 

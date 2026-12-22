@@ -17,7 +17,7 @@ später Zeiterfassung, Urlaub, Krankenstand und Auswertungen.
 | `supabase/seed_demo.sql` | Erfundene Demo-Firma „Demo Fitness Gruppe“ (kann mehrfach ausgeführt werden) |
 | `vorlagen/demo/` | Demo-Vorlagen mit Platzhaltern wie `{{name}}` |
 | `generator/` | Werkzeuge zum Vorbereiten und Befüllen von Vorlagen |
-| `app/` | Web-App (ohne zusätzliche Bibliotheken): Anmeldung, Dienstzettel erfassen, Mitarbeiterliste |
+| `app/` | Web-App (ohne zusätzliche Bibliotheken): öffentliche Startseite mit Demo (`index.html`), das Programm selbst (`app.html`) |
 
 ## App lokal starten
 

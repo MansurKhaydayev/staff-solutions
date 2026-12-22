@@ -3,7 +3,7 @@
 //    Sicherheits-Einstellungen aus netlify.toml.
 // 2. Telefon und E-Mail in der Mitarbeiterliste brechen nie mitten im Wort um.
 // Nur erfundene Demo-Daten. Aufruf: NODE_PATH=$(npm root -g) node tests/ui/liste_schrift.test.js app /tmp/ui
-const { CSP, chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, ADRESSE } = require("./mock.js");
+const { CSP, chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, WURZEL } = require("./mock.js");
 const { startDaten, startRpc } = require("./demo_startseite.js");
 
 const [APP = "app"] = process.argv.slice(2);
@@ -52,7 +52,7 @@ function schlechteUmbrueche() {
     const p = await neueSeite(browser, d, { rpc });
 
     const fremd = [];
-    p.on("request", (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(ADRESSE) && !r.url().startsWith(SUPABASE)) fremd.push(r.url()); });
+    p.on("request", (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(WURZEL) && !r.url().startsWith(SUPABASE)) fremd.push(r.url()); });
 
     await anmelden(p, "admin@demo.invalid");
     const schriften = await p.evaluate(async () => {

@@ -7,7 +7,8 @@ const path = require("path");
 
 const SUPABASE = "https://dzvalpnptlbrogfkunbr.supabase.co";
 const PORT = 8765;
-const ADRESSE = `http://localhost:${PORT}/`;
+const ADRESSE = `http://localhost:${PORT}/app.html`;
+const WURZEL = `http://localhost:${PORT}/`;
 
 const heute = new Date();
 const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -71,8 +72,8 @@ function starteServer(app) {
     const datei = path.join(wurzel, req.url === "/" ? "index.html" : decodeURIComponent(req.url.split("?")[0]));
     if (!datei.startsWith(wurzel) || !fs.existsSync(datei) || fs.statSync(datei).isDirectory()) { res.writeHead(404); return res.end(); }
     const typ = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml",
-      ".woff2": "font/woff2" }[path.extname(datei)];
-    res.writeHead(200, { "Content-Type": typ.startsWith("font/") ? typ : `${typ}; charset=utf-8`, "Content-Security-Policy": CSP });
+      ".woff2": "font/woff2", ".jpg": "image/jpeg", ".png": "image/png" }[path.extname(datei)] ?? "application/octet-stream";
+    res.writeHead(200, { "Content-Type": /^(font|image)\//.test(typ) ? typ : `${typ}; charset=utf-8`, "Content-Security-Policy": CSP });
     fs.createReadStream(datei).pipe(res);
   });
   return new Promise((r) => server.listen(PORT, () => r(server)));
@@ -140,6 +141,7 @@ async function neueSeite(browser, daten, optionen = {}) {
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.slice("/rest/v1/rpc/".length);
       const h = optionen.rpc && optionen.rpc[name];
+      if (!h && name === "mein_demo_ende") return json(optionen.demoBis ?? null); // echter Zugang, außer der Test sagt anderes
       if (!h) return json({ message: `RPC ${name} nicht simuliert` }, 404);
       const a = await h(body || {}, page);
       if (a && typeof a.status === "number") return json(a.body, a.status);
@@ -181,7 +183,7 @@ function pruefer() {
   return { pruefe, ende };
 }
 
-module.exports = { CSP, chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, plus, ADRESSE };
+module.exports = { CSP, chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, plus, ADRESSE, WURZEL };
 
 // Rauchtest: Anmelden als Personalbüro, Startseite sichtbar, Dienstzettel erreichbar, keine JS-Fehler
 if (require.main === module) {

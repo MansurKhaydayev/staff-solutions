@@ -3,608 +3,301 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Staff-Solutions</title>
+  <title>Staff-Solutions · Personalverwaltung für Betriebe mit vielen Standorten</title>
+  <meta name="description" content="Dienstzettel, Unterschriften am iPad, Personalakten, Fristen und Kennzahlen an einem Ort. Für Betriebe mit vielen Standorten und viel Wechsel im Team. 7 Tage kostenlos testen.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="schrift/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="startseite.css">
-  <script type="module" src="app.js"></script>
+  <link rel="stylesheet" href="willkommen.css">
+  <script type="module" src="willkommen.js"></script>
 </head>
-<body>
+<body class="v-seite">
 
-  <!-- Anmeldung -->
-  <main id="ansicht-anmeldung" class="anmeldung" hidden>
-    <section class="anmelde-willkommen">
-      <p class="anmelde-marke"><img class="marke-zeichen" src="logo.svg" alt="" width="40" height="48"><span class="marke-text"><span class="marke-staff">Staff</span><span class="marke-solutions">Solutions</span></span></p>
-      <h1 class="anmelde-gruss"><span id="tagesgruss">Schön, dass du da bist</span>.</h1>
-      <p class="anmelde-satz">Dienstzettel, Unterschriften und Personalakten deines Teams an einem Ort, und nichts geht mehr verloren.</p>
-      <ul class="anmelde-punkte">
-        <li><span aria-hidden="true">✓</span>Unterschreiben direkt am iPad</li>
-        <li><span aria-hidden="true">✓</span>Fristen und offene Punkte immer im Blick</li>
-        <li><span aria-hidden="true">✓</span>Jede Änderung bleibt nachvollziehbar</li>
-      </ul>
+  <a class="v-sprung" href="#inhalt">Zum Inhalt springen</a>
+
+  <!-- Leiste oben: Marke, Abschnitte, Anmelden und Demo -->
+  <header class="v-leiste">
+    <a class="v-marke" href="#oben" aria-label="Staff-Solutions, nach oben">
+      <img class="marke-zeichen" src="logo.svg" alt="" width="32" height="38">
+      <span class="marke-text"><span class="marke-staff">Staff</span><span class="marke-solutions">Solutions</span></span>
+    </a>
+    <nav class="v-abschnitte" aria-label="Abschnitte">
+      <a href="#funktionen">Funktionen</a>
+      <a href="#ablauf">So funktioniert's</a>
+      <a href="#sicherheit">Sicherheit</a>
+      <a href="#fragen">Fragen</a>
+    </nav>
+    <div class="v-leiste-knoepfe">
+      <a class="knopf knopf-leise v-anmelden" href="app.html" id="knopf-anmelden">Anmelden</a>
+      <a class="knopf knopf-haupt v-demo-knopf" href="#demo" data-demo>Demo probieren</a>
+    </div>
+  </header>
+
+  <main id="inhalt">
+
+    <!-- Hauptbereich -->
+    <section class="v-held" id="oben" aria-labelledby="held-titel">
+      <div class="v-held-text">
+        <p class="v-zeile">Personalverwaltung für Betriebe mit vielen Standorten</p>
+        <h1 id="held-titel">Neue Leute im Team. <span>Ohne Zettelchaos.</span></h1>
+        <p class="v-satz">Dienstzettel, Dienstverträge, Unterschriften und Personalakten an einem Ort.
+          Die Leitung vor Ort erfasst am Handy, das Büro prüft, der neue Mitarbeiter unterschreibt am iPad.
+          Und nichts geht mehr verloren.</p>
+        <div class="v-held-knoepfe">
+          <a class="knopf knopf-haupt v-gross" href="#demo" data-demo>7 Tage kostenlos testen</a>
+          <a class="knopf knopf-leise v-gross" href="#funktionen">Funktionen ansehen</a>
+        </div>
+        <p class="v-klein">Mit einer erfundenen Demo-Firma. Keine Kreditkarte, kein Abo, endet von selbst.</p>
+      </div>
+      <figure class="v-held-bild">
+        <div class="v-fenster">
+          <div class="v-fenster-leiste" aria-hidden="true"><i></i><i></i><i></i></div>
+          <picture>
+            <source srcset="bilder/start-dunkel.jpg" media="(prefers-color-scheme: dark)">
+            <img src="bilder/start-hell.jpg" width="1280" height="820" alt="Startseite von Staff-Solutions mit Personalstand, Eintritten, Austritten und Fluktuation des Monats">
+          </picture>
+        </div>
+        <div class="v-handy" aria-hidden="true">
+          <picture>
+            <source srcset="bilder/mappe-dunkel.jpg" media="(prefers-color-scheme: dark)">
+            <img src="bilder/mappe-hell.jpg" width="390" height="844" alt="">
+          </picture>
+        </div>
+      </figure>
     </section>
-    <form id="anmelde-formular" class="anmelde-karte" novalidate>
-      <h2 class="anmelde-titel">Willkommen zurück</h2>
-      <p class="anmelde-text">Melde dich mit deinem Zugang an.</p>
-      <label class="feld">
-        <span>E-Mail</span>
-        <input type="email" name="email" autocomplete="username" required>
-      </label>
-      <label class="feld">
-        <span>Passwort</span>
-        <input type="password" name="passwort" autocomplete="current-password" required>
-      </label>
-      <p class="fehler" id="anmelde-fehler" role="alert" hidden></p>
-      <button type="submit" class="knopf knopf-haupt">Anmelden</button>
-    </form>
+
+    <!-- Kurze Vorteile -->
+    <ul class="v-band" aria-label="Auf einen Blick">
+      <li><span aria-hidden="true">✓</span>Unterschreiben direkt am iPad</li>
+      <li><span aria-hidden="true">✓</span>Fristen rechnet das System</li>
+      <li><span aria-hidden="true">✓</span>Jede Änderung nachvollziehbar</li>
+      <li><span aria-hidden="true">✓</span>Daten in der EU</li>
+    </ul>
+
+    <!-- Funktionen -->
+    <section class="v-abschnitt" id="funktionen" aria-labelledby="funktionen-titel">
+      <p class="v-zeile">Funktionen</p>
+      <h2 id="funktionen-titel">Alles, was zwischen Bewerbung und Austritt passiert</h2>
+      <p class="v-einleitung">Gemacht für Studios, Filialen und Standorte mit vielen Wechseln im Team. Jede Rolle sieht genau das, was sie braucht.</p>
+      <div class="v-raster">
+        <article class="v-karte">
+          <span class="v-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+          <h3>Dienstzettel in Minuten</h3>
+          <p>Die Leitung vor Ort erfasst neue Mitarbeiter am Handy oder iPad. Probezeit, Befristung und Brutto ermittelt das System selbst und prüft, ob alles da ist.</p>
+        </article>
+        <article class="v-karte">
+          <span class="v-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg></span>
+          <h3>Unterschreiben am iPad</h3>
+          <p>Dienstzettel, Dienstvertrag und Unterlagen in einer Mappe. Jede Unterschrift wird mit Ort und Zeitpunkt gespeichert und ist danach unveränderbar.</p>
+        </article>
+        <article class="v-karte">
+          <span class="v-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+          <h3>Digitale Personalakte</h3>
+          <p>Stammdaten, Verlauf, Stunden, Lohn, Dokumente und Protokoll für jede Person. Gesucht ist sie mit Strg+K in einer Sekunde.</p>
+        </article>
+        <article class="v-karte">
+          <span class="v-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg></span>
+          <h3>Fristen und offene Punkte</h3>
+          <p>Noch nicht angemeldet, Probezeit endet, Befristung läuft aus: Die Startseite zeigt, was in den nächsten 30 Tagen ansteht.</p>
+        </article>
+        <article class="v-karte">
+          <span class="v-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h11M10 7l5 5-5 5"/><path d="M15 4h4a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 19 20h-4"/></svg></span>
+          <h3>Austritt sauber erledigt</h3>
+          <p>Austritt melden, PDF für die Lohnverrechnung erzeugen und gesammelt an das Lohnbüro schicken. Stornos bleiben nachvollziehbar.</p>
+        </article>
+        <article class="v-karte">
+          <span class="v-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+          <h3>Kennzahlen auf einen Blick</h3>
+          <p>Personalstand, Eintritte, Austritte, Fluktuation und Frühfluktuation je Monat und Standort. Auf Knopfdruck als PDF.</p>
+        </article>
+        <article class="v-karte">
+          <span class="v-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="2.5" y="16" width="6" height="5" rx="1.2"/><rect x="15.5" y="16" width="6" height="5" rx="1.2"/><path d="M12 8v4M5.5 16v-2.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5V16"/></svg></span>
+          <h3>Organigramm</h3>
+          <p>Wer leitet welches Studio, welche Region hat noch keine Leitung, wer ist wem zugeordnet. Immer aktuell, ohne extra Pflege.</p>
+        </article>
+        <article class="v-karte">
+          <span class="v-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M17 11l2 2 3.5-4"/></svg></span>
+          <h3>Rollen und Rechte</h3>
+          <p>Büro, Regionalleitung, Studioleitung, Mitarbeiter: Jede Rolle sieht nur ihren Bereich. Welche Rolle was darf, stellst du selbst ein.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Bilder mit Erklärung -->
+    <section class="v-abschnitt v-zeigen" aria-labelledby="zeigen-1">
+      <div class="v-zeigen-text">
+        <p class="v-zeile">Personalakte</p>
+        <h2 id="zeigen-1">Eine Akte pro Person. Mit allem, was dazugehört.</h2>
+        <p>Vom ersten Dienstzettel bis zum Austritt: Änderungen an Stunden, Lohn oder Adresse laufen über einen kurzen Antrag,
+          und jede Änderung steht im Protokoll, mit wem und wann.</p>
+        <ul class="v-haken">
+          <li>Verlauf mit allen Verträgen und Änderungen</li>
+          <li>Dokumente und Unterschriften an einem Ort</li>
+          <li>Sozialversicherungsnummer und Bankdaten nur für das Büro</li>
+        </ul>
+      </div>
+      <figure class="v-fenster v-zeigen-bild">
+        <div class="v-fenster-leiste" aria-hidden="true"><i></i><i></i><i></i></div>
+        <picture>
+          <source srcset="bilder/akte-dunkel.jpg" media="(prefers-color-scheme: dark)">
+          <img src="bilder/akte-hell.jpg" width="1180" height="820" loading="lazy" alt="Personalakte einer erfundenen Mitarbeiterin mit Übersicht, Verlauf und offenen Punkten">
+        </picture>
+      </figure>
+    </section>
+
+    <section class="v-abschnitt v-zeigen v-zeigen-andersrum" aria-labelledby="zeigen-2">
+      <div class="v-zeigen-text">
+        <p class="v-zeile">Team</p>
+        <h2 id="zeigen-2">Das ganze Team, sortiert nach Standort.</h2>
+        <p>Die Mitarbeiterliste zeigt, wer wo arbeitet, wer neu ist und wo eine Frist naht.
+          Filtern, suchen und als Excel herunterladen, so wie es die eigene Rolle erlaubt.</p>
+        <ul class="v-haken">
+          <li>Filter nach Standort, Funktion und Beschäftigungsart</li>
+          <li>Hinweise auf Probezeit und Befristung direkt in der Liste</li>
+          <li>Funktioniert am PC, am iPad und am Handy</li>
+        </ul>
+      </div>
+      <figure class="v-fenster v-zeigen-bild">
+        <div class="v-fenster-leiste" aria-hidden="true"><i></i><i></i><i></i></div>
+        <picture>
+          <source srcset="bilder/team-dunkel.jpg" media="(prefers-color-scheme: dark)">
+          <img src="bilder/team-hell.jpg" width="1180" height="820" loading="lazy" alt="Mitarbeiterliste einer erfundenen Firma mit Standorten, Funktionen und Fristen">
+        </picture>
+      </figure>
+    </section>
+
+    <!-- Ablauf -->
+    <section class="v-abschnitt" id="ablauf" aria-labelledby="ablauf-titel">
+      <p class="v-zeile">So funktioniert's</p>
+      <h2 id="ablauf-titel">Vom ersten Gespräch bis zur fertigen Akte</h2>
+      <ol class="v-schritte">
+        <li>
+          <span class="v-nummer" aria-hidden="true">1</span>
+          <h3>Erfassen</h3>
+          <p>Die Studioleitung trägt die Angaben aus dem Gespräch ein. Fehlt etwas, sagt das Formular es sofort.</p>
+        </li>
+        <li>
+          <span class="v-nummer" aria-hidden="true">2</span>
+          <h3>Prüfen und anmelden</h3>
+          <p>Das Büro sieht den neuen Eintritt in den offenen Punkten, prüft und vermerkt die Anmeldung.</p>
+        </li>
+        <li>
+          <span class="v-nummer" aria-hidden="true">3</span>
+          <h3>Unterschreiben</h3>
+          <p>Der neue Mitarbeiter liest und unterschreibt am iPad. Alles landet automatisch in seiner Akte.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Sicherheit -->
+    <section class="v-abschnitt" id="sicherheit" aria-labelledby="sicherheit-titel">
+      <p class="v-zeile">Sicherheit</p>
+      <h2 id="sicherheit-titel">Personaldaten gehören geschützt</h2>
+      <div class="v-raster v-raster-drei">
+        <article class="v-karte">
+          <h3>Gespeichert in der EU</h3>
+          <p>Die Daten liegen in einem Rechenzentrum in der Europäischen Union (Irland).</p>
+        </article>
+        <article class="v-karte">
+          <h3>Rechte in der Datenbank</h3>
+          <p>Wer was sehen darf, regelt die Datenbank selbst. Auch wer die Oberfläche umgeht, bekommt keine fremden Daten.</p>
+        </article>
+        <article class="v-karte">
+          <h3>Lückenloses Protokoll</h3>
+          <p>Jede Änderung, jeder Download und jede Unterschrift wird mit Person und Zeitpunkt vermerkt.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Demo -->
+    <section class="v-abschnitt v-aufruf" aria-labelledby="aufruf-titel">
+      <h2 id="aufruf-titel">Probier es eine Woche lang aus.</h2>
+      <p>Du bekommst eine eigene Demo-Firma mit Standorten, Funktionen und erfundenen Mitarbeitern.
+        Klick dich durch, leg Leute an, unterschreib am iPad. Nach 7 Tagen wird alles gelöscht.</p>
+      <div class="v-held-knoepfe">
+        <a class="knopf knopf-haupt v-gross v-hell" href="#demo" data-demo>Demo jetzt starten</a>
+        <a class="knopf knopf-leise v-gross v-auf-dunkel" href="app.html">Ich habe schon einen Zugang</a>
+      </div>
+    </section>
+
+    <!-- Fragen -->
+    <section class="v-abschnitt v-fragen" id="fragen" aria-labelledby="fragen-titel">
+      <p class="v-zeile">Fragen</p>
+      <h2 id="fragen-titel">Häufige Fragen</h2>
+      <details>
+        <summary>Was ist in der Demo enthalten?</summary>
+        <p>Eine erfundene Firma mit mehreren GmbHs, Standorten, Funktionen und Mitarbeitern. Du bist dort Administrator und kannst alle Funktionen ausprobieren.</p>
+      </details>
+      <details>
+        <summary>Was passiert nach 7 Tagen?</summary>
+        <p>Der Demo-Zugang endet von selbst. Die Demo-Firma und dein Demo-Zugang werden danach gelöscht. Es entstehen keine Kosten.</p>
+      </details>
+      <details>
+        <summary>Darf ich in der Demo echte Daten eingeben?</summary>
+        <p>Bitte nicht. Die Demo ist zum Ausprobieren gedacht, verwende nur erfundene Namen und Angaben.</p>
+      </details>
+      <details>
+        <summary>Brauche ich eine App?</summary>
+        <p>Nein. Staff-Solutions läuft im Browser, am PC, am iPad und am Handy. Es muss nichts installiert werden.</p>
+      </details>
+      <details>
+        <summary>Ich habe schon einen Zugang. Wo melde ich mich an?</summary>
+        <p>Oben rechts auf <a href="app.html">Anmelden</a> klicken. Deinen Zugang bekommst du vom Personalbüro deiner Firma.</p>
+      </details>
+    </section>
   </main>
 
-  <!-- Programm -->
-  <div id="ansicht-programm" hidden>
-    <header class="kopf">
-      <div class="kopf-oben">
-        <span class="marke marke-klein"><img class="marke-zeichen" src="logo.svg" alt="" width="40" height="48"><span class="marke-text"><span class="marke-staff">Staff</span><span class="marke-solutions">Solutions</span></span></span>
-        <button type="button" class="menue-knopf" id="menue-knopf" aria-expanded="false" aria-controls="hauptnavigation">Menü</button>
+  <footer class="v-fuss">
+    <span class="v-marke v-marke-fuss">
+      <img class="marke-zeichen" src="logo.svg" alt="" width="28" height="34">
+      <span class="marke-text"><span class="marke-staff">Staff</span><span class="marke-solutions">Solutions</span></span>
+    </span>
+    <nav aria-label="Weitere Links">
+      <a href="app.html">Anmelden</a>
+      <a href="#demo" data-demo>Demo probieren</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="datenschutz.html">Datenschutz</a>
+    </nav>
+    <p>© <span id="jahr">2026</span> Staff-Solutions</p>
+  </footer>
+
+  <!-- Demo-Zugang anlegen -->
+  <dialog class="v-dialog" id="demo-dialog" aria-labelledby="demo-titel">
+    <form id="demo-formular" class="v-demo-formular" novalidate>
+      <div class="v-dialog-kopf">
+        <h2 id="demo-titel">Demo für 7 Tage starten</h2>
+        <button type="button" class="v-schliessen" id="demo-schliessen" aria-label="Schließen">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
       </div>
-      <div class="kopf-menue" id="hauptnavigation">
-      <div class="schnellsuche" role="search">
-        <label class="sr-only" for="schnellsuche">Mitarbeiter suchen</label>
-        <svg class="symbol schnellsuche-lupe" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-        <input type="search" id="schnellsuche" role="combobox" aria-autocomplete="list" aria-expanded="false"
-          aria-controls="schnellsuche-treffer" placeholder="Suchen (Strg+K)" autocomplete="off" spellcheck="false">
-        <ul id="schnellsuche-treffer" class="schnellsuche-treffer" role="listbox" aria-label="Gefundene Mitarbeiter"></ul>
-        <p id="schnellsuche-status" class="sr-only" aria-live="polite"></p>
-      </div>
-      <nav class="navigation" aria-label="Hauptnavigation">
-        <a href="#start" data-ziel="start"><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M6 10v9.5h12V10"/></svg><span>Startseite</span></a>
-        <a href="#erfassen" data-ziel="erfassen"><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Neuer Mitarbeiter</span></a>
-        <a href="#mitarbeiter" data-ziel="mitarbeiter"><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></svg><span>Mitarbeiter</span></a>
-        <a href="#auswertung" data-ziel="auswertung"><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-4M12 16V7M17 16v-7"/></svg><span>Auswertung</span></a>
-        <a href="#organigramm" data-ziel="organigramm" hidden><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="2.5" y="16" width="6" height="5" rx="1.2"/><rect x="15.5" y="16" width="6" height="5" rx="1.2"/><path d="M12 8v4M5.5 16v-2.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5V16"/></svg><span>Organigramm</span></a>
-        <a href="#offen" data-ziel="offen" hidden><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16v.5"/></svg><span>Offene Punkte</span></a>
-        <a href="#unterschreiben" data-ziel="unterschreiben" hidden><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg><span>Zu unterschreiben</span></a>
-        <a href="#einstellungen" data-ziel="einstellungen" hidden><svg class="symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Einstellungen</span></a>
-      </nav>
-      <div class="kopf-unten">
-        <span class="wer" id="wer"></span>
-        <button type="button" class="knopf knopf-leise" id="abmelden">Abmelden</button>
-      </div>
-      </div>
-    </header>
-
-    <!-- Startseite: was ansteht und vier Kernzahlen -->
-    <main id="seite-start" class="seite startseite" hidden>
-      <div class="start-kopf">
-        <div>
-          <h1>Startseite</h1>
-          <p id="start-untertitel"></p>
-        </div>
-      </div>
-      <div id="start-inhalt" aria-live="polite"></div>
-    </main>
-
-    <!-- Auswertung: alle Kennzahlen, Diagramme, Monatstabelle und PDF -->
-    <main id="seite-auswertung" class="seite startseite auswertung" hidden>
-      <div class="start-kopf">
-        <div>
-          <h1>Auswertung</h1>
-          <p id="aw-untertitel"></p>
-        </div>
-        <form id="aw-steuerung" class="start-steuerung">
-          <label>Jahr <select name="jahr"></select></label>
-          <label>Monat <select name="monat"></select></label>
-          <label>Arbeitsort <select name="arbeitsort"></select></label>
-          <button type="button" class="knopf-pdf" id="aw-pdf" hidden>PDF herunterladen</button>
-        </form>
-      </div>
-      <p class="fehler" id="aw-pdf-meldung" role="alert" hidden></p>
-      <div id="aw-inhalt" aria-live="polite"></div>
-    </main>
-
-    <!-- Dienstzettel erfassen -->
-    <main id="seite-erfassen" class="seite" hidden>
-      <h1 class="seitentitel">Dienstzettel erfassen</h1>
-      <p class="einleitung">Trag die Angaben aus dem Gespräch mit dem neuen Mitarbeiter ein.
-        Alle Felder sind Pflicht, außer sie sind als freiwillig gekennzeichnet.
-        Was rechts <mark>markiert</mark> ist, ermittelt das System selbst.</p>
-
-      <form id="dienstzettel" class="erfassung" novalidate>
-        <div class="formular">
-
-          <fieldset>
-            <legend>Anstellung</legend>
-            <div class="reihe">
-              <label class="feld breit">
-                <span>Funktion</span>
-                <select name="funktion" required></select>
-              </label>
-              <label class="feld breit">
-                <span>Arbeitsort</span>
-                <select name="standort" required></select>
-              </label>
-            </div>
-            <div class="reihe">
-              <label class="feld">
-                <span>Dienstantritt</span>
-                <input type="date" name="eintritt" required>
-              </label>
-              <label class="feld">
-                <span>Beschäftigungsart</span>
-                <select name="beschaeftigungsart" required>
-                  <option value="">Bitte wählen</option>
-                  <option value="vollzeit">Vollzeit</option>
-                  <option value="teilzeit">Teilzeit</option>
-                  <option value="geringfuegig">Geringfügig</option>
-                </select>
-              </label>
-              <label class="feld schmal">
-                <span>Stunden pro Woche</span>
-                <input type="number" name="wochenstunden" min="1" max="60" step="0.5" inputmode="decimal" required>
-              </label>
-              <label class="feld schmal">
-                <span>Arbeitstage pro Woche</span>
-                <input type="number" name="arbeitstage" min="1" max="6" step="1" inputmode="numeric" required>
-              </label>
-            </div>
-            <label class="ankreuzen">
-              <input type="checkbox" name="dringend">
-              Dringende Anmeldung (Dienstantritt vor dem frühesten Termin)
-            </label>
-            <div id="dringend-grund-feld" class="dringend-grund" hidden>
-              <label class="feld breit">
-                <span>Grund für die dringende Anmeldung</span>
-                <input name="dringend_grund" maxlength="300" autocomplete="off">
-              </label>
-              <p class="hinweis">Mit dem Grund übernimmst du die Verantwortung, dass die Anmeldung rechtzeitig erledigt wird.
-                Erst arbeiten lassen, wenn in der Akte „angemeldet“ steht.</p>
-            </div>
-            <p class="rechnung" id="rechnung-stunden" hidden></p>
-          </fieldset>
-
-          <fieldset>
-            <legend>Person</legend>
-            <div class="reihe">
-              <label class="feld schmal">
-                <span>Anrede</span>
-                <select name="anrede" required>
-                  <option value="">Wählen</option>
-                  <option>Frau</option>
-                  <option>Herr</option>
-                  <option>Divers</option>
-                </select>
-              </label>
-              <label class="feld">
-                <span>Vorname</span>
-                <input name="vorname" autocomplete="off" required>
-              </label>
-              <label class="feld">
-                <span>Nachname</span>
-                <input name="nachname" autocomplete="off" required>
-              </label>
-              <label class="feld">
-                <span>Geburtsdatum</span>
-                <input type="date" name="geburtsdatum" required>
-              </label>
-            </div>
-            <div class="reihe">
-              <label class="feld breit">
-                <span>Straße und Hausnummer</span>
-                <input name="strasse" autocomplete="off" required>
-              </label>
-              <label class="feld schmal">
-                <span>PLZ</span>
-                <input name="plz" inputmode="numeric" maxlength="5" autocomplete="off" required>
-              </label>
-              <label class="feld">
-                <span>Ort</span>
-                <input name="ort" autocomplete="off" required>
-              </label>
-            </div>
-            <div class="reihe">
-              <label class="feld">
-                <span>Telefon</span>
-                <input type="tel" name="telefon" autocomplete="off" placeholder="+43 660 1234567" required>
-              </label>
-              <label class="feld">
-                <span>E-Mail</span>
-                <input type="email" name="email" autocomplete="off" required>
-              </label>
-              <label class="feld">
-                <span>Staatsangehörigkeit</span>
-                <input name="staatsangehoerigkeit" list="staaten" autocomplete="off" required>
-              </label>
-              <datalist id="staaten">
-                <option>Österreich</option><option>Deutschland</option><option>Ungarn</option>
-                <option>Slowakei</option><option>Slowenien</option><option>Kroatien</option>
-                <option>Bosnien und Herzegowina</option><option>Serbien</option><option>Rumänien</option>
-                <option>Polen</option><option>Tschechien</option><option>Italien</option>
-                <option>Türkei</option><option>Ukraine</option><option>Syrien</option><option>Afghanistan</option>
-              </datalist>
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend>Entgelt</legend>
-            <div class="reihe">
-              <label class="feld">
-                <span>Netto pro Monat (€)</span>
-                <input type="number" name="netto" min="0" step="0.01" inputmode="decimal" required>
-              </label>
-              <label class="feld" id="feld-zulage" hidden>
-                <span>Leiterzulage netto (€), freiwillig</span>
-                <input type="number" name="leiterzulage" min="0" step="0.01" inputmode="decimal">
-              </label>
-            </div>
-            <label class="ankreuzen">
-              <input type="checkbox" name="sonderzahlung">
-              <span>13. und 14. Gehalt vereinbart</span>
-            </label>
-          </fieldset>
-
-          <fieldset>
-            <legend>Für die Lohnverrechnung</legend>
-            <p class="einleitung klein">Diese Angaben sieht nach dem Speichern nur das Personalbüro.</p>
-            <div class="reihe">
-              <label class="feld">
-                <span>Versicherungsnummer</span>
-                <input name="sv_nummer" inputmode="numeric" autocomplete="off" placeholder="1238 010190" required>
-              </label>
-              <label class="feld breit">
-                <span>IBAN</span>
-                <input name="iban" autocomplete="off" placeholder="AT61 1904 3002 3457 3201" required>
-              </label>
-              <label class="feld schmal">
-                <span>BIC, freiwillig</span>
-                <input name="bic" autocomplete="off">
-              </label>
-            </div>
-            <label class="ankreuzen">
-              <input type="checkbox" name="sv_nachreichen">
-              <span>Noch keine Versicherungsnummer, wird nachgereicht</span>
-            </label>
-          </fieldset>
-        </div>
-
-        <!-- Was das System selbst einträgt -->
-        <aside class="ableitung" aria-labelledby="ableitung-titel" aria-live="polite">
-          <h2 id="ableitung-titel">Trägt das System ein</h2>
-          <dl>
-            <div><dt>Arbeitgeber</dt><dd id="a-gmbh"><span class="leer">Arbeitsort wählen</span></dd></div>
-            <div><dt>Arbeitsort im Vertrag</dt><dd id="a-arbeitsort"><span class="leer">Arbeitsort wählen</span></dd></div>
-            <div><dt>Befristet bis</dt><dd id="a-befristung"><span class="leer">Dienstantritt eintragen</span></dd></div>
-            <div><dt>Brutto pro Monat</dt><dd id="a-brutto"><span class="leer">Netto eintragen</span></dd></div>
-            <div><dt>Einzelvereinbarungen</dt><dd id="a-vereinbarungen"><span class="leer">keine</span></dd></div>
-          </dl>
-          <p class="fehler" id="speicher-fehler" role="alert" hidden></p>
-          <button type="submit" class="knopf knopf-haupt" id="speichern">Dienstzettel speichern</button>
-        </aside>
-      </form>
-
-      <section id="gespeichert" class="gespeichert" hidden tabindex="-1">
-        <h2>Dienstzettel gespeichert</h2>
-        <p id="gespeichert-text"></p>
-        <div class="knopf-reihe">
-          <a href="#mitarbeiter" class="knopf knopf-haupt" id="mappe-oeffnen">Unterschriftsmappe öffnen</a>
-          <button type="button" class="knopf knopf-leise" id="naechster">Nächsten Mitarbeiter erfassen</button>
-          <a href="#mitarbeiter" class="knopf knopf-leise">Zur Mitarbeiterliste</a>
-        </div>
-      </section>
-    </main>
-
-    <!-- Mitarbeiterliste -->
-    <main id="seite-mitarbeiter" class="seite" hidden>
-      <h1 class="seitentitel">Mitarbeiter</h1>
-
-      <form class="filter" id="filter" role="search">
-        <label class="feld suche">
-          <span>Suchen</span>
-          <input type="search" name="suche" placeholder="Name eingeben" autocomplete="off">
-        </label>
-        <label class="feld">
-          <span>Arbeitsort</span>
-          <select name="standort"><option value="">Alle</option></select>
-        </label>
-        <label class="feld">
-          <span>Zeigen</span>
-          <select name="status">
-            <option value="aktiv">Aktive Mitarbeiter</option>
-            <option value="neu">Neu in den letzten 14 Tagen</option>
-            <option value="befristung">Befristung endet in 30 Tagen</option>
-            <option value="einaus">Ein- und Austritte</option>
-            <option value="ausgetreten">Ehemalige</option>
-            <option value="alle">Alle inkl. ehemalige</option>
-          </select>
-        </label>
-        <label class="feld" data-zeitraum hidden><span>Von</span><input type="date" name="von"></label>
-        <label class="feld" data-zeitraum hidden><span>Bis</span><input type="date" name="bis"></label>
-        <label class="feld">
-          <span>Sortieren</span>
-          <select name="sortierung">
-            <option value="erfasst">Zuletzt erfasst</option>
-            <option value="name">Name A–Z</option>
-            <option value="eintritt">Dienstantritt</option>
-            <option value="befristung">Befristung endet</option>
-          </select>
-        </label>
-      </form>
-
-      <div class="liste-leiste">
-        <p class="anzahl" id="anzahl" aria-live="polite"></p>
-        <button type="button" class="knopf knopf-leise" id="liste-export" hidden>Als Excel herunterladen</button>
-      </div>
-      <p class="fehler" id="liste-export-meldung" role="alert" hidden></p>
-      <div class="tabelle-rahmen">
-        <table class="tabelle">
-          <thead>
-            <tr id="liste-kopf"></tr>
-          </thead>
-          <tbody id="liste"></tbody>
-        </table>
-      </div>
-      <p class="leer-zustand" id="liste-leer" hidden></p>
-    </main>
-
-    <!-- Offene Punkte: wem fehlt was -->
-    <main id="seite-offen" class="seite" hidden>
-      <h1 class="seitentitel">Offene Punkte</h1>
-      <p class="einleitung">Fehlende Unterlagen und Nachweise aller aktiven Mitarbeiter, für die du zuständig bist.</p>
-      <section id="uebermittlung" class="uebermittlung" aria-labelledby="t-uebermittlung" hidden>
-        <h2 id="t-uebermittlung">An Lohnverrechner übermitteln</h2>
-        <p class="einleitung klein">Anmeldungen, Abmeldungen, Stornos und Korrekturen gesammelt je Lohnverrechner.
-          Die App speichert die PDFs und öffnet das Mailprogramm. Senden musst du selbst.</p>
-        <p class="status" id="uebermittlung-status" role="status" aria-live="polite"></p>
-        <div id="uebermittlung-dialog"></div>
-        <div id="uebermittlung-liste"></div>
-      </section>
-      <form class="filter" id="offen-filter">
-        <label class="feld"><span>Arbeitsort</span><select name="standort"><option value="">Alle</option></select></label>
-        <label class="feld"><span>Art</span><select name="art"><option value="">Alle</option></select></label>
-      </form>
-      <p class="anzahl" id="offen-anzahl" aria-live="polite"></p>
-      <div id="offen-liste" class="offen-liste"></div>
-      <p class="leer-zustand" id="offen-leer" hidden></p>
-    </main>
-
-    <!-- Organigramm: wer leitet welche Region und welchen Standort -->
-    <main id="seite-organigramm" class="seite" hidden>
-      <h1 class="seitentitel">Organigramm</h1>
-      <p class="einleitung" id="organigramm-einleitung"></p>
-      <form class="filter org-filter" id="organigramm-filter" role="search">
-        <label class="feld"><span>Suchen</span>
-          <input type="search" id="organigramm-suche" placeholder="Name, Studio oder Region" autocomplete="off" spellcheck="false"></label>
-      </form>
-      <p class="anzahl" id="organigramm-anzahl" aria-live="polite"></p>
-      <div id="organigramm-inhalt" class="organigramm"></div>
-    </main>
-
-    <!-- Personalakte -->
-    <main id="seite-akte" class="seite" hidden>
-      <p class="zurueck"><a href="#mitarbeiter">Zur Mitarbeiterliste</a></p>
-      <header id="akte-kopf" class="akte-kopf"></header>
-      <div id="akte-hinweise" aria-live="polite"></div>
-      <div id="akte-austritt" class="akte-austritt"></div>
-      <nav id="akte-reiter" class="reiter" aria-label="Bereiche der Akte"></nav>
-      <section id="akte-inhalt" class="akte-inhalt"></section>
-    </main>
-
-    <!-- Zu unterschreiben: Dienstzettel, die noch die Arbeitgeber-Unterschrift brauchen -->
-    <main id="seite-unterschreiben" class="seite seite-mappe" hidden>
-      <h1 class="seitentitel">Zu unterschreiben</h1>
-      <p class="einleitung">Dienstzettel, die der Mitarbeiter schon unterschrieben hat. Dringende Anmeldungen stehen oben.</p>
-      <p class="status" id="ag-status" role="status" aria-live="polite"></p>
-      <ul id="ag-liste" class="ag-liste"></ul>
-      <p class="leer-zustand" id="ag-leer" hidden>Nichts zu unterschreiben.</p>
-    </main>
-
-    <!-- Unterschriftsmappe (am iPad: Mitarbeiter unterschreibt Dienstzettel und Onboarding) -->
-    <main id="seite-mappe" class="seite seite-mappe" hidden>
-      <div id="mappe-inhalt"></div>
-    </main>
-
-    <!-- Einstellungen (Rolle mit „verwalten“; wer nur das Analyse-Recht vergibt, sieht nur diesen Teil) -->
-    <main id="seite-einstellungen" class="seite" hidden>
-      <h1 class="seitentitel">Einstellungen</h1>
-      <p class="einleitung">Änderungen gelten sofort für alle Benutzer deiner Firma.</p>
-      <p class="status" id="einstellungen-status" role="status" aria-live="polite"></p>
-
-      <section class="einstellung" id="einstellung-analyse" aria-labelledby="t-analyse" hidden>
-        <h2 id="t-analyse">Analyse herunterladen</h2>
-        <p class="einleitung klein">Wer die gesamte Personalanalyse (Seite „Auswertung“) als PDF herunterladen darf.
-          Jede Änderung und jeder Download wird im Protokoll vermerkt.</p>
-        <ul class="analyse-rechte" id="analyse-rechte"></ul>
-      </section>
-
-      <section class="einstellung" aria-labelledby="t-rechte">
-        <h2 id="t-rechte">Wer sieht was</h2>
-        <p class="einleitung klein">Name, Funktion, Arbeitsort und Dienstantritt sieht jeder mit Zugang.
-          Die Admin-Zeile ist gesperrt, damit sich niemand selbst aussperrt.</p>
-        <div class="tabelle-rahmen">
-          <table class="tabelle rechte">
-            <thead>
-              <tr>
-                <th scope="col">Rolle</th>
-                <th scope="col">Kontakt</th>
-                <th scope="col">Personen&shy;daten</th>
-                <th scope="col">Entgelt</th>
-                <th scope="col">Lohn&shy;verrechnung</th>
-                <th scope="col">Dokumente</th>
-                <th scope="col">Für welche Standorte</th>
-                <th scope="col">Darf anlegen</th>
-                <th scope="col">Arbeitgeber-Unter&shy;schrift</th>
-                <th scope="col">Liste expor&shy;tieren</th>
-              </tr>
-            </thead>
-            <tbody id="rechte"></tbody>
-          </table>
-        </div>
-        <dl class="rechte-legende">
-          <div><dt>Kontakt</dt><dd>Telefon, E-Mail</dd></div>
-          <div><dt>Personendaten</dt><dd>Adresse, Geburtsdatum, Stunden, Befristung</dd></div>
-          <div><dt>Entgelt</dt><dd>Netto, Brutto, Zulagen</dd></div>
-          <div><dt>Lohnverrechnung</dt><dd>Versicherungsnummer, IBAN, Staatsangehörigkeit</dd></div>
-          <div><dt>Arbeitgeber-Unterschrift</dt><dd>darf Dienstzettel als Arbeitgeber unterschreiben („Zu unterschreiben“)</dd></div>
-        </dl>
-      </section>
-
-      <section class="einstellung" aria-labelledby="t-funktionen">
-        <h2 id="t-funktionen">Funktionen</h2>
-        <p class="einleitung klein">Das Personalbüro darf jede Funktion anlegen. Hier legst du fest, wer zusätzlich darf.</p>
-        <div class="tabelle-rahmen">
-          <table class="tabelle">
-            <thead>
-              <tr id="funktionen-kopf">
-                <th scope="col">Funktion</th>
-                <th scope="col">Arbeitet im</th>
-                <th scope="col">Studioleitung darf anlegen</th>
-                <th scope="col">Regionalleitung darf anlegen</th>
-                <th scope="col">Leiterzulage möglich</th>
-                <th scope="col">Tätigkeit (Dienstzettel und Vertrag)</th>
-              </tr>
-            </thead>
-            <tbody id="funktionen"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="einstellung" aria-labelledby="t-onboarding">
-        <h2 id="t-onboarding">Onboarding-Unterlagen</h2>
-        <p class="einleitung klein">Diese Unterlagen werden bei jedem neuen Dienstverhältnis erwartet. Pflichtunterlagen,
-          die jemand ablehnt, brauchen eine Klärung mit der Geschäftsführung. Nicht mehr benötigte Unterlagen deaktivieren
-          (bereits abgelegte Dokumente bleiben erhalten).</p>
-        <div class="tabelle-rahmen">
-          <table class="tabelle">
-            <thead><tr>
-              <th scope="col">Unterlage</th><th scope="col">Reihenfolge</th><th scope="col">Pflicht</th>
-              <th scope="col">Gilt für</th><th scope="col">Aktiv</th><th scope="col">Text</th>
-            </tr></thead>
-            <tbody id="onboarding-einstellungen"></tbody>
-          </table>
-        </div>
-        <form id="onboarding-neu" class="regeln">
-          <label class="feld breit"><span>Neue Unterlage</span><input type="text" name="bezeichnung" maxlength="120" required></label>
-          <label class="ankreuzen"><input type="checkbox" name="pflicht"> Pflicht</label>
-          <label class="feld schmal"><span>Gilt für</span><select name="gilt_fuer">
-            <option value="beide">Studio und Büro</option><option value="standort">nur Studio</option><option value="zentrale">nur Büro</option>
-          </select></label>
-          <button type="submit" class="knopf knopf-haupt">Unterlage hinzufügen</button>
-        </form>
-      </section>
-
-      <section class="einstellung" aria-labelledby="t-textbausteine">
-        <h2 id="t-textbausteine">Textbausteine für den Dienstzettel</h2>
-        <p class="einleitung klein">Diese Abschnitte stehen auf jedem Dienstzettel (z. B. Urlaub, Kündigung). Eine GmbH kann
-          einen Abschnitt abweichend festlegen; sonst gilt der Text für alle. Nicht mehr benötigte Abschnitte deaktivieren.
-          Änderungen gelten für Dienstzettel, die ab jetzt unterschrieben werden.</p>
-        <label class="feld schmal"><span>Bearbeiten für</span><select id="textbaustein-gmbh"></select></label>
-        <div id="textbausteine" class="textbausteine"></div>
-        <form id="textbaustein-neu" class="regeln" data-nur-alle>
-          <label class="feld"><span>Neuer Abschnitt: Titel</span><input name="titel" maxlength="80" required></label>
-          <label class="feld breit"><span>Text</span><textarea name="text" rows="2"></textarea></label>
-          <button type="submit" class="knopf knopf-haupt">Abschnitt hinzufügen</button>
-        </form>
-      </section>
-
-      <section class="einstellung" id="einstellung-dienstvertrag" aria-labelledby="t-dienstvertrag">
-        <h2 id="t-dienstvertrag">Dienstvertrag</h2>
-        <p class="einleitung klein">Der Dienstvertrag kommt in der Unterschriftsmappe nach dem Dienstzettel. Den Text legst du hier
-          als Vorlage mit Abschnitten fest. Platzhalter wie <code>{{vorname}}</code> füllt die App mit den Daten aus dem Dienstzettel.
-          Eine Vorlage kann für alle, für eine Funktion, für eine GmbH oder für beides gelten; die genaueste gilt.
-          Jede Änderung wird als neue Fassung gespeichert, bereits unterschriebene Verträge bleiben unverändert.</p>
-        <label class="ankreuzen"><input type="checkbox" id="vertrag-in-mappe"> Dienstvertrag in der Unterschriftsmappe verwenden</label>
-        <p class="einleitung klein" id="vertrag-ab-hinweis"></p>
-        <div class="tabelle-rahmen">
-          <table class="tabelle">
-            <thead><tr>
-              <th scope="col">Vorlage</th><th scope="col">Gilt für</th><th scope="col">Abschnitte</th><th scope="col">Aktiv</th><th scope="col">Ändern</th>
-            </tr></thead>
-            <tbody id="vertragsvorlagen"></tbody>
-          </table>
-        </div>
-        <button type="button" class="knopf" id="vorlage-neu">Neue Vorlage</button>
-        <form id="vorlage-editor" class="vorlage-editor" hidden novalidate>
-          <h3 id="vorlage-editor-titel" tabindex="-1">Neue Vorlage</h3>
-          <div class="reihe">
-            <label class="feld breit"><span>Name der Vorlage</span><input name="name" maxlength="120" required></label>
-            <label class="feld schmal"><span>Funktion</span><select name="funktion_id"></select></label>
-            <label class="feld schmal"><span>GmbH</span><select name="gesellschaft_id"></select></label>
-          </div>
-          <div id="vorlage-abschnitte" class="vorlage-abschnitte"></div>
-          <button type="button" class="knopf knopf-leise" id="abschnitt-neu">Abschnitt hinzufügen</button>
-          <div class="platzhalter-liste">
-            <p class="einleitung klein" id="platzhalter-hinweis">Platzhalter einfügen (an der Stelle, wo zuletzt geschrieben wurde):</p>
-            <div id="platzhalter-knoepfe" class="platzhalter-knoepfe" role="group" aria-labelledby="platzhalter-hinweis"></div>
-          </div>
-          <div class="vorlage-vorschau">
-            <h4>Vorschau mit einer Beispielperson</h4>
-            <div id="vorlage-vorschau"></div>
-          </div>
-          <p class="status fehler" id="vorlage-fehler" role="alert"></p>
-          <div class="reihe">
-            <button type="submit" class="knopf knopf-haupt">Vorlage speichern</button>
-            <button type="button" class="knopf knopf-leise" id="vorlage-abbrechen">Abbrechen</button>
-          </div>
-        </form>
-      </section>
-
-      <section class="einstellung" aria-labelledby="t-regeln">
-        <h2 id="t-regeln">Regeln für Dienstverträge</h2>
-        <form id="regeln" class="regeln">
-          <label class="feld schmal"><span>Vollzeit (Stunden pro Woche)</span>
-            <input type="number" name="vollzeit_stunden" min="1" max="48" step="0.5" required></label>
-          <label class="feld schmal"><span>Höchstens Stunden pro Tag</span>
-            <input type="number" name="max_stunden_tag" min="1" max="12" step="0.5" required></label>
-          <label class="feld schmal"><span>Geringfügigkeitsgrenze (€)</span>
-            <input type="number" name="geringfuegig_grenze" min="0" step="0.01"></label>
-          <label class="feld schmal"><span>Probezeit (Monate)</span>
-            <input type="number" name="probezeit_monate" min="0" max="12" step="1" required></label>
-          <label class="feld schmal"><span>Befristung (Monate)</span>
-            <input type="number" name="befristung_monate" min="0" max="24" step="1" required></label>
-          <p class="einleitung klein breit-zeile">Fristregel für den Dienstantritt: Wird der Dienstzettel bis zur Stichzeit erfasst,
-            ist der früheste Dienstantritt der nächste Tag plus „Tage dazwischen (bis Stichzeit)“; danach plus „Tage dazwischen (nach Stichzeit)“.
-            Mit „Dringende Anmeldung“ und Grund geht es früher.</p>
-          <label class="feld schmal"><span>Stichzeit</span>
-            <input type="time" name="anmeldung_stichzeit" required></label>
-          <label class="feld schmal"><span>Tage dazwischen (bis Stichzeit)</span>
-            <input type="number" name="tage_dazwischen_vor" min="0" max="7" step="1" required></label>
-          <label class="feld schmal"><span>Tage dazwischen (nach Stichzeit)</span>
-            <input type="number" name="tage_dazwischen_nach" min="0" max="7" step="1" required></label>
-          <button type="submit" class="knopf knopf-haupt">Regeln speichern</button>
-        </form>
-      </section>
-
-      <section class="einstellung" aria-labelledby="t-austritt">
-        <h2 id="t-austritt">Austritt und Lohnverrechner</h2>
-        <form id="austritt-regeln" class="regeln" novalidate>
-          <label class="feld schmal"><span>Abmeldefrist (Tage nach dem letzten Arbeitstag)</span>
-            <input type="number" name="abmeldefrist_tage" min="1" max="30" step="1"></label>
-          <label class="feld breit"><span>Mail-Adresse Personalbüro (für „Rückfrage ans Büro“)</span>
-            <input type="email" name="buero_email" maxlength="200" autocomplete="off"></label>
-          <button type="submit" class="knopf knopf-haupt">Speichern</button>
-        </form>
-        <h3>E-Mail je Lohnverrechner</h3>
-        <p class="einleitung klein">An diese Adresse geht die Sammelmail (Offene Punkte → „An Lohnverrechner übermitteln“).</p>
-        <div class="tabelle-rahmen">
-          <table class="tabelle">
-            <thead><tr><th scope="col">Lohnverrechner</th><th scope="col">E-Mail</th></tr></thead>
-            <tbody id="lohnverrechner-einstellungen"></tbody>
-          </table>
-        </div>
-        <h3>Austrittsarten</h3>
-        <p class="einleitung klein">Zur Auswahl beim Melden eines Austritts. Nicht mehr benötigte Arten deaktivieren
-          (bisherige Meldungen behalten ihre Art).</p>
-        <div class="tabelle-rahmen">
-          <table class="tabelle">
-            <thead><tr><th scope="col">Bezeichnung</th><th scope="col">Reihenfolge</th><th scope="col">Aktiv</th></tr></thead>
-            <tbody id="austrittsarten-einstellungen"></tbody>
-          </table>
-        </div>
-        <form id="austrittsart-neu" class="regeln">
-          <label class="feld breit"><span>Neue Austrittsart</span><input type="text" name="bezeichnung" maxlength="120" required></label>
-          <button type="submit" class="knopf knopf-leise">Hinzufügen</button>
-        </form>
-      </section>
-    </main>
-  </div>
+      <p class="v-dialog-text">Du bekommst eine eigene Demo-Firma mit erfundenen Daten. Mit dieser E-Mail und dem Passwort meldest du dich später wieder an.</p>
+      <label class="feld">
+        <span>Vorname</span>
+        <input name="vorname" autocomplete="given-name" maxlength="60" required>
+      </label>
+      <label class="feld">
+        <span>E-Mail</span>
+        <input type="email" name="email" autocomplete="email" maxlength="200" required>
+      </label>
+      <label class="feld">
+        <span>Passwort (mindestens 8 Zeichen)</span>
+        <input type="password" name="passwort" autocomplete="new-password" minlength="8" maxlength="72" required>
+      </label>
+      <label class="feld">
+        <span>Name deiner Firma (freiwillig)</span>
+        <input name="firma" autocomplete="organization" maxlength="80">
+      </label>
+      <label class="ankreuzen">
+        <input type="checkbox" name="einverstanden" required>
+        <span>Ich gebe in der Demo nur erfundene Daten ein. Nach 7 Tagen wird die Demo-Firma gelöscht.</span>
+      </label>
+      <!-- Feld für Programme, die Formulare automatisch ausfüllen; Menschen sehen es nicht -->
+      <label class="v-falle" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+      <p class="v-klein v-datenschutz">Wir verwenden deine Angaben nur für den Demo-Zugang und löschen alles nach Ablauf automatisch. Mehr dazu in der <a href="datenschutz.html#demo" target="_blank" rel="noopener">Datenschutzerklärung<span class="nur-vorlesen"> (öffnet in neuem Tab)</span></a>.</p>
+      <p class="fehler" id="demo-fehler" role="alert" hidden></p>
+      <button type="submit" class="knopf knopf-haupt v-gross">Demo starten</button>
+      <p class="v-klein">Schon einen Zugang? <a href="app.html">Hier anmelden</a></p>
+    </form>
+  </dialog>
 </body>
 </html>
