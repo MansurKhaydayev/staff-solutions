@@ -249,10 +249,10 @@ export function linienDiagramm(monate, gewaehlt) {
 function verteilungBalken(titel, eintraege, name) {
   if (!eintraege.length) return "";
   const summe = eintraege.reduce((s, e) => s + e.anzahl, 0);
-  const max = eintraege[0].anzahl;
   const zeigen = eintraege.slice(0, 8);
   const rest = eintraege.slice(8).reduce((s, e) => s + e.anzahl, 0);
   if (rest) zeigen.push({ wert: null, anzahl: rest, sonstige: true });
+  const max = Math.max(...zeigen.map((e) => e.anzahl)); // „Sonstige“ kann größer sein als der größte einzelne Eintrag
   return `<figure class="karte verteilung"><figcaption>${text(titel)}</figcaption><ul>` +
     zeigen.map((e) => `<li><span class="v-name">${text(e.sonstige ? "Sonstige" : name(e.wert))}</span>` +
       `<span class="v-balken" aria-hidden="true"><span data-breite="${Math.max(2, (e.anzahl / max) * 100).toFixed(1)}%"></span></span>` +

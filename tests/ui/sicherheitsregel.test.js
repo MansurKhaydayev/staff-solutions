@@ -13,6 +13,9 @@ const { pruefe, ende } = pruefer();
   const browser = await chromium.launch();
   try {
     const d = startDaten(demoDaten);
+    // Zwölf Arbeitsorte: Ab dem neunten fasst die Auswertung sie zu „Sonstige“ zusammen
+    for (let i = 5; i <= 12; i++) d.standort.push({ ...d.standort[0], id: `s${i}`, name: `Ort ${i}` });
+    d.belegschaft.forEach((z, i) => { z.standort_id = `s${(i % 12) + 1}`; });
     const p = await neueSeite(browser, d, { rpc: startRpc(d) });
     let geladen = 0;
     p.on("load", () => { geladen++; });
@@ -22,12 +25,19 @@ const { pruefe, ende } = pruefer();
     await p.waitForSelector(".v-balken span");
     const figuren = await p.evaluate(() => [...document.querySelectorAll(".verteilung")].map((f) => [...f.querySelectorAll("li")].map((li) => ({
       zahl: parseInt(li.querySelector(".v-zahl").textContent, 10),
-      anteil: li.querySelector(".v-balken span").getBoundingClientRect().width / li.querySelector(".v-balken").getBoundingClientRect().width,
+      name: li.querySelector(".v-name").textContent,
+      links: li.querySelector(".v-balken").getBoundingClientRect().left,
+      spur: li.querySelector(".v-balken").getBoundingClientRect().width,
+      balken: li.querySelector(".v-balken span").getBoundingClientRect().width,
     }))));
     pruefe(figuren.length === 3 && figuren.some((f) => new Set(f.map((b) => b.zahl)).size > 1), "Auswertung zeigt drei Verteilungen mit verschiedenen Zahlen");
-    // Der erste Eintrag füllt den Balken ganz; „Sonstige“ kann größer sein und endet dann am Rand
-    const falsch = figuren.flatMap((f) => f.filter((b) => Math.abs(b.anteil - Math.min(1, Math.max(0.02, b.zahl / f[0].zahl))) > 0.01));
+    const orte = figuren[0], sonstige = orte.find((b) => b.name === "Sonstige");
+    pruefe(sonstige && sonstige.zahl > orte[0].zahl, "Probe enthält „Sonstige“, größer als der größte einzelne Ort");
+    const falsch = figuren.flatMap((f) => { const max = Math.max(...f.map((b) => b.zahl));
+      return f.filter((b) => Math.abs(b.balken / b.spur - Math.max(0.02, b.zahl / max)) > 0.01); });
     pruefe(falsch.length === 0, `Balken sind so lang wie ihr Anteil ${JSON.stringify(falsch.slice(0, 2))}`);
+    const ungleich = figuren.flatMap((f) => f.filter((b) => Math.abs(b.spur - f[0].spur) > 0.5 || Math.abs(b.links - f[0].links) > 0.5));
+    pruefe(ungleich.length === 0, `Alle Balken einer Karte beginnen gleich und haben denselben Maßstab ${JSON.stringify(ungleich.slice(0, 1))}`);
 
     const vorher = geladen;
     await p.evaluate(() => document.querySelector("#aw-steuerung").requestSubmit());

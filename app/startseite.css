@@ -120,12 +120,14 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 
 .verteilungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
 .verteilung { margin: 0; padding: 16px 18px; }
-.verteilung ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.verteilung li { display: grid; grid-template-columns: minmax(90px, 1.2fr) 2fr auto; gap: 10px; align-items: center; font-size: 14px; }
+/* Alle Zeilen teilen sich dieselben Spalten (subgrid), damit die Balken gleich beginnen und vergleichbar sind.
+   Ältere Browser ohne subgrid nehmen die erste Angabe. */
+.verteilung ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(90px, 1.2fr) 2fr auto; gap: 8px 10px; }
+.verteilung li { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(90px, 1.2fr) 2fr auto; grid-template-columns: subgrid; gap: 10px; align-items: center; font-size: 14px; }
 .v-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v-balken { height: 10px; background: var(--sz-akzent-hell); border-radius: 999px; overflow: hidden; }
 .v-balken span { display: block; height: 100%; background: var(--sz-akzent); border-radius: 999px; }
-.v-zahl { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.v-zahl { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v-zahl small { font-weight: 400; color: var(--sz-leise); }
 
 .achtung-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
