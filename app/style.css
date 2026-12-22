@@ -38,8 +38,8 @@
 :root {
   --himmel: linear-gradient(160deg, #bdd8e9 0%, #9bcdec 42%, #8fc0d4 100%);
   --himmel-fuss: #8fc0d4;
-  --licht-1: radial-gradient(circle, rgba(255, 196, 160, .75), rgba(255, 196, 160, 0) 68%);
-  --licht-2: radial-gradient(circle, rgba(73, 118, 159, .3), rgba(73, 118, 159, 0) 70%);
+  --licht-1: radial-gradient(circle 298px at calc(100% - 190px) 150px, rgba(255, 196, 160, .75), rgba(255, 196, 160, 0));
+  --licht-2: radial-gradient(circle 356px at calc(25% + 360px) calc(100% - 120px), rgba(73, 118, 159, .3), rgba(73, 118, 159, 0));
   --grund: rgba(10, 65, 116, .08);      /* leichte Tönung (Chips, gesperrte Felder) */
   --papier: rgba(255, 255, 255, .72);   /* Glas-Karte */
   --feld: rgba(255, 255, 255, .94);     /* Eingabefelder fast deckend */
@@ -69,8 +69,8 @@
   :root:not([data-theme="light"]) {
     --himmel: linear-gradient(160deg, #001d39 0%, #0a2b50 55%, #07365f 100%);
     --himmel-fuss: #07365f;
-    --licht-1: radial-gradient(circle, rgba(123, 189, 232, .45), rgba(123, 189, 232, 0) 70%);
-    --licht-2: radial-gradient(circle, rgba(78, 142, 162, .45), rgba(78, 142, 162, 0) 70%);
+    --licht-1: radial-gradient(circle 307px at calc(100% - 190px) 150px, rgba(123, 189, 232, .45), rgba(123, 189, 232, 0));
+    --licht-2: radial-gradient(circle 356px at calc(25% + 360px) calc(100% - 120px), rgba(78, 142, 162, .45), rgba(78, 142, 162, 0));
     --grund: rgba(255, 255, 255, .08);
     --papier: rgba(255, 255, 255, .08);
     --feld: rgba(0, 29, 57, .62);
@@ -95,8 +95,8 @@
 :root[data-theme="dark"] {
   --himmel: linear-gradient(160deg, #001d39 0%, #0a2b50 55%, #07365f 100%);
   --himmel-fuss: #07365f;
-  --licht-1: radial-gradient(circle, rgba(123, 189, 232, .45), rgba(123, 189, 232, 0) 70%);
-  --licht-2: radial-gradient(circle, rgba(78, 142, 162, .45), rgba(78, 142, 162, 0) 70%);
+  --licht-1: radial-gradient(circle 307px at calc(100% - 190px) 150px, rgba(123, 189, 232, .45), rgba(123, 189, 232, 0));
+  --licht-2: radial-gradient(circle 356px at calc(25% + 360px) calc(100% - 120px), rgba(78, 142, 162, .45), rgba(78, 142, 162, 0));
   --grund: rgba(255, 255, 255, .08);
   --papier: rgba(255, 255, 255, .08);
   --feld: rgba(0, 29, 57, .62);
@@ -131,16 +131,17 @@ body {
   font-variant-numeric: tabular-nums;
   position: relative;
 }
-/* Zwei weiche Lichtflecken im Hintergrund, nur Dekoration */
-body::before, body::after {
+/* Zwei weiche Lichtflecken im Hintergrund, nur Dekoration. Beide liegen als Verlauf auf EINER festen Fläche
+   über das ganze Fenster (inset: 0). So hat die Ebene keine Kanten mitten im Bild, an denen beim Neuzeichnen
+   (z. B. beim Darüberfahren mit der Maus) Streifen entstehen könnten. */
+body::before {
   content: "";
   position: fixed;
-  border-radius: 50%;
+  inset: 0;
   pointer-events: none;
   z-index: -1;
+  background: var(--licht-2), var(--licht-1);
 }
-body::before { top: -160px; right: -120px; width: 620px; height: 620px; background: var(--licht-1); }
-body::after { bottom: -240px; left: 25%; width: 720px; height: 720px; background: var(--licht-2); }
 
 [hidden] { display: none !important; }
 
@@ -204,8 +205,6 @@ mark {
   border-radius: 32px;
   color: #fff;
   background: var(--seitenleiste);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, .16);
   box-shadow: 0 20px 50px rgba(0, 29, 57, .45), inset 0 1px 0 rgba(255, 255, 255, .18);
 }
@@ -671,8 +670,8 @@ tr.inaktiv th input, tr.inaktiv td { opacity: .6; }
 .anmelde-karte, fieldset, .ableitung, .tabelle-rahmen, .akte-block, .dialog, .hinweise, .ag-eintrag,
 .baustein, .gespeichert, .mappe-fortschritt li, .einstellung .tabelle-rahmen {
   background: var(--papier);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: saturate(1.5);
+  backdrop-filter: saturate(1.5);
   border: 1px solid var(--kante);
   box-shadow: 0 12px 40px var(--schatten), inset 0 1px 0 rgba(255, 255, 255, .5);
 }
@@ -740,8 +739,6 @@ input[type="checkbox"], input[type="radio"] { min-height: 0; accent-color: var(-
   background: var(--papier);
   color: var(--tinte);
   border-color: var(--kante);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 .knopf-leise:hover { border-color: var(--tanne); transform: translateY(-1px); }
 .knopf, .navigation a { min-height: 3rem; }
@@ -766,8 +763,6 @@ a.name { font-weight: 700; text-decoration: underline; text-underline-offset: 3p
 .reiter {
   border-bottom: 0;
   background: var(--papier);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
   border: 1px solid var(--kante);
   border-radius: 999px;
   padding: 6px;
@@ -972,8 +967,8 @@ textarea, .baustein textarea, .text-zeile textarea, .mappe-dringend textarea {
 @media (max-width: 900px) {
   .anmelde-karte { background: rgba(255, 255, 255, .96); backdrop-filter: none; }
 }
-@media (max-width: 900px) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .anmelde-karte { background: var(--papier); backdrop-filter: blur(18px); } }
-@media (max-width: 900px) { :root[data-theme="dark"] .anmelde-karte { background: var(--papier); backdrop-filter: blur(18px); } }
+@media (max-width: 900px) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .anmelde-karte { background: var(--papier); } }
+@media (max-width: 900px) { :root[data-theme="dark"] .anmelde-karte { background: var(--papier); } }
 @media (max-width: 480px) {
   .anmelde-satz { display: none; }
   .anmelde-willkommen { padding: 0 1.5rem; }
@@ -1246,7 +1241,7 @@ textarea.taetigkeit { min-width: 14rem; }
 .org-standort {
   position: relative; padding: 1rem 1.15rem 1.1rem; border-radius: 22px; min-width: 0;
   background: var(--papier); border: 1px solid var(--kante);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: saturate(1.5); backdrop-filter: saturate(1.5);
   box-shadow: 0 10px 30px var(--schatten), inset 0 1px 0 rgba(255, 255, 255, .5);
 }
 .org-standort::before { content: ""; position: absolute; left: 1rem; right: 1rem; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: #2f9e92; }

@@ -45,6 +45,21 @@ function ordnung() {
   return v;
 }
 
+// läuft im Browser: keine Unschärfe (blur) hinter Karten und Leisten der Seite. Chrome unter Windows zeichnet sonst beim
+// Darüberfahren mit der Maus helle senkrechte Streifen. Die Lichtflecken liegen auf einer einzigen Fläche ohne Kanten.
+function ohneUnschaerfe() {
+  const v = [];
+  for (const e of document.querySelectorAll("body *")) {
+    const f = getComputedStyle(e).backdropFilter || "";
+    if (f.includes("blur")) v.push(`${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]}`);
+  }
+  const vor = getComputedStyle(document.body, "::before"), nach = getComputedStyle(document.body, "::after");
+  const r = [vor.top, vor.left, vor.right, vor.bottom].map(parseFloat);
+  if (vor.position !== "fixed" || r.some((x) => x !== 0)) v.push("Lichtflecken nicht als eine Fläche über das ganze Fenster");
+  if (nach.content !== "none" && nach.content !== "normal") v.push("zweite Lichtfleck-Ebene vorhanden");
+  return v;
+}
+
 // läuft im Browser: liefert Verstöße gegen Kontrast und Größe
 function messen({ grund }) {
   const hexZuRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -138,6 +153,10 @@ function messen({ grund }) {
             const breit = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
             pruefe(breit <= 1, `${name} ${g} ${farbe}: Seite läuft nicht seitlich über (${breit} px)`);
             const o = await p.evaluate(ordnung);
+            if (g === "buero") {
+              const u = await p.evaluate(ohneUnschaerfe);
+              pruefe(u.length === 0, `${name} ${farbe}: keine Unschärfe hinter Karten (Streifen-Fehler)${u.length ? ` (${[...new Set(u)].slice(0, 4).join(", ")})` : ""}`);
+            }
             pruefe(o.length === 0, `${name} ${g} ${farbe}: Felder ordentlich ausgerichtet${o.length ? ` (${[...new Set(o)].slice(0, 4).join(" | ")})` : ""}`);
             pruefe(v.length === 0, `${name} ${g} ${farbe}${v.length ? `: ${v.length} Verstöße, z. B. ${[...new Set(v)].slice(0, 5).join(" | ")}` : ""}`);
           }
