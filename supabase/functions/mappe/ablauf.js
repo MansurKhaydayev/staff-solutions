@@ -43,7 +43,7 @@ function pngLesen(b64) {
   return bytes;
 }
 
-// Demo-Firmen haben eine Speicher-Obergrenze (Migration 050). Die Zugriffsregel greift beim Dienst-Schlüssel
+// Demo-Firmen haben eine Speicher-Obergrenze (Migration 051). Die Zugriffsregel greift beim Dienst-Schlüssel
 // nicht, darum hier vor dem Hochladen nachfragen. Echte Firmen: immer frei.
 const SPEICHER_VOLL = "In der Demo ist der Speicher voll (höchstens 50 Dateien oder 100 MB). Weitere Dokumente sind nicht möglich.";
 async function speicherPruefen(abh, org) {

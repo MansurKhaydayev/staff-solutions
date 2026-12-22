@@ -1,4 +1,4 @@
--- Demo-Grenzen: Speicher je Demo-Firma (Migration 050) und Anzahl Demos pro Tag (Migration 048)
+-- Demo-Grenzen: Speicher je Demo-Firma (Migration 051) und Anzahl Demos pro Tag (Migration 048)
 begin;
 do $$
 declare

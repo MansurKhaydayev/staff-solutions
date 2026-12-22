@@ -1,5 +1,5 @@
 -- =====================================================================
--- 050 Speicher-Obergrenze für Demo-Firmen
+-- 051 Speicher-Obergrenze für Demo-Firmen
 -- Eine Demo-Firma (organisation.demo_bis nicht null) gehört einem anonymen Besucher von der Startseite.
 -- Ohne Grenze könnte er in 7 Tagen beliebig viele Dateien hochladen. Darum: höchstens 50 Dateien und
 -- zusammen höchstens 100 MB je Demo-Firma (eine einzelne Datei darf weiterhin bis 10 MB groß sein).
