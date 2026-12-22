@@ -67,8 +67,9 @@ function starteServer(app) {
   const server = http.createServer((req, res) => {
     const datei = path.join(wurzel, req.url === "/" ? "index.html" : decodeURIComponent(req.url.split("?")[0]));
     if (!datei.startsWith(wurzel) || !fs.existsSync(datei) || fs.statSync(datei).isDirectory()) { res.writeHead(404); return res.end(); }
-    const typ = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml" }[path.extname(datei)];
-    res.writeHead(200, { "Content-Type": `${typ}; charset=utf-8` });
+    const typ = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml",
+      ".woff2": "font/woff2" }[path.extname(datei)];
+    res.writeHead(200, { "Content-Type": typ.startsWith("font/") ? typ : `${typ}; charset=utf-8` });
     fs.createReadStream(datei).pipe(res);
   });
   return new Promise((r) => server.listen(PORT, () => r(server)));
@@ -96,7 +97,6 @@ async function neueSeite(browser, daten, optionen = {}) {
   page.anfragen = [];
   page.rolle = "hr";
   page.on("pageerror", (e) => page.jsFehler.push(process.env.STACK ? e.stack : e.message));
-  await page.route("https://fonts.googleapis.com/**", (r) => r.abort());
   await page.route(`${SUPABASE}/**`, async (route) => {
     const req = route.request();
     const url = new URL(req.url());

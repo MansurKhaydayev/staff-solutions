@@ -27,7 +27,7 @@ eingesetzt werden und warum.
 | Unterschrift | Unterschriftsfeld fest weiß, volle Breite, mindestens 180 px hoch |
 | Dunkelmodus | Folgt dem Gerät, eigene dunkle Palette |
 | Form | Karten 26 bis 30 px Rundung, Knöpfe als Pillen, Felder 16 px Rundung |
-| Schrift | Plus Jakarta Sans |
+| Schrift | Plus Jakarta Sans, vom eigenen Server (`app/schrift/`), nie von Google oder anderen fremden Servern |
 
 ## Geräte, auf denen jede Änderung geprüft wird
 
