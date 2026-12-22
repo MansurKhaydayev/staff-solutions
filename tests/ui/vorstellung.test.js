@@ -1,6 +1,8 @@
 // Browser-Test der öffentlichen Startseite (index.html) und des Demo-Zugangs, mit simulierten Antworten.
 // Aufruf: NODE_PATH=$(npm root -g) node tests/ui/vorstellung.test.js app /tmp/ui
-const { chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, ADRESSE, WURZEL } = require("./mock.js");
+const path = require("path");
+const { chromium, demoDaten, starteServer, neueSeite, anmelden, pruefer, plus, ADRESSE, WURZEL } = require("./mock.js");
+const { startDaten, startRpc } = require("./demo_startseite.js");
 
 const [APP = "app", OUT = "/tmp/ui"] = process.argv.slice(2);
 const { pruefe, ende } = pruefer();
@@ -110,12 +112,44 @@ async function teilProgramm(browser) {
   pruefe(await p.isVisible("#demo-hinweis"), "Hinweis sichtbar");
   await p.close();
 
+  // Demo-Startseite: Tipp, wo die Mappe noch offen ist (nächster künftiger Eintritt, direkt verlinkt)
+  const sd = startDaten(demoDaten);
+  const naechster = sd.belegschaft.filter((z) => z.eintritt > plus(0) && !z.austritt).sort((x, y) => x.eintritt.localeCompare(y.eintritt))[0];
+  const t = await neueSeite(browser, sd, { demoBis: bis, rpc: startRpc(sd) });
+  await anmelden(t, "admin@demo.invalid");
+  await t.waitForSelector("#t-kern");
+  pruefe(await t.isVisible(".demo-tipp"), "Demo: Tipp zur offenen Mappe sichtbar");
+  pruefe((await t.textContent(".demo-tipp")).includes("Zum Ausprobieren"), "Demo: Tipp beginnt mit „Zum Ausprobieren“");
+  pruefe((await t.getAttribute(".demo-tipp a", "href")) === `#mappe/${naechster.dienstverhaeltnis_id}`,
+    `Demo: Link zur Mappe des nächsten Eintritts (${naechster.vorname} ${naechster.nachname})`);
+  pruefe((await t.textContent(".demo-tipp a")).trim() === `${naechster.vorname} ${naechster.nachname}`, "Demo: Name im Link");
+  await t.screenshot({ path: path.join(OUT, "demo-tipp-startseite.png"), fullPage: false });
+  await t.close();
+
+  // Demo ohne künftige Eintritte: kein Tipp
+  const ohne = startDaten(demoDaten);
+  ohne.belegschaft = ohne.belegschaft.filter((z) => z.eintritt <= plus(0));
+  const o = await neueSeite(browser, ohne, { demoBis: bis, rpc: startRpc(ohne) });
+  await anmelden(o, "admin@demo.invalid");
+  await o.waitForSelector("#t-kern");
+  pruefe(!(await o.$(".demo-tipp")), "Demo ohne künftige Eintritte: kein Tipp");
+  await o.close();
+
   // Echter Zugang: kein Hinweis
   const e = await neueSeite(browser, demoDaten());
   await anmelden(e, "hr@demo.invalid");
   pruefe(await e.isHidden("#demo-hinweis"), "echter Zugang: kein Demo-Hinweis");
-  pruefe((await e.getAttribute(".anmelde-zurueck", "href")) === "index.html", "Logo der Anmeldung führt zur Startseite");
   await e.close();
+  const sdEcht = startDaten(demoDaten);
+  const ee = await neueSeite(browser, sdEcht, { rpc: startRpc(sdEcht) });
+  await anmelden(ee, "admin@demo.invalid");
+  await ee.waitForSelector("#t-kern");
+  pruefe(!(await ee.$(".demo-tipp")), "echter Zugang: kein Tipp zur Mappe");
+  await ee.close();
+  const e2 = await neueSeite(browser, demoDaten());
+  await e2.goto(ADRESSE);
+  pruefe((await e2.getAttribute(".anmelde-zurueck", "href")) === "index.html", "Logo der Anmeldung führt zur Startseite");
+  await e2.close();
 
   // Abgelaufene Demo: Anmeldung erklärt es, Programm bleibt zu
   const a = await neueSeite(browser, demoDaten(), { demoBis: new Date(Date.now() - 3600000).toISOString() });

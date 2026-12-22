@@ -3,6 +3,8 @@
 // Eingaben, Lockfeld für Programme, Rechenaufgabe im Browser, Höchstzahl pro Tag und pro Anschluss (in der Datenbank).
 // Das Aufräumen braucht den geheimen Wert aus dem Vault „demo_aufraeumen“ (Kopfzeile x-demo-aufraeumen),
 // geprüft von der Datenbank (Migration 049).
+// Nach dem Anlegen bekommen alle, die schon arbeiten, eine fertige Akte (Migration 050: demo_akten_plan,
+// demo_akten_eintragen; Dateien legt diese Funktion im Speicher ab). Fehlt 050 noch, läuft die Demo wie vorher.
 // Beim Hochladen verify_jwt = false setzen (Besucher haben noch keinen Zugang), siehe Handbuch 11d.
 // Die Schlüssel kommen nur aus Deno.env – nie aus dem Code.
 import { bearbeiten, Meldung } from "./ablauf.js";

@@ -31,10 +31,26 @@ export async function startseiteZeigen(stand, { offenePunkte = false } = {}) {
   const zeilen = k.zaehlbar(geladen.zeilen);
   const probezeit = stand.organisation?.probezeit_monate ?? 1;
   $("#start-inhalt").innerHTML = [
+    demoTipp(stand, geladen.zeilen, heute),
     hinweisOhneAustritte(geladen.zeilen),
     teilAchtung(stand, zeilen, heute, probezeit),
     teilKernzahlen(zeilen, heute),
   ].join("");
+}
+
+// ------------------------------------------------------------------ Demo: wo man die Mappe ausprobieren kann
+
+// In einer Demo-Firma haben alle, die schon arbeiten, fertige Unterlagen. Offen ist die Mappe nur bei denen,
+// die in den nächsten Tagen beginnen: Den Nächsten davon direkt verlinken.
+export function demoTipp(stand, zeilen, heute) {
+  if (!stand.demoBis || !stand.zentrale) return "";
+  const naechster = (zeilen || []).filter((z) => z.eintritt > heute && !z.austritt)
+    .sort((a, b) => a.eintritt.localeCompare(b.eintritt))[0];
+  if (!naechster) return "";
+  return `<p class="start-hinweis demo-tipp" role="note"><strong>Zum Ausprobieren:</strong> Wer in den nächsten Tagen
+    beginnt, hat die Unterschriftsmappe noch offen, zum Beispiel
+    <a href="#mappe/${text(naechster.dienstverhaeltnis_id)}">${text(`${naechster.vorname} ${naechster.nachname}`)}</a>
+    (Beginn ${text(datum(naechster.eintritt))}). Bei allen anderen ist schon alles unterschrieben.</p>`;
 }
 
 // ------------------------------------------------------------------ Vier Kernzahlen
