@@ -421,7 +421,7 @@ function zeichnen() {
         aria-label="${text(f.name)}: Leiterzulage möglich"${f.leiterzulage_moeglich ? " checked" : ""}>`)}</td>
       ${mitOrganigramm ? `<td>${ebeneWahl(f)}</td>` : ""}
       <td><textarea data-id="${f.id}" data-feld="taetigkeit" rows="2" maxlength="2000" class="taetigkeit"
-        aria-label="${text(f.name)}: Tätigkeit" placeholder="z. B. Betreuung der Mitglieder">${text(f.taetigkeit || "")}</textarea></td>
+        aria-label="${text(f.name)}: Tätigkeit" placeholder="z. B. Beratung und Betreuung der Kunden">${text(f.taetigkeit || "")}</textarea></td>
     </tr>`;
   }).join("");
 

@@ -86,6 +86,7 @@ async function start() {
       return ansicht("anmeldung");
     }
     await stammdatenLaden();
+    stand.demoBis = demoBis;   // Startseite zeigt in Demos, wo man die Mappe ausprobieren kann
     demoHinweisZeigen(demoBis);
     ansicht("programm");
     seiteZeigen();

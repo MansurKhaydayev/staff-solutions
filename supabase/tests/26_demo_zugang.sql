@@ -1,5 +1,22 @@
 -- Demo-Zugang (Migration 048): eigene Demo-Firma anlegen, nach Ablauf gesperrt, dann gelöscht
 begin;
+-- Findet Fitness-Begriffe in den Stammdaten und Texten einer Firma (null = keine)
+create function testhilfe.demo_branchentexte(p_org uuid) returns text language sql as $f$
+  select string_agg(distinct t, ' | ') from (
+    select o.name as t from public.organisation o where o.id = p_org
+    union all select r.bezeichnung from public.rollen_recht r where r.organisation_id = p_org
+    union all select b.einzahl || ' ' || b.mehrzahl from public.begriff b where b.organisation_id = p_org
+    union all select m.name from public.marke m where m.organisation_id = p_org
+    union all select g.name from public.gesellschaft g where g.organisation_id = p_org
+    union all select s.name || ' ' || coalesce(s.vertragsbezeichnung, '') from public.standort s where s.organisation_id = p_org
+    union all select f.name || ' ' || f.taetigkeit from public.funktion f where f.organisation_id = p_org
+    union all select v.name from public.vorlage v where v.organisation_id = p_org
+    union all select u.bezeichnung || ' ' || u.text from public.onboarding_unterlage u where u.organisation_id = p_org
+    union all select x.titel || ' ' || x.text from public.textbaustein x where x.organisation_id = p_org
+    union all select x.name from public.vertragsvorlage x where x.organisation_id = p_org
+    union all select x.titel || ' ' || x.text from public.vertragsabschnitt x where x.organisation_id = p_org
+  ) z where t ~* '(fitness|demofit|studio|mitglied|training)'
+$f$;
 do $$
 declare
   besucher uuid := gen_random_uuid();
@@ -25,10 +42,10 @@ begin
   perform public.demo_platz_reservieren(null);
   perform public.demo_platz_reservieren(null);
   perform public.demo_platz_reservieren(null);
-  select a.organisation_id, a.angemeldet into org, liste from public.demo_firma_anlegen(besucher, 'Muster Studios') a;
+  select a.organisation_id, a.angemeldet into org, liste from public.demo_firma_anlegen(besucher, 'Muster Handel') a;
   perform testhilfe.zurueck();
 
-  perform testhilfe.pruefe((select name from public.organisation where id = org) = 'Muster Studios', 'Firmenname übernommen');
+  perform testhilfe.pruefe((select name from public.organisation where id = org) = 'Muster Handel', 'Firmenname übernommen');
   perform testhilfe.pruefe((select demo_bis from public.organisation where id = org) between now() + interval '6 days 23 hours' and now() + interval '7 days 1 hour', 'Demo gilt 7 Tage');
   perform testhilfe.pruefe((select rolle from public.profil where user_id = besucher) = 'admin', 'Besucher ist Admin');
   perform testhilfe.pruefe((select count(*) from public.standort where organisation_id = org) = 4, 'Studios kopiert');
@@ -37,13 +54,37 @@ begin
     where s.organisation_id = org and g.organisation_id <> org), 'Studios zeigen auf eigene GmbHs');
   perform testhilfe.pruefe((select count(*) from public.vertragsabschnitt where organisation_id = org) = 14, 'Dienstvertrag kopiert');
   perform testhilfe.pruefe((select count(*) from public.brutto_tabelle where organisation_id = org) > 0, 'Brutto-Tabelle kopiert');
-  perform testhilfe.pruefe((select bezeichnung from public.rollen_recht where organisation_id = org and rolle = 'standortleitung') = 'Studioleitung', 'Anzeigenamen der Rollen');
+  perform testhilfe.pruefe((select bezeichnung from public.rollen_recht where organisation_id = org and rolle = 'standortleitung') = 'Filialleitung', 'Anzeigenamen der Rollen');
   select count(*) into n from public.dienstverhaeltnis where organisation_id = org;
   perform testhilfe.pruefe(n = 30, format('30 erfundene Mitarbeiter (%s)', n));
   perform testhilfe.pruefe((select count(*) from public.dienstverhaeltnis where organisation_id = org and austritt is not null) = 7, 'einige ausgetreten');
   perform testhilfe.pruefe((select count(*) from public.dienstverhaeltnis where organisation_id = org and eintritt > current_date) = 3, 'drei kommen noch');
   perform testhilfe.pruefe((select count(*) from public.vertragsstand where organisation_id = org) = 30, 'Vertragsstand je Dienstverhältnis');
   perform testhilfe.pruefe(array_length(liste, 1) = 26, 'angemeldet: alle außer den neuesten');
+
+  -- Branchenneutral (Entscheidung 22.12.2026): Filialen statt Studios, keine Fitness-Begriffe mehr
+  perform testhilfe.pruefe((select einzahl || '/' || mehrzahl from public.begriff where organisation_id = org and schluessel = 'standort') = 'Filiale/Filialen', 'Begriff Filiale übernommen');
+  perform testhilfe.pruefe((select count(*) from public.dienstverhaeltnis d join public.funktion f on f.id = d.funktion_id
+    where d.organisation_id = org and f.name = 'Filialleitung') = 3, 'je Filiale eine Filialleitung');
+  perform testhilfe.pruefe((select count(*) from public.dienstverhaeltnis d join public.funktion f on f.id = d.funktion_id
+    where d.organisation_id = org and f.bereich = 'zentrale') = 2, 'zwei Bürokräfte');
+  perform testhilfe.pruefe((select count(*) from public.dienstverhaeltnis d join public.funktion f on f.id = d.funktion_id
+    where d.organisation_id = org and f.name = 'Reinigungskraft') > 0, 'Reinigungskräfte');
+  perform testhilfe.pruefe(testhilfe.demo_branchentexte(org) is null, format('neue Demo ohne Fitness-Begriffe (%s)', testhilfe.demo_branchentexte(org)));
+  perform testhilfe.pruefe(testhilfe.demo_branchentexte('de000000-0000-0000-0000-000000000001') is null,
+    format('Vorlage ohne Fitness-Begriffe (%s)', testhilfe.demo_branchentexte('de000000-0000-0000-0000-000000000001')));
+  -- Recht & Datenschutz: Bildaufnahme freiwillig, Arbeitszeit nur Kenntnisnahme (Vorlage und neue Demo)
+  perform testhilfe.pruefe((select not pflicht from public.onboarding_unterlage where id = 'de000000-0000-0000-0000-0000000000b2'),
+    'Vorlage: Bildaufnahme freiwillig');
+  perform testhilfe.pruefe((select bezeichnung from public.onboarding_unterlage where id = 'de000000-0000-0000-0000-0000000000b1')
+    = 'Kenntnisnahme Arbeitszeitaufzeichnung', 'Vorlage: Kenntnisnahme Arbeitszeitaufzeichnung');
+  perform testhilfe.pruefe((select text from public.onboarding_unterlage where id = 'de000000-0000-0000-0000-0000000000b1')
+    like 'Ich bestätige, dass ich darüber informiert wurde%' and (select text from public.onboarding_unterlage
+      where id = 'de000000-0000-0000-0000-0000000000b1') not ilike '%einverstanden%', 'Vorlage: Text bestätigt die Information');
+  perform testhilfe.pruefe((select count(*) from public.onboarding_unterlage where organisation_id = org
+    and ((bezeichnung = 'Bildaufnahme' and not pflicht) or (bezeichnung = 'Kenntnisnahme Arbeitszeitaufzeichnung' and pflicht))) = 2
+    and not exists (select 1 from public.onboarding_unterlage where organisation_id = org and bezeichnung ilike '%Einverständnis%'),
+    'neue Demo: Bildaufnahme freiwillig, Kenntnisnahme Arbeitszeitaufzeichnung');
 
   -- Als Besucher: sieht die eigene Demo, nicht die Vorlage
   perform testhilfe.als(besucher);
@@ -61,6 +102,17 @@ begin
   perform testhilfe.pruefe(public.mein_demo_ende() is null, 'echte Firma: keine Demo');
   perform testhilfe.pruefe(not exists (select 1 from public.mitarbeiter where organisation_id = org), 'andere Firma sieht die Demo nicht');
   perform testhilfe.zurueck();
+
+  -- Leeres Firmenfeld: neutraler Standardname
+  declare
+    besucher2 uuid := gen_random_uuid(); org2 uuid;
+  begin
+    insert into auth.users (id, email, aud, role, raw_app_meta_data) values (besucher2, 'demo-' || left(besucher2::text, 8) || '@test.invalid', 'authenticated', 'authenticated', '{"demo": true}');
+    perform testhilfe.als_dienst();
+    select a.organisation_id into org2 from public.demo_firma_anlegen(besucher2, '  ') a;
+    perform testhilfe.zurueck();
+    perform testhilfe.pruefe((select name from public.organisation where id = org2) = 'Muster Gruppe', 'Standardname Muster Gruppe');
+  end;
 
   -- Zweite Demo für denselben Zugang geht nicht
   perform testhilfe.als_dienst();

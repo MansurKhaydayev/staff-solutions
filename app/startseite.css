@@ -65,6 +65,17 @@
   margin: 16px 0 0; padding: 12px 16px; border-radius: 14px;
   background: var(--sz-hinweis-grund); color: var(--sz-hinweis-tinte);
 }
+/* Demo: ruhiger Info-Kasten (keine Warnfarbe) mit Knopf zur offenen Mappe. Farben über die Variablen, hell und dunkel. */
+.demo-tipp {
+  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between;
+  margin: 16px 0 0; padding: 14px 18px; border-radius: 18px;
+  background: var(--sz-karte); color: var(--sz-tinte);
+  border: 1px solid var(--sz-rand); border-left: 4px solid var(--sz-akzent);
+  box-shadow: var(--sz-schatten);
+}
+.demo-tipp p { margin: 0; flex: 1 1 320px; line-height: 1.5; }
+.demo-tipp .knopf { min-height: 48px; display: inline-flex; align-items: center; text-decoration: none; }
+@media (max-width: 600px) { .demo-tipp .knopf { width: 100%; justify-content: center; } }
 .start-laden { color: var(--sz-leise); }
 
 .start-teil { margin-top: 28px; }
