@@ -73,6 +73,18 @@ begin
   perform testhilfe.pruefe(testhilfe.demo_branchentexte(org) is null, format('neue Demo ohne Fitness-Begriffe (%s)', testhilfe.demo_branchentexte(org)));
   perform testhilfe.pruefe(testhilfe.demo_branchentexte('de000000-0000-0000-0000-000000000001') is null,
     format('Vorlage ohne Fitness-Begriffe (%s)', testhilfe.demo_branchentexte('de000000-0000-0000-0000-000000000001')));
+  -- Recht & Datenschutz: Bildaufnahme freiwillig, Arbeitszeit nur Kenntnisnahme (Vorlage und neue Demo)
+  perform testhilfe.pruefe((select not pflicht from public.onboarding_unterlage where id = 'de000000-0000-0000-0000-0000000000b2'),
+    'Vorlage: Bildaufnahme freiwillig');
+  perform testhilfe.pruefe((select bezeichnung from public.onboarding_unterlage where id = 'de000000-0000-0000-0000-0000000000b1')
+    = 'Kenntnisnahme Arbeitszeitaufzeichnung', 'Vorlage: Kenntnisnahme Arbeitszeitaufzeichnung');
+  perform testhilfe.pruefe((select text from public.onboarding_unterlage where id = 'de000000-0000-0000-0000-0000000000b1')
+    like 'Ich bestätige, dass ich darüber informiert wurde%' and (select text from public.onboarding_unterlage
+      where id = 'de000000-0000-0000-0000-0000000000b1') not ilike '%einverstanden%', 'Vorlage: Text bestätigt die Information');
+  perform testhilfe.pruefe((select count(*) from public.onboarding_unterlage where organisation_id = org
+    and ((bezeichnung = 'Bildaufnahme' and not pflicht) or (bezeichnung = 'Kenntnisnahme Arbeitszeitaufzeichnung' and pflicht))) = 2
+    and not exists (select 1 from public.onboarding_unterlage where organisation_id = org and bezeichnung ilike '%Einverständnis%'),
+    'neue Demo: Bildaufnahme freiwillig, Kenntnisnahme Arbeitszeitaufzeichnung');
 
   -- Als Besucher: sieht die eigene Demo, nicht die Vorlage
   perform testhilfe.als(besucher);

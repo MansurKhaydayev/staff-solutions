@@ -101,8 +101,8 @@ union all select 'Vorlagen', count(*) from public.vorlage where organisation_id 
 
 -- Onboarding-Unterlagen (Demo; die echte Liste pflegt die Firma in den Einstellungen)
 insert into public.onboarding_unterlage (id, organisation_id, bezeichnung, reihenfolge, pflicht, gilt_fuer) values
-  ('de000000-0000-0000-0000-0000000000b1', 'de000000-0000-0000-0000-000000000001', 'Einverständnis Stundenaufzeichnung', 1, true, 'beide'),
-  ('de000000-0000-0000-0000-0000000000b2', 'de000000-0000-0000-0000-000000000001', 'Bildaufnahme', 2, true, 'beide'),
+  ('de000000-0000-0000-0000-0000000000b1', 'de000000-0000-0000-0000-000000000001', 'Kenntnisnahme Arbeitszeitaufzeichnung', 1, true, 'beide'),
+  ('de000000-0000-0000-0000-0000000000b2', 'de000000-0000-0000-0000-000000000001', 'Bildaufnahme', 2, false, 'beide'),
   ('de000000-0000-0000-0000-0000000000b3', 'de000000-0000-0000-0000-000000000001', 'Arbeitsanweisung', 3, true, 'beide'),
   ('de000000-0000-0000-0000-0000000000b4', 'de000000-0000-0000-0000-000000000001', 'Aushändigung Arbeitskleidung', 4, true, 'standort')
 on conflict (id) do nothing;
@@ -116,7 +116,7 @@ insert into public.textbaustein (organisation_id, schluessel, titel, text, reihe
   ('de000000-0000-0000-0000-000000000001', 'mitarbeitervorsorge', 'Mitarbeitervorsorgekasse', 'Demo Vorsorgekasse AG, Beispielgasse 3, 1010 Wien. (Demo-Text)', 5),
   ('de000000-0000-0000-0000-000000000001', 'sozialversicherung', 'Sozialversicherung', 'Österreichische Gesundheitskasse (ÖGK). (Demo-Text)', 6)
 on conflict do nothing;
-update public.onboarding_unterlage set text = 'Ich bestätige, dass ich darüber informiert wurde, wie die Arbeitszeit aufgezeichnet wird, und dass ich meine Stunden vollständig und wahrheitsgemäß erfasse. (Demo-Text)' where id = 'de000000-0000-0000-0000-0000000000b1' and text = '';
+update public.onboarding_unterlage set text = 'Ich bestätige, dass ich darüber informiert wurde, wie und wofür meine Arbeitszeit aufgezeichnet wird. Ich erfasse meine Stunden vollständig und wahrheitsgemäß. (Demo-Text)' where id = 'de000000-0000-0000-0000-0000000000b1' and text = '';
 update public.onboarding_unterlage set text = 'Ich bin einverstanden, dass im Rahmen meiner Tätigkeit Fotos und Videos von mir gemacht und für die Darstellung des Unternehmens verwendet werden. Die Einwilligung ist freiwillig und jederzeit für die Zukunft widerrufbar. (Demo-Text)' where id = 'de000000-0000-0000-0000-0000000000b2' and text = '';
 update public.onboarding_unterlage set text = 'Ich habe die Arbeitsanweisung erhalten und gelesen (Arbeitskleidung, Namensschild, Verhalten gegenüber Kunden, Videoüberwachung in der Filiale). (Demo-Text)' where id = 'de000000-0000-0000-0000-0000000000b3' and text = '';
 update public.onboarding_unterlage set text = 'Ich bestätige den Erhalt der Arbeitskleidung (2 T-Shirts, 1 Namensschild) und verpflichte mich, sie beim Austritt zurückzugeben. (Demo-Text)' where id = 'de000000-0000-0000-0000-0000000000b4' and text = '';

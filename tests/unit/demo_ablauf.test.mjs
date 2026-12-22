@@ -269,6 +269,13 @@ test("Akten-PDF: als DEMO beschriftet, Umlaute und Klammern sicher", () => {
   assert.ok(t.includes("21.04.2025"));
   assert.ok(t.includes("abgelehnt"));
   assert.ok(new TextDecoder().decode(aktenPdf(PLAN[0])).includes("Mitarbeiter/in und Arbeitgeber"));
+  // Jede Seite trägt „DEMO, erfunden“: Die Demo-PDFs haben genau eine Seite, darauf der feste Vermerk unten
+  for (const pdf of [aktenPdf(PLAN[0]), aktenPdf(PLAN[1]), demoPdf()]) {
+    const inhalt = new TextDecoder().decode(pdf);
+    assert.equal((inhalt.match(/\/Type \/Page\b/g) || []).length, 1, "genau eine Seite");
+    assert.ok(inhalt.includes("/Count 1"));
+    assert.ok(inhalt.includes("(DEMO, erfunden - keine echten Personen, Unterschriften oder Unterlagen) Tj"), "Vermerk auf der Seite");
+  }
   assert.equal(pdfText("Größe (ä) \\ Yılmaz"), "Groesse \\(ae\\) \\\\ Yilmaz");
   assert.ok(!/[^\x00-\x7f]/.test(t), "nur ASCII");
   const xref = Number(t.match(/startxref\n(\d+)/)[1]);

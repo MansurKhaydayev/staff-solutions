@@ -21,6 +21,8 @@
 --
 -- Außerdem (Entscheidung 22.12.2026): Die Demo-Firma ist branchenneutral („Muster Gruppe“ mit Filialen)
 -- statt einer Fitnesskette. Abschnitt am Ende: bestehende Vorlage umbenennen, demo_firma_anlegen anpassen.
+-- Dort auch (Recht & Datenschutz): „Bildaufnahme“ ist freiwillig (keine Pflicht), „Einverständnis
+-- Stundenaufzeichnung“ heißt „Kenntnisnahme Arbeitszeitaufzeichnung“ (Bestätigung der Information).
 -- =====================================================================
 
 create or replace function app.demo_akten_plan(p_org uuid)
@@ -262,6 +264,19 @@ begin
     where organisation_id = v and vorlage_id = 'de000000-0000-0000-0000-000000000071' and reihenfolge = 13
       and text = 'Der Arbeitnehmer behandelt Betriebs- und Geschäftsgeheimnisse sowie Daten der Mitglieder vertraulich, auch nach dem Ende des Dienstverhältnisses. (Demo-Text)'
       and not exists (select 1 from public.dokument d where d.vertragsvorlage_id = 'de000000-0000-0000-0000-000000000071');
+
+  -- Onboarding-Unterlagen der Vorlage (Prüfung Recht & Datenschutz, 22.12.2026):
+  -- Die Bildaufnahme ist eine freiwillige Einwilligung, also keine Pflichtunterlage. Wer sie in einer Demo
+  -- ablehnt, bekommt dadurch keine „Klärung“ (die gibt es nur bei abgelehnten Pflichtunterlagen).
+  update public.onboarding_unterlage set pflicht = false
+    where organisation_id = v and id = 'de000000-0000-0000-0000-0000000000b2' and bezeichnung = 'Bildaufnahme' and pflicht;
+  -- Die Arbeitszeitaufzeichnung ist gesetzliche Pflicht des Arbeitgebers: Der Mitarbeiter bestätigt, dass er
+  -- informiert wurde, er willigt nicht ein. Name und Text entsprechend.
+  update public.onboarding_unterlage set bezeichnung = 'Kenntnisnahme Arbeitszeitaufzeichnung'
+    where organisation_id = v and id = 'de000000-0000-0000-0000-0000000000b1' and bezeichnung = 'Einverständnis Stundenaufzeichnung';
+  update public.onboarding_unterlage set text = 'Ich bestätige, dass ich darüber informiert wurde, wie und wofür meine Arbeitszeit aufgezeichnet wird. Ich erfasse meine Stunden vollständig und wahrheitsgemäß. (Demo-Text)'
+    where organisation_id = v and id = 'de000000-0000-0000-0000-0000000000b1'
+      and text = 'Ich bestätige, dass ich darüber informiert wurde, wie die Arbeitszeit aufgezeichnet wird, und dass ich meine Stunden vollständig und wahrheitsgemäß erfasse. (Demo-Text)';
 end $$;
 
 -- 2) Demo-Firma anlegen (aus 048): Standardname „Muster Gruppe“, Funktionen über die festen Vorlage-IDs

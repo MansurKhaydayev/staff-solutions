@@ -685,16 +685,24 @@ Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
    festen IDs in der Vorlage gefunden, nicht über den Namen; Namen und Texte der Vorlage dürfen sich also ändern.
 3. Wer schon arbeitet (Eintritt heute oder früher, auch Ausgetretene), bekommt eine fertige Akte
    (Migration 050): Die Edge Function fragt `demo_akten_plan` nach den nötigen Dateien, legt kleine,
-   als „DEMO“ beschriftete PDFs und zwei erfundene Unterschriftsbilder je Person im Speicher ab und ruft
+   einseitige PDFs (Titel mit „DEMO“, unten auf der Seite „DEMO, erfunden …“) und zwei erfundene
+   Unterschriftsbilder je Person im Speicher ab und ruft
    dann `demo_akten_eintragen` auf. Dienstzettel (und Dienstvertrag, wenn die Firma ihn in der Mappe hat)
    sind von beiden Seiten unterschrieben, übermittelt und ausgehändigt, alle Onboarding-Unterlagen erledigt
-   (freiwillige teils abgelehnt), datiert drei bzw. zwei Tage vor dem Eintritt. So verlangt die Mappe bei
+   (freiwillige teils abgelehnt), datiert drei bzw. zwei Tage vor dem Eintritt. Freiwillig ist in der Vorlage
+   nur die „Bildaufnahme“ (Einwilligung); sie ist bei etwa jeder dritten Person abgelehnt. Das zeigt die Akte
+   als „abgelehnt“, ohne Klärung und ohne offenen Punkt. Die Unterlage zur Arbeitszeit heißt
+   „Kenntnisnahme Arbeitszeitaufzeichnung“: Der Mitarbeiter bestätigt, dass er informiert wurde (keine
+   Einwilligung). Migration 050 stellt beides auch in der schon eingespielten Vorlage um. So verlangt die Mappe bei
    niemandem einen Grund für eine dringende Anmeldung. Offen bleiben nur die drei, die in den nächsten Tagen
    beginnen: Daran probieren Besucher die Unterschriftsmappe aus. Fehlt eine Datei, bleibt diese Person
    offen wie vorher; die Demo funktioniert trotzdem.
 4. Danach meldet sich der Browser ganz normal an. In der Seitenleiste steht „Demo bis … · noch n Tage“.
-   Auf der Startseite steht „Zum Ausprobieren: …“ mit einem Link zur offenen Mappe des nächsten neuen
-   Mitarbeiters (nur in Demos und nur, solange es so jemanden gibt).
+   Auf der Startseite steht ein ruhiger Kasten „Zum Ausprobieren: …“ mit dem Knopf „Mappe von … öffnen“
+   (`demoTipp` in `app/startseite.js`). Verlinkt wird der nächste neue Mitarbeiter, dessen Beginn die
+   Anmeldefrist einhält (frühester Dienstantritt nach den Firmen-Einstellungen, sonst würde die Mappe einen
+   Grund für eine dringende Anmeldung verlangen) und dessen Dienstzettel laut offenen Punkten noch fehlt.
+   Gibt es niemanden, fehlt der Kasten. Nur in Demos und nur für die Zentrale.
 5. Nach 7 Tagen liefert `app.organisation_id()` für diese Firma nichts mehr, und die Schnittstelle lehnt
    jede Anfrage dieses Zugangs ab (`public.demo_sperre`, läuft vor jeder Anfrage, eingestellt über
    `pgrst.db_pre_request`). Nur die Frage nach dem Ende bleibt erlaubt: Die Anmeldung sagt „Deine Demo

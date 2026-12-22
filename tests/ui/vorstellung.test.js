@@ -112,26 +112,82 @@ async function teilProgramm(browser) {
   pruefe(await p.isVisible("#demo-hinweis"), "Hinweis sichtbar");
   await p.close();
 
-  // Demo-Startseite: Tipp, wo die Mappe noch offen ist (nächster künftiger Eintritt, direkt verlinkt)
+  // Demo-Startseite: Tipp, wo die Mappe noch offen ist. Nur wer die Anmeldefrist einhält (Beginn ab dem frühesten
+  // Dienstantritt, hier mit 2 bzw. 3 Tagen dazwischen: heute + 3 oder + 4) und laut offenen Punkten noch keinen
+  // Dienstzettel hat. Die künftigen Eintritte der Testdaten liegen bei heute + 4 und + 9.
+  const kuenftige = (d) => d.belegschaft.filter((z) => z.eintritt > plus(0) && !z.austritt).sort((x, y) => x.eintritt.localeCompare(y.eintritt));
+  const mitOffenerMappe = (d, liste) => {
+    const rpc = startRpc(d);
+    rpc.offene_punkte = () => liste.map((z) => ({ dienstverhaeltnis_id: z.dienstverhaeltnis_id, vorname: z.vorname, nachname: z.nachname,
+      standort_id: z.standort_id, art: "dienstzettel", beschreibung: "Dienstzettel unterschreiben lassen", datum: z.eintritt }));
+    return rpc;
+  };
+  const tippSeite = async (d, rpc, opt = {}) => {
+    Object.assign(d.organisation[0], { anmeldung_stichzeit: "12:00:00", tage_dazwischen_vor: 2, tage_dazwischen_nach: 3 });
+    const s = await neueSeite(browser, d, { demoBis: bis, rpc, ...opt });
+    await anmelden(s, "admin@demo.invalid");
+    await s.waitForSelector("#t-kern");
+    return s;
+  };
+
   const sd = startDaten(demoDaten);
-  const naechster = sd.belegschaft.filter((z) => z.eintritt > plus(0) && !z.austritt).sort((x, y) => x.eintritt.localeCompare(y.eintritt))[0];
-  const t = await neueSeite(browser, sd, { demoBis: bis, rpc: startRpc(sd) });
-  await anmelden(t, "admin@demo.invalid");
-  await t.waitForSelector("#t-kern");
-  pruefe(await t.isVisible(".demo-tipp"), "Demo: Tipp zur offenen Mappe sichtbar");
-  pruefe((await t.textContent(".demo-tipp")).includes("Zum Ausprobieren"), "Demo: Tipp beginnt mit „Zum Ausprobieren“");
-  pruefe((await t.getAttribute(".demo-tipp a", "href")) === `#mappe/${naechster.dienstverhaeltnis_id}`,
-    `Demo: Link zur Mappe des nächsten Eintritts (${naechster.vorname} ${naechster.nachname})`);
-  pruefe((await t.textContent(".demo-tipp a")).trim() === `${naechster.vorname} ${naechster.nachname}`, "Demo: Name im Link");
-  await t.screenshot({ path: path.join(OUT, "demo-tipp-startseite.png"), fullPage: false });
-  await t.close();
+  const [naechster] = kuenftige(sd);
+  const name = `${naechster.nachname} ${naechster.vorname}`;
+  for (const [art, groesse, handy] of [["desktop", { width: 1280, height: 860 }, false], ["handy", { width: 390, height: 844 }, true]]) {
+    for (const thema of ["hell", "dunkel"]) {
+      const t = await tippSeite(sd, mitOffenerMappe(sd, kuenftige(sd)), { groesse, handy });
+      if (thema === "dunkel") await t.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+      else await t.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+      if (art === "desktop" && thema === "hell") {
+        pruefe(await t.isVisible(".demo-tipp"), "Demo: Tipp zur offenen Mappe sichtbar");
+        const satz = (await t.textContent(".demo-tipp p")).replace(/\s+/g, " ");
+        pruefe(satz.includes("Zum Ausprobieren") && satz.includes(`Unterschriftsmappe von ${name}`), `Demo: Text mit Name „Nachname Vorname“ (${satz})`);
+        pruefe(!satz.includes("Bei allen anderen"), "Demo: kein „Bei allen anderen“ mehr");
+        pruefe((await t.getAttribute(".demo-tipp a.knopf.knopf-leise", "href")) === `#mappe/${naechster.dienstverhaeltnis_id}`,
+          `Demo: Knopf zur Mappe des nächsten Eintritts (${name})`);
+        pruefe((await t.textContent(".demo-tipp a.knopf")).trim() === `Mappe von ${name} öffnen`, "Demo: Knopftext");
+        const farbe = await t.$eval(".demo-tipp", (e) => getComputedStyle(e).backgroundColor);
+        pruefe(!/rgba?\(255, 214, 102/.test(farbe), `Demo: keine gelbe Warnfarbe (${farbe})`);
+      }
+      const hoehe = await t.$eval(".demo-tipp a.knopf", (e) => e.getBoundingClientRect().height);
+      pruefe(hoehe >= 48, `Demo ${art} ${thema}: Knopf mindestens 48 px hoch (${hoehe})`);
+      const breit = await t.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      pruefe(!breit, `Demo ${art} ${thema}: kein seitliches Scrollen`);
+      await t.$eval(".demo-tipp", (e) => e.scrollIntoView({ block: "center" }));
+      await t.screenshot({ path: path.join(OUT, `demo-tipp-${art}-${thema}.png`), fullPage: false });
+      pruefe(t.jsFehler.length === 0, `Demo ${art} ${thema}: keine JS-Fehler (${t.jsFehler.join("; ")})`);
+      await t.close();
+    }
+  }
+
+  // Beginn zu knapp (übermorgen, vor dem frühesten Dienstantritt): diese Person nicht, sondern die nächste passende
+  const knapp = startDaten(demoDaten);
+  const [erster, zweiter] = kuenftige(knapp);
+  erster.eintritt = plus(2);
+  const k1 = await tippSeite(knapp, mitOffenerMappe(knapp, kuenftige(knapp)));
+  pruefe((await k1.getAttribute(".demo-tipp a.knopf", "href")) === `#mappe/${zweiter.dienstverhaeltnis_id}`,
+    "Demo: Beginn zu knapp → nächste passende Person");
+  await k1.close();
+
+  // Mappe schon erledigt (kein offener Dienstzettel): wird übersprungen
+  const erledigt = startDaten(demoDaten);
+  const [, ohneMappe] = kuenftige(erledigt);
+  const k2 = await tippSeite(erledigt, mitOffenerMappe(erledigt, [ohneMappe]));
+  pruefe((await k2.getAttribute(".demo-tipp a.knopf", "href")) === `#mappe/${ohneMappe.dienstverhaeltnis_id}`,
+    "Demo: Person mit schon erledigter Mappe wird übersprungen");
+  await k2.close();
+
+  // Alle zu knapp: kein Tipp
+  const alleKnapp = startDaten(demoDaten);
+  kuenftige(alleKnapp).forEach((z) => { z.eintritt = plus(2); });
+  const k3 = await tippSeite(alleKnapp, mitOffenerMappe(alleKnapp, kuenftige(alleKnapp)));
+  pruefe(!(await k3.$(".demo-tipp")), "Demo: alle Eintritte zu knapp → kein Tipp");
+  await k3.close();
 
   // Demo ohne künftige Eintritte: kein Tipp
   const ohne = startDaten(demoDaten);
   ohne.belegschaft = ohne.belegschaft.filter((z) => z.eintritt <= plus(0));
-  const o = await neueSeite(browser, ohne, { demoBis: bis, rpc: startRpc(ohne) });
-  await anmelden(o, "admin@demo.invalid");
-  await o.waitForSelector("#t-kern");
+  const o = await tippSeite(ohne, startRpc(ohne));
   pruefe(!(await o.$(".demo-tipp")), "Demo ohne künftige Eintritte: kein Tipp");
   await o.close();
 

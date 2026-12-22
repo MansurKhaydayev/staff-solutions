@@ -14,8 +14,10 @@ begin
   perform public.demo_anmeldungen_eintragen(org, liste, 'demo.pdf', repeat('a', 64), 1234);
   perform testhilfe.zurueck();
 
-  -- Freiwillige Unterlage zum Mischen (in der Vorlage sind alle Pflicht) und Vertrag in der Mappe für alle
-  update public.onboarding_unterlage set pflicht = false where organisation_id = org and bezeichnung = 'Bildaufnahme';
+  -- Bildaufnahme ist schon in der Vorlage freiwillig (Migration 050); Vertrag in der Mappe für alle
+  perform testhilfe.pruefe((select count(*) from public.onboarding_unterlage where organisation_id = org and not pflicht) = 1
+    and exists (select 1 from public.onboarding_unterlage where organisation_id = org and bezeichnung = 'Bildaufnahme' and not pflicht),
+    'freiwillig ist genau die Bildaufnahme');
   update public.organisation set vertrag_in_mappe = true, vertrag_ab = current_date - 2000 where id = org;
 
   -- Nur der Dienst-Schlüssel, nur Demo-Firmen
@@ -72,6 +74,10 @@ begin
     where x.organisation_id = org and (u.datei_pfad is null or u.datei_pfad not like org || '/' || x.dienstverhaeltnis_id || '/unterschrift/%')),
     'Unterschriftsbilder am richtigen Ort');
   perform testhilfe.pruefe(not exists (select 1 from public.onboarding_klaerung where organisation_id = org), 'keine Klärungen');
+  -- Abgelehnte Bildaufnahme bei etwa jeder dritten Person: erscheint als „abgelehnt“, nicht als Klärung
+  perform testhilfe.pruefe((select count(*) from public.dokument x join public.onboarding_unterlage u on u.id = x.onboarding_unterlage_id
+    where x.organisation_id = org and u.bezeichnung = 'Bildaufnahme' and x.onboarding_ergebnis = 'abgelehnt') between 7 and 10,
+    'Bildaufnahme bei etwa jeder dritten Person abgelehnt');
 
   -- Als Besucher (Admin): Mappe, Arbeitgeber-Liste und offene Punkte
   perform testhilfe.als(besucher);
@@ -85,10 +91,13 @@ begin
       end loop;
       perform testhilfe.pruefe(not exists (select 1 from public.onboarding_stand(d.id) o where o.status not in ('erledigt', 'abgelehnt')
         or (o.status = 'abgelehnt' and o.pflicht)), 'Onboarding erledigt');
+      t := coalesce(t, '') || coalesce((select string_agg(o.status, ',') from public.onboarding_stand(d.id) o where o.bezeichnung = 'Bildaufnahme'), '');
     elsif d.eintritt > current_date then
       perform testhilfe.pruefe((m -> 'schritte' -> 0 ->> 'status') = 'offen', 'künftige Person: Mappe offen');
     end if;
   end loop;
+  perform testhilfe.pruefe(t like '%abgelehnt%' and t like '%erledigt%' and t not like '%klaerung%',
+    format('Bildaufnahme im Onboarding: erledigt oder abgelehnt, nie Klärung (%s)', t));
   perform testhilfe.pruefe(not exists (select 1 from public.arbeitgeber_offen_liste()), 'nichts zu unterschreiben für den Arbeitgeber');
   perform testhilfe.pruefe(not exists (select 1 from public.offene_punkte() o join public.dienstverhaeltnis dv on dv.id = o.dienstverhaeltnis_id
     where dv.eintritt <= current_date and dv.id <> luecke

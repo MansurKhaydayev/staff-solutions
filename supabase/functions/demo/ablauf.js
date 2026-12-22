@@ -53,6 +53,8 @@ export function pdfText(t) {
     .replace(/[\\()]/g, (z) => `\\${z}`);
 }
 
+export const DEMO_VERMERK = "DEMO, erfunden - keine echten Personen, Unterschriften oder Unterlagen";
+
 // Erfundenes Dokument als kleine PDF (eine Seite, Überschrift und einige Zeilen, als DEMO beschriftet).
 // Ohne Angaben: die Anmeldebestätigung der Demo.
 export function demoPdf(titel = "Anmeldebestaetigung (DEMO)", zeilen = [
@@ -60,7 +62,9 @@ export function demoPdf(titel = "Anmeldebestaetigung (DEMO)", zeilen = [
   "In der echten Anwendung liegt hier die Bestaetigung der Sozialversicherung.",
 ]) {
   const text = [titel, ...zeilen].map(pdfText);
-  const inhalt = text.map((t, i) => `BT /F1 ${i === 0 ? 18 : 11} Tf 60 ${770 - i * 28} Td (${t}) Tj ET`).join("\n");
+  // Immer genau eine Seite; unten zusätzlich ein fester Vermerk, damit „DEMO, erfunden“ auf jeder Seite steht
+  const inhalt = [...text.map((t, i) => `BT /F1 ${i === 0 ? 18 : 11} Tf 60 ${770 - i * 28} Td (${t}) Tj ET`),
+    `BT /F1 9 Tf 60 40 Td (${pdfText(DEMO_VERMERK)}) Tj ET`].join("\n");
   const objekte = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
