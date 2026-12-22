@@ -72,7 +72,7 @@ function starteServer(app) {
     const datei = path.join(wurzel, req.url === "/" ? "index.html" : decodeURIComponent(req.url.split("?")[0]));
     if (!datei.startsWith(wurzel) || !fs.existsSync(datei) || fs.statSync(datei).isDirectory()) { res.writeHead(404); return res.end(); }
     const typ = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml",
-      ".woff2": "font/woff2", ".jpg": "image/jpeg", ".png": "image/png" }[path.extname(datei)] ?? "application/octet-stream";
+      ".woff2": "font/woff2", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" }[path.extname(datei)] ?? "application/octet-stream";
     res.writeHead(200, { "Content-Type": /^(font|image)\//.test(typ) ? typ : `${typ}; charset=utf-8`, "Content-Security-Policy": CSP });
     fs.createReadStream(datei).pipe(res);
   });
