@@ -156,7 +156,7 @@ Noch ohne eigene Seite in der App. So geht es über Supabase:
 
 ```sql
 insert into public.profil (user_id, organisation_id, rolle)
-values ('USER-UID', (select id from public.organisation where name = 'Demo Fitness Gruppe'), 'verwaltung');
+values ('USER-UID', (select id from public.organisation where id = 'de000000-0000-0000-0000-000000000001'), 'verwaltung');
 -- rolle: admin, geschaeftsfuehrung, hr, verwaltung, buchhaltung,
 --        bereichsleitung (Regionalleitung), standortleitung (Studioleitung), mitarbeiter
 ```
@@ -678,21 +678,43 @@ Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
 
 1. Der Besucher gibt Vorname, E-Mail, Passwort und freiwillig einen Firmennamen ein.
 2. Die Edge Function `demo` legt den Zugang an und ruft `demo_firma_anlegen` auf (Migration 048).
-   Die Datenbank kopiert die „Demo Fitness Gruppe“ aus `seed_demo.sql` (Studios, GmbHs, Funktionen,
-   Vorlagen, Texte) und legt 30 erfundene Mitarbeiter an. Der Besucher ist dort Admin.
-3. Danach meldet sich der Browser ganz normal an. In der Seitenleiste steht „Demo bis … · noch n Tage“.
-4. Nach 7 Tagen liefert `app.organisation_id()` für diese Firma nichts mehr, und die Schnittstelle lehnt
+   Die Datenbank kopiert die Vorlage „Muster Gruppe“ aus `seed_demo.sql` (Filialen, GmbHs, Funktionen,
+   Vorlagen, Texte, Begriffe wie „Filiale“ und „Filialleitung“) und legt 30 erfundene Mitarbeiter an.
+   Der Besucher ist dort Admin. Bleibt das Feld für den Firmennamen leer, heißt die Demo „Muster Gruppe“.
+   Die Demo-Firma ist bewusst branchenneutral (Entscheidung 22.12.2026). Die Funktionen werden über ihre
+   festen IDs in der Vorlage gefunden, nicht über den Namen; Namen und Texte der Vorlage dürfen sich also ändern.
+3. Wer schon arbeitet (Eintritt heute oder früher, auch Ausgetretene), bekommt eine fertige Akte
+   (Migration 050): Die Edge Function fragt `demo_akten_plan` nach den nötigen Dateien, legt kleine,
+   einseitige PDFs (Titel mit „DEMO“, unten auf der Seite „DEMO, erfunden …“) und zwei erfundene
+   Unterschriftsbilder je Person im Speicher ab und ruft
+   dann `demo_akten_eintragen` auf. Dienstzettel (und Dienstvertrag, wenn die Firma ihn in der Mappe hat)
+   sind von beiden Seiten unterschrieben, übermittelt und ausgehändigt, alle Onboarding-Unterlagen erledigt
+   (freiwillige teils abgelehnt), datiert drei bzw. zwei Tage vor dem Eintritt. Freiwillig ist in der Vorlage
+   nur die „Bildaufnahme“ (Einwilligung); sie ist bei etwa jeder dritten Person abgelehnt. Das zeigt die Akte
+   als „abgelehnt“, ohne Klärung und ohne offenen Punkt. Die Unterlage zur Arbeitszeit heißt
+   „Kenntnisnahme Arbeitszeitaufzeichnung“: Der Mitarbeiter bestätigt, dass er informiert wurde (keine
+   Einwilligung). Migration 050 stellt beides auch in der schon eingespielten Vorlage um. So verlangt die Mappe bei
+   niemandem einen Grund für eine dringende Anmeldung. Offen bleiben nur die drei, die in den nächsten Tagen
+   beginnen: Daran probieren Besucher die Unterschriftsmappe aus. Fehlt eine Datei, bleibt diese Person
+   offen wie vorher; die Demo funktioniert trotzdem.
+4. Danach meldet sich der Browser ganz normal an. In der Seitenleiste steht „Demo bis … · noch n Tage“.
+   Auf der Startseite steht ein ruhiger Kasten „Zum Ausprobieren: …“ mit dem Knopf „Mappe von … öffnen“
+   (`demoTipp` in `app/startseite.js`). Verlinkt wird der nächste neue Mitarbeiter, dessen Beginn die
+   Anmeldefrist einhält (frühester Dienstantritt nach den Firmen-Einstellungen, sonst würde die Mappe einen
+   Grund für eine dringende Anmeldung verlangen) und dessen Dienstzettel laut offenen Punkten noch fehlt.
+   Gibt es niemanden, fehlt der Kasten. Nur in Demos und nur für die Zentrale.
+5. Nach 7 Tagen liefert `app.organisation_id()` für diese Firma nichts mehr, und die Schnittstelle lehnt
    jede Anfrage dieses Zugangs ab (`public.demo_sperre`, läuft vor jeder Anfrage, eingestellt über
    `pgrst.db_pre_request`). Nur die Frage nach dem Ende bleibt erlaubt: Die Anmeldung sagt „Deine Demo
    ist am … abgelaufen“.
-5. Jede Stunde (Zeitplan `demo-aufraeumen` in der Datenbank, pg_cron) ruft die Datenbank die
+6. Jede Stunde (Zeitplan `demo-aufraeumen` in der Datenbank, pg_cron) ruft die Datenbank die
    Funktion `demo` mit `{"aktion":"aufraeumen"}` auf. Sie löscht abgelaufene Demos ganz: erst die Dateien,
    dann in einem Schritt Daten, Firma und Zugang (`demo_loeschen`).
    Eine Firma, die sich nicht löschen lässt, kommt beim nächsten Lauf zuletzt dran. Gelöscht werden nur
    Zugänge mit dem Merkmal `app_metadata.demo` (setzt nur die Edge Function).
    Das Aufräumen von außen geht nur mit dem geheimen Wert (siehe „Einspielen“).
    Stündlich löscht `demo-reste-loeschen` Demo-Zugänge ohne Firma (älter als 1 Tag) und alte Prüfwerte.
-6. Das Ende der Demo (`demo_bis`) kann im Programm niemand ändern, auch der Demo-Admin nicht. So wird
+7. Das Ende der Demo (`demo_bis`) kann im Programm niemand ändern, auch der Demo-Admin nicht. So wird
    aus einer Demo nie ein kostenloser Dauerzugang.
 
 **Schutz vor Missbrauch:**
@@ -717,8 +739,12 @@ Wert für das Aufräumen zufällig im Vault (`demo_aufraeumen`), und die Edge Fu
 Datenbank prüfen. Niemand muss den Wert sehen oder abtippen. Ein altes Geheimnis
 `DEMO_AUFRAEUMEN_SCHLUESSEL` bei der Edge Function wird nicht mehr gebraucht. Freiwillig: einen Zufallswert als Geheimnis
 `DEMO_HMAC_SCHLUESSEL` bei der Edge Function hinterlegen (sonst wird der Dienst-Schlüssel genommen). Die Vorlage
-„Demo Fitness Gruppe“ muss in der Datenbank stehen (`seed_demo.sql`). Datenbank-Test:
-`supabase/tests/26_demo_zugang.sql`.
+„Muster Gruppe“ (früher „Demo Fitness Gruppe“, feste ID `de000000-0000-0000-0000-000000000001`) muss in der
+Datenbank stehen (`seed_demo.sql`). Migration 050 benennt eine schon eingespielte Fitness-Vorlage branchenneutral
+um (nur Felder, die noch den alten Demo-Text haben). Migration `050_demo_fertige_akten`
+zuerst einspielen, dann die Edge Function neu hochladen (eine ältere Edge Function läuft mit 050 weiter wie
+bisher; eine neue ohne 050 auch, nur ohne fertige Akten). Datenbank-Tests:
+`supabase/tests/26_demo_zugang.sql` und `27_demo_fertige_akten.sql`.
 
 ## 11b. Der Dienstvertrag (seit 19.12.2026)
 

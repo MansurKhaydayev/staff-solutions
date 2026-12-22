@@ -18,8 +18,8 @@ export const fehlendText = (fehlend = []) => fehlend.map((f) => PLATZHALTER[f] |
 // Beispielwerte für die Vorschau in den Einstellungen (erfundene Demo-Person)
 export const BEISPIEL = {
   anrede: "Frau", vorname: "Anna", nachname: "Berger", geburtsdatum: "14.03.1995", adresse: "Probegasse 7, 8700 Leoben",
-  arbeitgeber: "DemoFit Steiermark GmbH", arbeitgeber_adresse: "Musterstraße 1, 8010 Graz", arbeitsort: "DemoFit Leoben",
-  funktion: "Servicekraft", taetigkeit: "Betreuung der Mitglieder auf der Trainingsfläche", eintritt: "01.12.2026",
+  arbeitgeber: "Muster Steiermark GmbH", arbeitgeber_adresse: "Musterstraße 1, 8010 Graz", arbeitsort: "Muster Leoben",
+  funktion: "Servicekraft", taetigkeit: "Beratung und Betreuung der Kunden in der Filiale", eintritt: "01.12.2026",
   probezeit: "1 Monat", befristet_bis: "28.02.2027", wochenstunden: "20", arbeitstage: "5", beschaeftigungsart: "Teilzeit",
   brutto: "€ 1.300,00 brutto monatlich", zulagen: "keine", sonderzahlungen: "13. und 14. Gehalt laut gesonderter Vereinbarung",
 };

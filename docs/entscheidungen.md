@@ -4,6 +4,14 @@ Hier steht jede Entscheidung, die Mansur getroffen hat, mit Datum und Grund,
 die neueste oben. Gepflegt von der `projektleitung`. So geht nichts verloren, auch
 wenn ein Gespräch mit Claude endet. Jede Rolle liest diese Seite, bevor sie arbeitet.
 
+## 22.12.2026: Demo-Firma branchenneutral
+
+Die Demo-Firma war eine Fitnesskette („Demo Fitness Gruppe“, Studios, Mitglieder). Mansur fand die
+Beispielnamen zu sehr auf die Fitnessbranche bezogen. Ab jetzt heißt die Demo „Muster Gruppe“ mit
+Filialen, Filialleitung und Regionalleitung, Kunden statt Mitgliedern und neutralen Tätigkeiten und Texten.
+Grund: Jeder Betrieb mit vielen Standorten soll sich in der Demo wiederfinden. Der Standardbegriff der App
+für neue echte Firmen bleibt „Studio“ und ist in den Einstellungen änderbar.
+
 ## 22.12.2026: Impressum bleibt vorerst mit Platzhaltern
 
 Es gibt noch keine angemeldete Firma (kein Gewerbe), und Mansur möchte seine private

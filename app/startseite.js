@@ -6,6 +6,7 @@ import * as api from "./api.js";
 import { $, text, datum } from "./hilfen.js";
 import * as k from "./kennzahlen.js";
 import { punktText, ueberfaellig } from "./offene_punkte.js";
+import { fruehesterDienstantritt } from "./frist.js";
 import { MONATE, zahl, prozent, kachel, hinweisOhneAustritte } from "./auswertung.js";
 
 let geladen = null;     // { zeilen, offen, unterschreiben }
@@ -31,10 +32,36 @@ export async function startseiteZeigen(stand, { offenePunkte = false } = {}) {
   const zeilen = k.zaehlbar(geladen.zeilen);
   const probezeit = stand.organisation?.probezeit_monate ?? 1;
   $("#start-inhalt").innerHTML = [
+    demoTipp(stand, geladen.zeilen, heute, geladen.offen),
     hinweisOhneAustritte(geladen.zeilen),
     teilAchtung(stand, zeilen, heute, probezeit),
     teilKernzahlen(zeilen, heute),
   ].join("");
+}
+
+// ------------------------------------------------------------------ Demo: wo man die Mappe ausprobieren kann
+
+// In einer Demo-Firma haben alle, die beim Anlegen schon gearbeitet haben, fertige Unterlagen. Offen ist die Mappe
+// nur bei denen, die erst beginnen. Verlinkt wird die nächste Person, deren Beginn die Anmeldefrist einhält (sonst
+// verlangt die Mappe einen Grund für die dringende Anmeldung) und deren Dienstzettel laut offenen Punkten noch fehlt.
+// Sind die offenen Punkte nicht geladen (andere Rolle), zählt nur der Beginn. Passt niemand, gibt es keinen Tipp.
+export function demoTipp(stand, zeilen, heute, offen, jetzt = new Date()) {
+  if (!stand.demoBis || !stand.zentrale) return "";
+  const frueh = fruehesterDienstantritt(jetzt, stand.organisation || {});
+  const mappeOffen = Array.isArray(offen)
+    ? new Set(offen.filter((p) => p.art === "dienstzettel").map((p) => p.dienstverhaeltnis_id)) : null;
+  const naechster = (zeilen || [])
+    .filter((z) => z.eintritt > heute && z.eintritt >= frueh && !z.austritt
+      && (!mappeOffen || mappeOffen.has(z.dienstverhaeltnis_id)))
+    .sort((a, b) => a.eintritt.localeCompare(b.eintritt))[0];
+  if (!naechster) return "";
+  const name = `${naechster.nachname} ${naechster.vorname}`;
+  return `<div class="demo-tipp" role="note">
+    <p><strong>Zum Ausprobieren:</strong> Öffne die Unterschriftsmappe von ${text(name)}
+      (Beginn ${text(datum(naechster.eintritt))}). Bei allen, die beim Anlegen der Demo schon gearbeitet haben,
+      ist bereits alles unterschrieben.</p>
+    <a class="knopf knopf-leise" href="#mappe/${text(naechster.dienstverhaeltnis_id)}">Mappe von ${text(name)} öffnen</a>
+  </div>`;
 }
 
 // ------------------------------------------------------------------ Vier Kernzahlen
