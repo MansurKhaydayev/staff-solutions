@@ -86,6 +86,13 @@ const kachel = (p, titel) => p.$$eval("main:not([hidden]) .kachel", (ks, t) => {
     pruefe(await p.$$eval(".achtung h3", (h) => h.some((x) => x.textContent.includes("Befristung endet"))),
       "Personalbüro sieht ablaufende Befristungen");
     pruefe(await p.$eval(".achtung-raster", (e) => e.textContent.includes("Noch nicht angemeldet")), "Liste „Noch nicht angemeldet“");
+    const zeile = await p.$eval(".achtung-raster .personen li", (li) => {
+      const a = li.querySelector("a").getBoundingClientRect(), h = li.closest(".karte").querySelector("h3").getBoundingClientRect();
+      const zahl = li.closest(".karte").querySelector("h3 .anzahl").getBoundingClientRect();
+      return { innen: parseFloat(getComputedStyle(li).paddingLeft), buendig: Math.abs(a.left - h.left) < 2, zahlHoch: zahl.height };
+    });
+    pruefe(zeile.innen >= 8 && zeile.buendig, `Namenszeile: Innenabstand für Hover, Name bündig mit der Überschrift (${JSON.stringify(zeile)})`);
+    pruefe(zeile.zahlHoch < 30, `Zahl im Kartenkopf bleibt ein kleines Oval (${zeile.zahlHoch} px hoch)`);
     const offen = await p.$$eval(".zu-tun-kasten.offen li", (li) => li.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
     pruefe(offen.length === 5, `Startseite zeigt die ersten 5 offenen Punkte (${offen.length})`);
     pruefe(offen[0]?.includes("Zach") && await p.$eval(".zu-tun-kasten.offen li", (li) => li.classList.contains("ueberfaellig")),

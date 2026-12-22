@@ -23,6 +23,7 @@ eingesetzt werden und warum.
 | Größe | Knöpfe, Felder und Menüpunkte mindestens 48 px hoch (iPad) |
 | Fokus | Gut sichtbarer Fokusrahmen |
 | Transparenz | Bei `prefers-reduced-transparency` oder Geräten ohne Unschärfe feste Karten |
+| Unschärfe | Karten, Tabellen, Reiter und Knöpfe in der Seite nur durchscheinend (mit Farbverstärkung `saturate`), **ohne** `blur`. Grund: Chrome und Edge unter Windows zeichnen bei Unschärfe beim Darüberfahren mit der Maus helle senkrechte Streifen. Unschärfe nur bei Leisten, unter denen Inhalt durchläuft (z. B. feste Leiste oben auf der Startseite) und beim Hintergrund von Dialogen. Die Lichtflecken im Hintergrund liegen auf einer einzigen Fläche über das ganze Fenster (wird getestet) |
 | Bewegung | `prefers-reduced-motion` wird beachtet, nur kleine Übergänge |
 | Unterschrift | Unterschriftsfeld fest weiß, volle Breite, mindestens 180 px hoch |
 | Dunkelmodus | Folgt dem Gerät, eigene dunkle Palette |

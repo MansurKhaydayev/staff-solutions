@@ -5,6 +5,7 @@ const { daten, rpcFuer } = require("./akte.test.js");
 const { startDaten, startRpc } = require("./demo_startseite.js");
 const { mappeStand } = require("./mappe.test.js");
 const fs = require("fs");
+const { execFileSync } = require("child_process");
 
 const [APP = "app", OUT = "app/bilder"] = process.argv.slice(2);
 const SKALA = 1.5;
@@ -30,6 +31,23 @@ async function unterschreiben(p) {
   await zug([[.3, .82], [.6, .78], [.9, .8]]);
 }
 
+// Unten in der Seitenleiste steht sonst die Test-Adresse (admin@demo.invalid): ein erfundener Name wirkt echter
+async function vorzeigeName(p, name) {
+  await p.evaluate((n) => { const w = document.querySelector("#wer"); w.textContent = w.textContent.replace(/^[^,]+/, n); }, name);
+}
+
+// Zusätzlich als WebP (kleiner); die Startseite nimmt WebP und fällt sonst auf JPG zurück. Braucht python3 mit Pillow.
+function alsWebp() {
+  const jpgs = fs.readdirSync(OUT).filter((f) => f.endsWith(".jpg")).map((f) => `${OUT}/${f}`);
+  try {
+    execFileSync("python3", ["-I", "-c",
+      "import sys\nfrom PIL import Image\nfor p in sys.argv[1:]: Image.open(p).save(p[:-4] + '.webp', 'WEBP', quality=80, method=6)", ...jpgs]);
+    console.log("WebP erzeugt");
+  } catch (e) {
+    console.log("WebP nicht erzeugt (python3 mit Pillow fehlt):", e.message.split("\n")[0]);
+  }
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const server = await starteServer(APP);
@@ -38,14 +56,24 @@ async function unterschreiben(p) {
     for (const farbe of ["light", "dark"]) {
       // Startseite mit Kennzahlen und Mitarbeiterliste (Admin)
       const d = startDaten(demoDaten);
+      // Für die Bilder die echten Rollennamen (Admin, Personalbüro …) statt der Schlüssel
+      const namen = Object.fromEntries(demoDaten().rollen_recht.map((r) => [r.rolle, r.bezeichnung]));
+      d.rollen_recht.forEach((r) => { r.bezeichnung = namen[r.rolle] || r.bezeichnung; });
+      // Glaubwürdige, erfundene Kontakte (Domain .example ist für Beispiele reserviert)
+      const klein = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z]/g, "");
+      d.belegschaft.forEach((z, i) => {
+        z.email = `${klein(z.vorname)}.${klein(z.nachname)}@demofit.example`;
+        z.telefon = `+43 6${60 + (i % 9)} ${String(1000000 + ((i * 7919) % 8999999)).replace(/(\d{3})(\d{4})/, "$1 $2")}`;
+      });
       const p = await neueSeite(browser, d, { rpc: startRpc(d), groesse: { width: 1280, height: 820 }, skala: SKALA });
       await p.emulateMedia({ colorScheme: farbe });
       await anmelden(p, "admin@demo.invalid");
+      await vorzeigeName(p, "Petra Lang");
       // Für das Bild oben: die Auswertung mit Kennzahlen und Diagrammen
       await p.evaluate(() => { location.hash = "#auswertung"; });
       await p.waitForTimeout(1200);
       await jpg(p, "start", farbe);
-      await p.setViewportSize({ width: 1180, height: 820 });
+      await p.setViewportSize({ width: 1440, height: 900 });   // Büro-Breite: Filter und Kontakte haben Platz
       await p.evaluate(() => { location.hash = "#mitarbeiter"; });
       await p.waitForTimeout(1000);
       await jpg(p, "team", farbe);
@@ -56,6 +84,7 @@ async function unterschreiben(p) {
       const q = await neueSeite(browser, a, { rpc: rpcFuer(a), groesse: { width: 1180, height: 820 }, skala: SKALA });
       await q.emulateMedia({ colorScheme: farbe });
       await anmelden(q, "hr@demo.invalid");
+      await vorzeigeName(q, "Sabine Gruber");
       await q.evaluate(() => { location.hash = "#akte/d1/uebersicht"; });
       await q.waitForTimeout(1000);
       await jpg(q, "akte", farbe);
@@ -80,5 +109,6 @@ async function unterschreiben(p) {
     await browser.close();
     server.close();
   }
+  alsWebp();
   console.log("Bilder in", OUT);
 })();

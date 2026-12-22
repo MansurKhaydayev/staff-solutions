@@ -41,8 +41,9 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 
 | Ordner / Datei | Inhalt |
 |---|---|
-| `app/index.html` | Öffentliche Startseite: stellt das Programm vor, mit „Anmelden“ und „Demo probieren“ (Abschnitt 11d) |
+| `app/index.html` | Öffentliche Startseite: stellt das Programm vor, mit „Anmelden“ und „7 Tage kostenlos testen“ (Abschnitt 11d) |
 | `app/app.html` | Das Programm: Anmeldung, Formular, Liste, Einstellungen |
+| `app/reiter.js` | Wischbare Reiter mit Verlauf am Rand (Akte) und Sprungleiste der Einstellungen |
 | `app/impressum.html`, `app/datenschutz.html` | Impressum und Datenschutzerklärung (Abschnitt 11d). Platzhalter in [eckigen Klammern] vor dem Start ausfüllen |
 | `app/style.css` | Aussehen: Farben, Schrift, Abstände. Alle Farben stehen oben als Variablen (Glas-Design in Blau) |
 | `app/menue.js` | Menü-Knopf der Seitenleiste auf schmalen Bildschirmen |
@@ -74,6 +75,7 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 | `app/config.js` | Adresse und öffentlicher Schlüssel der Datenbank |
 | `supabase/migrations/` | Alle Änderungen an der Datenbank, nummeriert in der Reihenfolge, in der sie eingespielt wurden |
 | `supabase/seed_demo.sql` | Die erfundene Demo-Firma |
+| `supabase/config.toml` | Einstellungen für das Supabase-Werkzeug (z. B. Edge Function `demo` ohne Anmeldung) |
 | `vorlagen/demo/` | Vertragsvorlagen mit Platzhaltern wie `{{name}}` |
 | `generator/` | Werkzeuge zum Befüllen von Vorlagen |
 | `netlify.toml` | Einstellungen für Netlify |
@@ -128,6 +130,15 @@ die man sieht, stehen je Firma in der Tabelle `begriff` (bei uns `standort` = �
 In der App unter **Einstellungen → Wer sieht was** ein Häkchen setzen oder entfernen.
 Das gilt sofort. Nur Rollen mit „Verwalten“ (der Admin) sehen diese Seite.
 Die Admin-Zeile selbst ist gesperrt, damit sich niemand aussperrt.
+
+So ist die Seite Einstellungen bedienbar (seit 22.12.2026):
+
+- **Sprungleiste oben:** Ein Klick auf „Wer sieht was“, „Funktionen“, „Regeln“ usw. springt direkt zu dem Bereich. Die Leiste zeigt nur Bereiche, die die eigene Rolle sieht (`app/reiter.js`, Kurznamen im Attribut `data-kurz` der Bereiche in `app/app.html`). Am Ende jedes Bereichs führt „Nach oben zur Übersicht“ zurück zur Leiste.
+- **Was sofort gilt:** Alles in den Tabellen gilt sofort, sobald man ein Häkchen setzt oder ein Feld verlässt. Bereiche mit einem Knopf wie „Regeln speichern“ gelten erst nach dem Klick darauf. Das steht auch oben auf der Seite.
+- **Kästchen:** Die ganze Tabellenzelle ist die Klickfläche (mindestens 48 Pixel), nicht nur das kleine Kästchen.
+- **Breite Tabellen am iPad:** Folgen rechts noch Spalten, blendet ein weicher Verlauf den rechten Rand aus (gleiche Klassen `mehr-links`/`mehr-rechts` wie bei den Reitern, `app/reiter.js`). Bei „Wer sieht was“ und „Funktionen“ bleibt die erste Spalte (Rolle bzw. Funktion) beim seitlichen Wischen stehen; deckend hinterlegt wird sie erst, wenn die Tabelle gewischt ist.
+- **Geldbeträge:** „1.234“ wird als 1234 gelesen (ein Punkt mit genau drei Ziffern danach), „,5“ als 0,50; Unsinn wie „1,2,3“ wird abgelehnt.
+- **Geringfügigkeitsgrenze:** wird als Betrag angezeigt (z. B. 551,10). Man darf mit Komma oder Punkt eintippen.
 
 ### Wer darf welche Funktion anlegen
 
@@ -231,6 +242,9 @@ Typische Meldungen:
 Ein Klick auf einen Namen in der Mitarbeiterliste öffnet die Akte. Oben stehen Name, Funktion,
 Arbeitsort, GmbH und der Status. Darunter, rot umrandet, die offenen Punkte dieser Person
 (z. B. „Nachweis fehlt“). Die Reiter darunter zeigen nur, was die eigene Rolle sehen darf.
+Passen nicht alle Reiter in die Breite (Handy, iPad), lässt sich die Leiste seitlich wischen: Ein weicher
+Verlauf am Rand zeigt, dass noch Reiter folgen, und der geöffnete Reiter wird beim Öffnen sichtbar gerückt
+(`app/reiter.js`).
 
 | Reiter | Inhalt | Wer sieht ihn |
 |---|---|---|
@@ -481,9 +495,10 @@ Bei „nicht angetreten“ gibt es nur „zurücknehmen“.
 | grau „abgemeldet“ | Abmeldebestätigung liegt vor |
 | grau „nicht angetreten“ | erledigt |
 
-In der **Mitarbeiterliste** wählt man unter „Zeigen“: Aktive Mitarbeiter (Voreinstellung),
+In der **Mitarbeiterliste** wählt man unter „Zeigen“: Aktive (Voreinstellung),
 **Ein- und Austritte** mit Zeitraum von–bis (Voreinstellung die letzten 7 Tage, ohne „nicht angetreten“),
-Ehemalige oder Alle inkl. ehemalige. Das ist auch die Wochenübersicht für die Verwaltung: Sie hat
+Ausgetretene oder Alle. Wer Mitarbeiter anlegen darf, sieht rechts neben der Überschrift den Knopf
+„Neuer Mitarbeiter“. Das ist auch die Wochenübersicht für die Verwaltung: Sie hat
 ihren eigenen Zugang und sieht dort die Ein- und Austritte, aber keine Gehälter.
 
 ### Sammelmail an den Lohnverrechner, Schritt für Schritt
@@ -594,9 +609,10 @@ und Austritte und Fluktuation bleiben bei 0.
 - **Schrift:** Plus Jakarta Sans liegt als Datei im Ordner `app/schrift/` und wird vom eigenen Server geladen, nicht von Google. So geht beim Öffnen der App keine Internet-Adresse eines Besuchers an Google (Datenschutz). `netlify.toml` erlaubt deshalb Schriften nur vom eigenen Server. Die Schrift ist frei (Lizenz: `app/schrift/LIZENZ.txt`, Quelle: Paket `@fontsource-variable/plus-jakarta-sans` 5.3.1). `tests/ui/liste_schrift.test.js` prüft, dass kein Aufruf an fremde Server geht.
 - **Spalte „Kontakt“:** Telefon und E-Mail stehen in einer Zeile. Wird es eng, bricht die E-Mail vor dem @ um (lange Adressen auch vor Punkten), nicht mitten im Wort. Nur ein ungewöhnlich langes Wort ohne Punkt oder Bindestrich kann am Handy noch zerfallen.
 - **Seitenleiste:** Auf breiten Bildschirmen (ab 1000 Pixel) immer sichtbar, auf dem iPad hochkant und am Handy hinter dem Knopf „Menü“.
+- **Keine Unschärfe in der Seite (seit 22.12.2026):** Karten, Tabellen, Reiter und Knöpfe sind durchscheinend, aber ohne Unschärfe (`blur`). Chrome und Edge unter Windows haben beim Darüberfahren mit der Maus sonst helle senkrechte Streifen durch die Akte gezeichnet. Die zwei Lichtflecken im Hintergrund liegen auf einer einzigen Fläche über das ganze Fenster (`body::before`, Lage in `--licht-1` und `--licht-2`). Der Design-Test prüft beides. Unschärfe gibt es nur noch bei der festen Leiste oben auf der Startseite und hinter Dialogen.
 - **Lesbarkeit:** Karten sind nur teilweise durchsichtig, Eingabefelder fast deckend. Wer am Gerät „Transparenz reduzieren“ eingestellt hat, sieht feste Karten. Das Unterschriftsfeld und das Blatt der Mappe bleiben immer weiß.
 - **Prüfung:** `tests/ui/design.test.js` berechnet auf den Hauptseiten den Kontrast jedes Textes (mindestens 4,5 zu 1, große Schrift 3 zu 1) und prüft, dass Knöpfe und Felder mindestens 44 Pixel hoch sind. Bilder zum Anschauen erzeugt `tests/ui/demo_design.js`.
-- **Sicherheitsregel:** `netlify.toml` verbietet dem Browser Stile und Befehle, die direkt im HTML stehen (`style="…"`, `onsubmit="…"`). Längen und Reaktionen deshalb immer in den JavaScript-Dateien setzen. Alle Browser-Tests laufen mit derselben Regel. Gesperrte Stellen erscheinen dort als JavaScript-Fehler (`jsFehler`), deshalb am Ende jedes Tests mitprüfen.
+- **Sicherheitsregel:** `netlify.toml` verbietet dem Browser Stile und Befehle, die direkt im HTML stehen (`style="…"`, `onsubmit="…"`). Längen und Reaktionen deshalb immer in den JavaScript-Dateien setzen. Alle Browser-Tests laufen mit derselben Regel. Gesperrte Stellen erscheinen dort als JavaScript-Fehler (`jsFehler`), deshalb am Ende jedes Tests mitprüfen. Außerdem sperrt die Regel Plugins (`object-src 'none'`), ein fremdes `<base>` und Formulare, die an eine andere Adresse senden (`form-action 'self'`). Kamera, Mikrofon, Standort, Bezahlen und USB sind über `Permissions-Policy` abgeschaltet; braucht eine neue Funktion davon etwas, muss `netlify.toml` angepasst werden (`tests/unit/sicherheitsregeln.test.mjs` prüft die Einstellungen).
 - **iPhone und iPad (Safari):** Safari zeichnet Datum-, Zeit-, Zahl- und Auswahlfelder anders als Chrome. Darum haben alle einzeiligen Felder am Ende von `app/style.css` dieselbe Höhe (48 Pixel), `appearance: none` und `min-width: 0`; Auswahlfelder bekommen einen eigenen Pfeil. Formularkarten haben keine Unschärfe, weil Safari Überschriften in unscharfen Karten verwischt. Der Design-Test prüft, dass Felder in ihrer Karte bleiben, gleich hoch sind und sich nicht überlappen. Ein echtes iPhone ersetzt das nicht: Neues am besten dort kurz ansehen.
 - **Gleiche Namen:** `startseite.css` und `style.css` teilen sich eine Seite. Klassennamen deshalb nicht doppelt vergeben (so war die Rechte-Erklärung in den Einstellungen mit dem Diagramm-Legendenstil vermischt und deshalb schief).
 
@@ -670,9 +686,12 @@ Technisch: Migration 047, DB-Test 25, `app/organigramm.js`, Tests `tests/unit/or
 
 **Was Besucher sehen:** Die Adresse der App (`/`) zeigt jetzt eine Vorstellungsseite (`app/index.html`,
 `willkommen.css`, `willkommen.js`). Oben stehen „Anmelden“ (führt zu `app.html`, der bisherigen Anmeldung)
-und „Demo probieren“. Alte Links wie `/#akte/…` leiten automatisch ins Programm weiter.
+und „7 Tage kostenlos testen“ (am Handy „Kostenlos testen“); alle Knöpfe zur Demo heißen so, der Knopf im
+Dialog heißt „Demo-Firma anlegen“. Alte Links wie `/#akte/…` leiten automatisch ins Programm weiter.
 Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
-`NODE_PATH=$(npm root -g) node tests/ui/demo_vorstellung.js app app/bilder`.
+`NODE_PATH=$(npm root -g) node tests/ui/demo_vorstellung.js app app/bilder`. Das Skript macht aus jedem
+JPG zusätzlich ein kleineres WebP (braucht `python3` mit Pillow); die Startseite nimmt WebP und fällt sonst auf JPG
+zurück. Fehlt ein Feld im Demo-Dialog, steht die Meldung direkt unter diesem Feld (roter Rahmen).
 
 **Wie die Demo funktioniert:**
 
@@ -724,7 +743,20 @@ Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
   (`demo_platz_reservieren`). Die Adresse wird nicht gespeichert, nur ein Prüfwert (HMAC mit geheimem
   Schlüssel und Tagesdatum) in `app.demo_anfrage`. Diese Einträge werden nach 2 Tagen gelöscht.
 - Ein für Menschen unsichtbares Lockfeld im Formular.
+- Speicher: Eine Demo-Firma darf ungefähr 50 Dateien mit zusammen 100 MB ablegen (Migration 051,
+  `app.demo_speicher_frei`, geprüft in der Zugriffsregel fürs Hochladen). Ist er voll, sagt die App „In der Demo
+  ist der Speicher voll“. Echte Firmen haben diese Grenze nicht. Die Edge Function `mappe` legt ihre PDFs mit
+  dem Dienst-Schlüssel ab; sie fragt darum vorher selbst nach (`public.demo_speicher_frei_dienst`, nur für den
+  Dienst) und bricht bei vollem Speicher mit derselben Meldung ab. Die Anmeldebestätigungen legt `demo` nur
+  einmal beim Anlegen in die leere Firma; sie zählen mit. „Ungefähr“, weil gleichzeitige Uploads die Grenze um
+  wenige Dateien überschreiten können. **Nach Migration 051 muss die Edge Function `mappe` neu eingespielt
+  werden**, sonst gilt die Grenze für die PDFs der Mappe noch nicht.
 - Echte Firmen (ohne `demo_bis`) kann `demo_loeschen` nie löschen.
+
+**Wichtig, die Vorlage:** Die Firma „Muster Gruppe“ (`seed_demo.sql`, feste Kennung
+`de000000-0000-0000-0000-000000000001`) wird an **jeden** Demo-Besucher kopiert: Studios, GmbHs, Funktionen,
+Vorlagen, Textbausteine, Dienstvertrag. Dort dürfen darum **nie echte Daten** stehen (keine echten Firmennamen,
+Adressen, Personen, Verträge). Was dort geändert wird, sehen alle neuen Demo-Besucher.
 
 **Impressum und Datenschutz:** `impressum.html` und `datenschutz.html` stammen von der Rolle Recht &
 Datenschutz. Vor dem Start müssen alle Platzhalter in [eckigen Klammern] ausgefüllt werden (Anschrift,
@@ -743,8 +775,12 @@ Datenbank prüfen. Niemand muss den Wert sehen oder abtippen. Ein altes Geheimni
 Datenbank stehen (`seed_demo.sql`). Migration 050 benennt eine schon eingespielte Fitness-Vorlage branchenneutral
 um (nur Felder, die noch den alten Demo-Text haben). Migration `050_demo_fertige_akten`
 zuerst einspielen, dann die Edge Function neu hochladen (eine ältere Edge Function läuft mit 050 weiter wie
-bisher; eine neue ohne 050 auch, nur ohne fertige Akten). Datenbank-Tests:
-`supabase/tests/26_demo_zugang.sql` und `27_demo_fertige_akten.sql`.
+bisher; eine neue ohne 050 auch, nur ohne fertige Akten). Migration `051_demo_speicher_grenze`
+(Speicher-Obergrenze) nach 050 einspielen und danach die Edge Function `mappe` neu hochladen (sie fragt die
+Grenze vor dem Ablegen der PDFs ab). `supabase/config.toml` hält fest, dass `demo` ohne Anmeldung laufen
+muss (für das Supabase-Werkzeug auf der Kommandozeile; beim Hochladen im Chat `verify_jwt` genauso setzen).
+Datenbank-Tests: `supabase/tests/26_demo_zugang.sql`, `27_demo_fertige_akten.sql` und `28_demo_grenzen.sql`
+(Speicher, 3 Demos pro Anschluss, 50 pro Tag).
 
 ## 11b. Der Dienstvertrag (seit 19.12.2026)
 
@@ -792,8 +828,13 @@ Technisch: Migrationen 043–046, DB-Tests 22–24, `app/einstellungen_vertrag.j
 
 | Art | Wie | Bestanden, wenn |
 |---|---|---|
-| Einheitstests und Browser-Tests | im Terminal: `tests/lauf.sh` | am Ende „UI-Tests Startseite bestanden“, keine Zeile mit „FEHL“ |
+| Einheitstests und Browser-Tests | im Terminal: `tests/lauf.sh` | am Ende „Alle Tests bestanden.“, keine Zeile mit „FEHL“ |
 | Datenbank-Tests | Inhalt einer Datei aus `supabase/tests/` im Supabase **SQL Editor** ausführen | Ergebnis „alle Tests bestanden“ |
+
+`tests/lauf.sh` lässt alle Tests durchlaufen, auch wenn einer scheitert, und listet am Ende die
+gescheiterten auf (Rückgabewert dann ungleich 0). Die Browser-Tests starten einen kleinen Server auf
+Port 8765; mit `UI_PORT=8790 tests/lauf.sh` nimmt er einen anderen Port, so können zwei Läufe
+gleichzeitig laufen.
 
 Die Datenbank-Tests legen Testpersonen nur innerhalb einer Transaktion an und machen am Ende
 alles rückgängig (`rollback`). Sie brauchen einmalig die Testhilfen aus `supabase/tests/_hilfen.sql`

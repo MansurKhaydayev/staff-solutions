@@ -84,7 +84,7 @@
 
 .karte, .kachel {
   background: var(--sz-karte); border: 1px solid var(--sz-rand); border-radius: var(--sz-radius);
-  box-shadow: var(--sz-schatten); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: var(--sz-schatten); backdrop-filter: saturate(1.5); -webkit-backdrop-filter: saturate(1.5);
 }
 .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
 .kachel { padding: 20px 22px; }
@@ -145,6 +145,8 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 .achtung { padding: 16px 18px; }
 .achtung h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; gap: 8px; }
 .achtung .anzahl { min-width: 28px; text-align: center; border-radius: 999px; background: var(--sz-akzent-hell); color: var(--sz-akzent); padding: 0 8px; }
+/* Bricht der Titel um, bleibt die Zahl ein kleines Oval oben rechts (nicht auf die Titelhöhe gestreckt) */
+.achtung h3 .anzahl { align-self: flex-start; flex: 0 0 auto; }
 .personen { list-style: none; margin: 0; padding: 0; }
 .personen li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 0; border-top: 1px solid var(--sz-trenn); font-size: 14px; }
 .personen li:first-child { border-top: 0; }
@@ -208,7 +210,8 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 .zu-tun-kasten h3 a:hover { text-decoration: underline; }
 .zu-tun-liste li { flex-wrap: wrap; }
 .zu-tun-liste li .was { white-space: normal; text-align: right; }
-.zu-tun-liste li.ueberfaellig { border-left: 4px solid var(--fehler); padding-left: 8px; }
+.zu-tun-liste li.ueberfaellig { border-left: 4px solid var(--fehler); }
+.personen.zu-tun-liste li.ueberfaellig { padding-left: 6px; }
 .zu-tun-liste li.ueberfaellig .was { color: var(--fehler); font-weight: 600; }
 .zu-tun-liste li a { display: inline-flex; align-items: center; min-height: 48px; }
 .zu-tun-kasten .alle { display: inline-flex; align-items: center; min-height: 48px; margin-top: 4px; color: var(--sz-akzent); font-weight: 600; }
@@ -223,3 +226,17 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 @media (max-width: 600px) {
   .zu-tun-liste li .was { flex-basis: 100%; text-align: left; }
 }
+
+/* Namen in den Karten: die ganze Zeile ist antippbar (mindestens 44 px), kleiner Pfeil rechts */
+/* Etwas Innenabstand für Hover-Fläche und Fokusrahmen; der negative Rand hält den Text bündig mit der Überschrift */
+.personen li { position: relative; align-items: center; min-height: 44px; margin: 0 -10px; padding-left: 10px; padding-right: 28px; border-radius: 10px; }
+.personen li a { text-decoration: none; }
+.personen li a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.personen li a:focus-visible { outline: none; box-shadow: none; }
+.personen li a:focus-visible::after { outline: 3px solid var(--sz-akzent); outline-offset: -2px; }
+.personen li::after {
+  content: ""; position: absolute; right: 10px; top: 50%; width: 8px; height: 8px; margin-top: -4px; pointer-events: none;
+  border-right: 2px solid var(--sz-leise); border-top: 2px solid var(--sz-leise); transform: rotate(45deg);
+}
+.personen li:hover { background: var(--sz-akzent-hell); }
+.personen li:hover a { text-decoration: underline; }

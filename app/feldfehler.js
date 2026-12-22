@@ -52,6 +52,34 @@ export function fehlerzeilenAnlegen(wurzel) {
     el.className = "feld-fehler";
     el.id = `fehler-${feld.name}`;
     label.append(el);
+    feldnameNurBeschriftung(feld);
   });
   fehlerzeilenBeobachten(wurzel);
+}
+
+// Vorleseprogramme: Die Meldung steht sichtbar im <label>. Ohne Vorkehrung würde sie darum zum Feldnamen
+// gehören UND über aria-describedby noch einmal vorgelesen. Darum bekommt das Feld seinen Namen nur aus
+// der Beschriftung (label > span, aria-labelledby), die Meldung kommt allein über aria-describedby.
+let laufendeNr = 0;
+const idVon = (el, vorsilbe) => el.id || (el.id = `${vorsilbe}-${++laufendeNr}`);
+
+export function feldnameNurBeschriftung(feld) {
+  const label = feld?.closest("label");
+  const titel = label?.querySelector(":scope > span");
+  if (titel && titel.textContent.trim()) feld.setAttribute("aria-labelledby", idVon(titel, "feldname"));
+}
+
+// Meldung unter einem Feld setzen (leer = keine Meldung): Text, roter Rahmen (aria-invalid) und Verknüpfung
+export function feldMeldungSetzen(feld, el, meldung) {
+  if (!el) return;
+  el.textContent = meldung || "";
+  if (!feld?.setAttribute) return;  // kein Feld oder Gruppe von Auswahlknöpfen
+  feldnameNurBeschriftung(feld);
+  if (meldung) {
+    feld.setAttribute("aria-invalid", "true");
+    feld.setAttribute("aria-describedby", idVon(el, "feldfehler"));
+  } else {
+    feld.removeAttribute("aria-invalid");
+    feld.removeAttribute("aria-describedby");
+  }
 }

@@ -3,7 +3,7 @@ import * as api from "./api.js";
 import { stundenanpassungPruefen } from "./pruefungen.js";
 import { $, text, ART, stunden, geld, datum } from "./hilfen.js";
 import { hochladenDialog } from "./akte_dokumente.js";
-import { fehlerzeilenBeobachten } from "./feldfehler.js";
+import { fehlerzeilenBeobachten, feldMeldungSetzen } from "./feldfehler.js";
 
 export async function zeigen(ziel, kopf, stand, neuLaden) {
   const r = kopf.rechte;
@@ -135,9 +135,7 @@ function formularZeigen(bereich, { kopf, stand, letzter, letzterNetto, neuLaden 
     const f = stundenanpassungPruefen(werte(), stand.organisation, {
       eintritt: kopf.eintritt, letzterStand: letzter?.gueltig_ab, austritt: kopf.austritt });
     form.querySelectorAll("[data-fehler]").forEach((el) => {
-      el.textContent = f[el.dataset.fehler] || "";
-      const feld = form.elements[el.dataset.fehler];
-      if (feld) feld.setAttribute("aria-invalid", f[el.dataset.fehler] ? "true" : "false");
+      feldMeldungSetzen(form.elements[el.dataset.fehler], el, f[el.dataset.fehler]);
     });
     return f;
   };

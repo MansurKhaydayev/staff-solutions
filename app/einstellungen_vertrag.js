@@ -2,6 +2,7 @@
 // Gespeichert wird nur über public.vertragsvorlage_speichern / _aktiv_setzen: die Datenbank prüft die
 // Platzhalter und legt jede Änderung als neue Fassung an (alte Fassungen bleiben erhalten).
 import * as api from "./api.js";
+import { text } from "./hilfen.js";
 import { PLATZHALTER, BEDINGUNGEN, BEISPIEL, ersetzen } from "./vertrag.js";
 
 const $ = (sel) => document.querySelector(sel);
@@ -246,10 +247,4 @@ function datum(iso) {
   if (!iso) return "heute";
   const [j, m, t] = String(iso).slice(0, 10).split("-");
   return `${t}.${m}.${j}`;
-}
-
-function text(wert) {
-  return String(wert ?? "").replace(/[&<>"']/g, (z) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[z]);
 }

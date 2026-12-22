@@ -13,12 +13,18 @@ async function teilStartseite(browser) {
     await p.goto(WURZEL);
     pruefe((await p.textContent("h1")).includes("Ohne Zettelchaos"), `${name}: Überschrift`);
     pruefe(await p.isVisible(".v-leiste a.v-anmelden"), `${name}: „Anmelden“ oben sichtbar`);
-    pruefe(await p.isVisible(".v-leiste [data-demo]"), `${name}: „Demo probieren“ oben sichtbar`);
+    pruefe(await p.isVisible(".v-leiste [data-demo]"), `${name}: „Kostenlos testen“ oben sichtbar`);
     pruefe((await p.getAttribute(".v-leiste a.v-anmelden", "href")) === "app.html", `${name}: Anmelden führt zur Anmeldeseite`);
     const breit = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     pruefe(!breit, `${name}: kein seitliches Scrollen`);
     const klein = await p.$$eval(".v-leiste .knopf, .v-held-knoepfe .knopf", (k) => k.filter((e) => e.getBoundingClientRect().height < 44).length);
     pruefe(klein === 0, `${name}: Knöpfe mindestens 44 px hoch`);
+    const leiste = await p.$$eval(".v-leiste .knopf", (k) => k.filter((e) => e.getBoundingClientRect().height < 47.5).length);
+    pruefe(leiste === 0, `${name}: obere Knöpfe mindestens 48 px hoch`);
+    const fuss = await p.$$eval(".v-fuss nav a", (k) => k.filter((e) => e.getBoundingClientRect().height < 43.5).length);
+    pruefe(fuss === 0, `${name}: Fußlinks mindestens 44 px hoch`);
+    const namen = await p.$$eval("[data-demo]", (k) => [...new Set(k.filter((e) => e.offsetParent).map((e) => e.innerText.trim()))]);
+    pruefe(namen.every((t) => /kostenlos testen/i.test(t)), `${name}: alle Demo-Knöpfe heißen gleich (${namen.join(" | ")})`);
     const bilder = await p.$$eval("img", (i) => i.filter((e) => e.complete && e.naturalWidth === 0 && e.loading !== "lazy").length);
     pruefe(bilder === 0, `${name}: Bilder geladen`);
     await p.screenshot({ path: `${OUT}/vorstellung-${name}.png`, fullPage: true });
@@ -63,15 +69,24 @@ async function teilDemo(browser) {
   pruefe(await p.evaluate(() => document.activeElement?.name === "vorname"), "Dialog offen, Vorname hat den Fokus");
 
   await p.click("#demo-formular button[type=submit]");
-  pruefe((await p.textContent("#demo-fehler")).includes("Vornamen"), "leer → Hinweis auf Vornamen");
+  pruefe((await p.textContent("#demo-fehler-vorname")).includes("Vornamen"), "leer → Hinweis auf Vornamen direkt unter dem Feld");
+  pruefe(await p.$eval("#demo-formular [name=vorname]", (e) => e.getAttribute("aria-invalid") === "true"
+    && e.getAttribute("aria-describedby") === "demo-fehler-vorname"), "Feld als fehlerhaft markiert und mit der Meldung verknüpft");
+  pruefe((await p.locator("#demo-dialog").getByRole("textbox", { name: "Vorname", exact: true }).count()) === 1,
+    "Vorleseprogramm: Feldname ist nur „Vorname“ (Meldung nicht doppelt im Namen)");
+  pruefe(await p.$eval("#demo-formular [name=vorname]", (e) => document.getElementById(e.getAttribute("aria-describedby"))?.textContent.includes("Vornamen")),
+    "Vorleseprogramm: Meldung kommt über die Beschreibung");
+  pruefe((await p.textContent("#demo-titel")).trim() === "7 Tage kostenlos testen", "Überschrift des Demo-Dialogs");
   await p.fill("#demo-formular [name=vorname]", "Mia");
   await p.fill("#demo-formular [name=email]", "mia@example.com");
   await p.fill("#demo-formular [name=passwort]", "kurz");
   await p.click("#demo-formular button[type=submit]");
-  pruefe((await p.textContent("#demo-fehler")).includes("8 bis 72 Zeichen"), "kurzes Passwort → Hinweis");
+  pruefe((await p.textContent("#demo-fehler-passwort")).includes("8 bis 72 Zeichen"), "kurzes Passwort → Hinweis");
+  pruefe((await p.textContent("#demo-fehler-vorname")) === "" && !(await p.$eval("#demo-formular [name=vorname]", (e) => e.hasAttribute("aria-invalid"))),
+    "korrigiertes Feld ohne Meldung");
   await p.fill("#demo-formular [name=passwort]", "geheim123");
   await p.click("#demo-formular button[type=submit]");
-  pruefe((await p.textContent("#demo-fehler")).includes("bestätige"), "ohne Häkchen → Hinweis");
+  pruefe((await p.textContent("#demo-fehler-einverstanden")).includes("bestätige"), "ohne Häkchen → Hinweis");
   pruefe(gesendet.length === 0, "nichts gesendet, solange etwas fehlt");
 
   await p.check("#demo-formular [name=einverstanden]");

@@ -51,3 +51,41 @@ test("auch Bruchteile einer Sekunde nach 12:00:00 sind nach der Stichzeit (wie n
   assert.equal(fruehesterDienstantritt(wien("2026-11-25T12:00:00.000+01:00"), regeln), "2026-11-26");
   assert.equal(fruehesterDienstantritt(wien("2026-11-25T12:00:00.300+01:00"), regeln), "2026-11-27");
 });
+
+test("Geldbetrag lesen: Komma und Punkt werden angenommen", async () => {
+  const { betragLesen, euro } = await import("../../app/fristen.js");
+  assert.equal(betragLesen("551,10"), 551.1);
+  assert.equal(betragLesen("551.10"), 551.1);
+  assert.equal(betragLesen("551"), 551);
+  assert.equal(betragLesen("1.234,50"), 1234.5);
+  assert.equal(betragLesen("1,234.50"), 1234.5);
+  assert.equal(betragLesen("€ 1 234,5"), 1234.5);
+  assert.equal(betragLesen(""), null);
+  assert.ok(Number.isNaN(betragLesen("abc")));
+  assert.ok(Number.isNaN(betragLesen("5,5,5x")));
+  assert.equal(betragLesen(euro(551.1)), 551.1);
+  assert.equal(betragLesen(euro(12345.67)), 12345.67);
+});
+
+test("Geldbetrag lesen: Tausenderpunkt, Dreiergruppen und Beträge ohne Ziffer vor dem Komma", async () => {
+  const { betragLesen } = await import("../../app/fristen.js");
+  assert.equal(betragLesen("1.234"), 1234, "einzelner Punkt mit genau drei Ziffern = Tausender");
+  assert.equal(betragLesen("12.345"), 12345);
+  assert.equal(betragLesen("1.234.567"), 1234567);
+  assert.equal(betragLesen("1.234.567,89"), 1234567.89);
+  assert.equal(betragLesen("1234,50"), 1234.5);
+  assert.equal(betragLesen("1234.5"), 1234.5);
+  assert.equal(betragLesen("1,234"), 1.234, "Komma bleibt Dezimalzeichen");
+  assert.equal(betragLesen("1,234,567"), 1234567);
+  assert.ok(Number.isNaN(betragLesen("1,2,3")), "1,2,3 ist kein Betrag");
+  assert.ok(Number.isNaN(betragLesen("1.2.3")));
+  assert.ok(Number.isNaN(betragLesen("12.34,5.6")));
+  assert.ok(Number.isNaN(betragLesen("1.23,50")), "Tausenderpunkt nicht in Dreiergruppe");
+  assert.equal(betragLesen(".5"), 0.5);
+  assert.equal(betragLesen(",5"), 0.5);
+  assert.equal(betragLesen("-,5"), -0.5);
+  assert.equal(betragLesen("551,"), 551);
+  assert.ok(Number.isNaN(betragLesen(".")));
+  assert.ok(Number.isNaN(betragLesen(",")));
+  assert.ok(Number.isNaN(betragLesen("--5")));
+});

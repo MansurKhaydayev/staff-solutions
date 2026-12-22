@@ -43,7 +43,15 @@ function pngLesen(b64) {
   return bytes;
 }
 
-async function ablegen(abh, pfadPdf, pdf, pfadPng, png) {
+// Demo-Firmen haben eine Speicher-Obergrenze (Migration 051). Die Zugriffsregel greift beim Dienst-Schlüssel
+// nicht, darum hier vor dem Hochladen nachfragen. Echte Firmen: immer frei.
+const SPEICHER_VOLL = "In der Demo ist der Speicher voll (höchstens 50 Dateien oder 100 MB). Weitere Dokumente sind nicht möglich.";
+async function speicherPruefen(abh, org) {
+  if ((await abh.rpcAlsDienst("demo_speicher_frei_dienst", { p_org: org })) === false) fehler(SPEICHER_VOLL);
+}
+
+async function ablegen(abh, org, pfadPdf, pdf, pfadPng, png) {
+  await speicherPruefen(abh, org);
   await abh.hochladen(pfadPdf, pdf, "application/pdf");
   if (png) await abh.hochladen(pfadPng, png, "image/png");
   return { pdf_hash: await abh.sha256(pdf), png_hash: png ? await abh.sha256(png) : null };
@@ -80,7 +88,7 @@ async function mitarbeiter(token, nutzer, d, abh) {
     abgelehnt ? { abgelehnt: { ort: m.ort, datum: heute } } : { mitarbeiter: { png, ort: m.ort, datum: heute } }, abh.schrift);
   const pfadPdf = `${basis}/${ordner}/${id}.pdf`;
   const pfadPng = png ? `${basis}/unterschrift/${id}.png` : null;
-  const h = await ablegen(abh, pfadPdf, pdf, pfadPng, png);
+  const h = await ablegen(abh, m.organisation_id, pfadPdf, pdf, pfadPng, png);
 
   return abh.rpcAlsDienst("mappe_ablegen", {
     p_user: nutzer.id, p_dienstverhaeltnis_id: m.dienstverhaeltnis_id, p_art: d.art,
@@ -109,7 +117,7 @@ async function arbeitgeber(token, nutzer, d, abh) {
   }, abh.schrift);
   const pfadPdf = `${basis}/vereinbarung/${id}.pdf`;
   const pfadPng = `${basis}/unterschrift/${id}.png`;
-  const h = await ablegen(abh, pfadPdf, pdf, pfadPng, png);
+  const h = await ablegen(abh, a.organisation_id, pfadPdf, pdf, pfadPng, png);
 
   return abh.rpcAlsDienst("arbeitgeber_ablegen", {
     p_user: nutzer.id, p_dokument_id: d.dokument_id, p_fassung: d.fassung,
@@ -125,6 +133,7 @@ async function meldung(token, nutzer, d, abh) {
   const id = abh.uuid();
   const pdf = await pdfErstellen(abh.pdfLib, { ...m.inhalt, dokument_nr: id, inhalt_hash: m.fassung }, {}, abh.schrift);
   const pfad = `${m.organisation_id}/${m.dienstverhaeltnis_id}/${m.kategorie}/${id}.pdf`;
+  await speicherPruefen(abh, m.organisation_id);
   await abh.hochladen(pfad, pdf, "application/pdf");
   return abh.rpcAlsDienst("meldung_ablegen", {
     p_user: nutzer.id, p_meldung_id: m.meldung_id, p_fassung: m.fassung, p_pfad: pfad, p_hash: await abh.sha256(pdf),

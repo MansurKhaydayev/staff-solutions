@@ -108,6 +108,10 @@ export async function hochladen(pfad, datei) {
   if (!antwort.ok) {
     let meldung = "Hochladen hat nicht geklappt.";
     try { const d = await antwort.json(); if (d?.message) meldung = `Hochladen hat nicht geklappt: ${d.message}`; } catch { /* leer */ }
+    // Abgelehnt: In einer Demo kann der Speicher voll sein (höchstens 50 Dateien, 100 MB). Das klar sagen.
+    if ([400, 403].includes(antwort.status) && await funktion("demo_speicher_voll").catch(() => false) === true) {
+      meldung = "In der Demo ist der Speicher voll (höchstens 50 Dateien oder 100 MB). Weitere Dateien sind nicht möglich.";
+    }
     throw new ApiFehler(meldung, antwort.status);
   }
 }

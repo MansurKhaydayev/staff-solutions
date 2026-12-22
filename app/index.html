@@ -29,7 +29,7 @@
     </nav>
     <div class="v-leiste-knoepfe">
       <a class="knopf knopf-leise v-anmelden" href="app.html" id="knopf-anmelden">Anmelden</a>
-      <a class="knopf knopf-haupt v-demo-knopf" href="#demo" data-demo>Demo probieren</a>
+      <a class="knopf knopf-haupt v-demo-knopf" href="#demo" data-demo><span class="v-lang">7 Tage kostenlos testen</span><span class="v-kurz">Kostenlos testen</span></a>
     </div>
   </header>
 
@@ -53,13 +53,17 @@
         <div class="v-fenster">
           <div class="v-fenster-leiste" aria-hidden="true"><i></i><i></i><i></i></div>
           <picture>
+            <source srcset="bilder/start-dunkel.webp" type="image/webp" media="(prefers-color-scheme: dark)">
             <source srcset="bilder/start-dunkel.jpg" media="(prefers-color-scheme: dark)">
+            <source srcset="bilder/start-hell.webp" type="image/webp">
             <img src="bilder/start-hell.jpg" width="1280" height="820" alt="Startseite von Staff-Solutions mit Personalstand, Eintritten, Austritten und Fluktuation des Monats">
           </picture>
         </div>
         <div class="v-handy" aria-hidden="true">
           <picture>
+            <source srcset="bilder/mappe-dunkel.webp" type="image/webp" media="(prefers-color-scheme: dark)">
             <source srcset="bilder/mappe-dunkel.jpg" media="(prefers-color-scheme: dark)">
+            <source srcset="bilder/mappe-hell.webp" type="image/webp">
             <img src="bilder/mappe-hell.jpg" width="390" height="844" alt="">
           </picture>
         </div>
@@ -139,7 +143,9 @@
       <figure class="v-fenster v-zeigen-bild">
         <div class="v-fenster-leiste" aria-hidden="true"><i></i><i></i><i></i></div>
         <picture>
+          <source srcset="bilder/akte-dunkel.webp" type="image/webp" media="(prefers-color-scheme: dark)">
           <source srcset="bilder/akte-dunkel.jpg" media="(prefers-color-scheme: dark)">
+          <source srcset="bilder/akte-hell.webp" type="image/webp">
           <img src="bilder/akte-hell.jpg" width="1180" height="820" loading="lazy" alt="Personalakte einer erfundenen Mitarbeiterin mit Übersicht, Verlauf und offenen Punkten">
         </picture>
       </figure>
@@ -160,8 +166,10 @@
       <figure class="v-fenster v-zeigen-bild">
         <div class="v-fenster-leiste" aria-hidden="true"><i></i><i></i><i></i></div>
         <picture>
+          <source srcset="bilder/team-dunkel.webp" type="image/webp" media="(prefers-color-scheme: dark)">
           <source srcset="bilder/team-dunkel.jpg" media="(prefers-color-scheme: dark)">
-          <img src="bilder/team-hell.jpg" width="1180" height="820" loading="lazy" alt="Mitarbeiterliste einer erfundenen Firma mit Standorten, Funktionen und Fristen">
+          <source srcset="bilder/team-hell.webp" type="image/webp">
+          <img src="bilder/team-hell.jpg" width="1440" height="900" loading="lazy" alt="Mitarbeiterliste einer erfundenen Firma mit Standorten, Funktionen und Fristen">
         </picture>
       </figure>
     </section>
@@ -215,7 +223,7 @@
       <p>Du bekommst eine eigene Demo-Firma mit Standorten, Funktionen und erfundenen Mitarbeitern.
         Klick dich durch, leg Leute an, unterschreib am iPad. Nach 7 Tagen wird alles gelöscht.</p>
       <div class="v-held-knoepfe">
-        <a class="knopf knopf-haupt v-gross v-hell" href="#demo" data-demo>Demo jetzt starten</a>
+        <a class="knopf knopf-haupt v-gross v-hell" href="#demo" data-demo>7 Tage kostenlos testen</a>
         <a class="knopf knopf-leise v-gross v-auf-dunkel" href="app.html">Ich habe schon einen Zugang</a>
       </div>
     </section>
@@ -254,7 +262,7 @@
     </span>
     <nav aria-label="Weitere Links">
       <a href="app.html">Anmelden</a>
-      <a href="#demo" data-demo>Demo probieren</a>
+      <a href="#demo" data-demo>7 Tage kostenlos testen</a>
       <a href="impressum.html">Impressum</a>
       <a href="datenschutz.html">Datenschutz</a>
     </nav>
@@ -265,23 +273,26 @@
   <dialog class="v-dialog" id="demo-dialog" aria-labelledby="demo-titel">
     <form id="demo-formular" class="v-demo-formular" novalidate>
       <div class="v-dialog-kopf">
-        <h2 id="demo-titel">Demo für 7 Tage starten</h2>
+        <h2 id="demo-titel">7 Tage kostenlos testen</h2>
         <button type="button" class="v-schliessen" id="demo-schliessen" aria-label="Schließen">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
       <p class="v-dialog-text">Du bekommst eine eigene Demo-Firma mit erfundenen Daten. Mit dieser E-Mail und dem Passwort meldest du dich später wieder an.</p>
       <label class="feld">
-        <span>Vorname</span>
-        <input name="vorname" autocomplete="given-name" maxlength="60" required>
+        <span id="demo-name-vorname">Vorname</span>
+        <input aria-labelledby="demo-name-vorname" name="vorname" autocomplete="given-name" maxlength="60" required>
+        <small class="feld-fehler" id="demo-fehler-vorname"></small>
       </label>
       <label class="feld">
-        <span>E-Mail</span>
-        <input type="email" name="email" autocomplete="email" maxlength="200" required>
+        <span id="demo-name-email">E-Mail</span>
+        <input aria-labelledby="demo-name-email" type="email" name="email" autocomplete="email" maxlength="200" required>
+        <small class="feld-fehler" id="demo-fehler-email"></small>
       </label>
       <label class="feld">
-        <span>Passwort (mindestens 8 Zeichen)</span>
-        <input type="password" name="passwort" autocomplete="new-password" minlength="8" maxlength="72" required>
+        <span id="demo-name-passwort">Passwort (mindestens 8 Zeichen)</span>
+        <input aria-labelledby="demo-name-passwort" type="password" name="passwort" autocomplete="new-password" minlength="8" maxlength="72" required>
+        <small class="feld-fehler" id="demo-fehler-passwort"></small>
       </label>
       <label class="feld">
         <span>Name deiner Firma (freiwillig)</span>
@@ -291,11 +302,12 @@
         <input type="checkbox" name="einverstanden" required>
         <span>Ich gebe in der Demo nur erfundene Daten ein. Nach 7 Tagen wird die Demo-Firma gelöscht.</span>
       </label>
+      <small class="feld-fehler v-fehler-haken" id="demo-fehler-einverstanden"></small>
       <!-- Feld für Programme, die Formulare automatisch ausfüllen; Menschen sehen es nicht -->
       <label class="v-falle" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
       <p class="v-klein v-datenschutz">Wir verwenden deine Angaben nur für den Demo-Zugang und löschen alles nach Ablauf automatisch. Mehr dazu in der <a href="datenschutz.html#demo" target="_blank" rel="noopener">Datenschutzerklärung<span class="nur-vorlesen"> (öffnet in neuem Tab)</span></a>.</p>
       <p class="fehler" id="demo-fehler" role="alert" hidden></p>
-      <button type="submit" class="knopf knopf-haupt v-gross">Demo starten</button>
+      <button type="submit" class="knopf knopf-haupt v-gross">Demo-Firma anlegen</button>
       <p class="v-klein">Schon einen Zugang? <a href="app.html">Hier anmelden</a></p>
     </form>
   </dialog>

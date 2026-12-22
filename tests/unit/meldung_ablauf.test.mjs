@@ -20,12 +20,15 @@ const inhalt = (extra = {}) => ({
   ...extra,
 });
 
-function fakes(i = inhalt()) {
-  const log = { uploads: [], dienst: [], nutzer: [] };
+function fakes(i = inhalt(), { speicherVoll } = {}) {
+  const log = { uploads: [], dienst: [], nutzer: [], speicher: [] };
   const abh = {
     nutzer: async (t) => (t === "gut" ? { id: "user-1" } : null),
     rpcAlsNutzer: async (t, name, p) => { log.nutzer.push({ name, p }); if (name === "meldung_inhalt") return i; throw new Error("unbekannt"); },
-    rpcAlsDienst: async (name, p) => { log.dienst.push({ name, p }); return "dok-neu"; },
+    rpcAlsDienst: async (name, p) => {
+      if (name === "demo_speicher_frei_dienst") { log.speicher.push(p.p_org); return !speicherVoll; }
+      log.dienst.push({ name, p }); return "dok-neu";
+    },
     hochladen: async (pfad, bytes, typ) => { log.uploads.push({ pfad, bytes, typ }); },
     laden: async () => { throw new Error("nicht erwartet"); },
     sha256: async (b) => createHash("sha256").update(b).digest("hex"),
@@ -81,4 +84,13 @@ test("Meldung: Fehler der Datenbank (z. B. kein Büro) → 400 mit Meldung", asy
   const r = await bearbeiten({ token: "gut", daten: { aktion: "meldung", meldung_id: "m-1" } }, abh);
   assert.equal(r.status, 400);
   assert.equal(r.body.meldung, "Das darf nur das Personalbüro.");
+});
+
+test("Meldung in einer Demo mit vollem Speicher: Meldung, nichts hochgeladen", async () => {
+  const { abh, log } = fakes(inhalt(), { speicherVoll: true });
+  const r = await bearbeiten({ token: "gut", daten: { aktion: "meldung", meldung_id: "m-1" } }, abh);
+  assert.equal(r.status, 400);
+  assert.match(r.body.meldung, /In der Demo ist der Speicher voll/);
+  assert.equal(log.uploads.length + log.dienst.length, 0);
+  assert.equal(log.speicher.length, 1);
 });

@@ -10,9 +10,9 @@ import { startseiteZeigen } from "./startseite.js";
 import { auswertungZeigen } from "./auswertung.js";
 import { organigrammZeigen } from "./organigramm.js";
 import { menueEinrichten } from "./menue.js";
-import { avatarFarbe, tagesgruss } from "./hilfen.js";
+import { avatarFarbe, tagesgruss, text } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
-import { fehlerzeilenAnlegen } from "./feldfehler.js";
+import { fehlerzeilenAnlegen, feldMeldungSetzen } from "./feldfehler.js";
 import { sucheEinrichten, normalisieren } from "./suche.js";
 import { csvAus, exportDateiname } from "./export.js";
 
@@ -217,6 +217,7 @@ async function stammdatenLaden() {
   $("#wer").textContent = `${user.email}, ${stand.rollenText}`;
   const darfErfassen = stand.erfassbareFunktionen.length > 0;
   document.querySelector('[data-ziel="erfassen"]').hidden = !darfErfassen;
+  $("#liste-neu").hidden = !darfErfassen;
   document.querySelector('[data-ziel="einstellungen"]').hidden = !einstellungenErlaubt();
   document.querySelector('[data-ziel="offen"]').hidden = !darfOffenePunkte();
   document.querySelector('[data-ziel="organigramm"]').hidden = !darfOrganigramm();
@@ -350,16 +351,7 @@ function auswahl(w) {
 // Fehlertext direkt unter dem Feld anzeigen oder leeren.
 // Das Meldungsfeld bleibt immer stehen (siehe feldfehler.js), damit nichts verrutscht.
 function feldMeldung(feld, meldung) {
-  const el = feld.closest("label")?.querySelector(":scope > .feld-fehler");
-  if (!el) return;
-  el.textContent = meldung || "";
-  if (meldung) {
-    feld.setAttribute("aria-invalid", "true");
-    feld.setAttribute("aria-describedby", el.id);
-  } else {
-    feld.removeAttribute("aria-invalid");
-    feld.removeAttribute("aria-describedby");
-  }
+  feldMeldungSetzen(feld, feld.closest("label")?.querySelector(":scope > .feld-fehler"), meldung);
 }
 
 function aktualisieren() {
@@ -668,7 +660,7 @@ function listeZeigen() {
     const name = p ? `${p.nachname} ${p.vorname}` : "–";
     return `<tr>
       <td class="name-zelle" data-label="Name"><span class="avatar ${avatarFarbe(name)}" data-i="${text(p ? `${(p.nachname || "")[0] || ""}${(p.vorname || "")[0] || ""}`.toUpperCase() : "–")}" aria-hidden="true"></span><span class="name-block"><a class="name" href="#akte/${text(d.id)}/uebersicht">${text(name)}</a><span class="zeile-unter">${text(wo || "–")}</span>${merkmale.length ? `<span class="chip-reihe">${merkmale.join("")}</span>` : ""}</span></td>
-      ${r.sieht_kontakt ? `<td class="kontakt" data-label="Kontakt">${kontakt(d)}</td>` : ""}
+      ${r.sieht_kontakt ? `<td class="kontakt${d.telefon || d.email ? "" : " ohne-wert"}" data-label="Kontakt">${kontakt(d)}</td>` : ""}
       ${r.sieht_personendaten ? `<td data-label="Arbeitszeit"><span class="wert">${text(`${Number(d.wochenstunden).toLocaleString("de-DE")} Std. pro Woche`)}<span class="zeile-unter">${text(art[d.beschaeftigungsart] || "")}</span></span></td>` : ""}
       <td data-label="Im Team"><span class="wert">${imTeam}</span></td>
       ${r.sieht_personendaten ? `<td data-label="Vertrag"><span class="wert">${befristung}</span></td>` : ""}
@@ -686,14 +678,6 @@ function kontakt(d) {
 // Erlaubt den Umbruch vor @, bei langen Teilen auch vor Punkten. <wbr> ist unsichtbar und wird nicht mitkopiert.
 function mailUmbruch(email) {
   return email.split("@").map((teil) => (teil.length > 20 ? teil.split(".").map(text).join("<wbr>.") : text(teil))).join("<wbr>@");
-}
-
-// ------------------------------------------------------------------ Hilfen
-
-function text(wert) {
-  return String(wert ?? "").replace(/[&<>"']/g, (z) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[z]);
 }
 
 // ------------------------------------------------------------------ Export der Mitarbeiterliste

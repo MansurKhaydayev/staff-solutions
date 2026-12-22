@@ -41,6 +41,12 @@ const lage = (page) => page.evaluate(() => {
         pruefe(meldung.trim().length > 0, `${name}: Meldung bei leerem Feld ${feld} sichtbar`);
         pruefe(!verschoben.length, `${name}: Meldung bei ${feld} verschiebt nichts${verschoben.length ? ` (${verschoben.join(", ")})` : ""}`);
       }
+      if (name === "buero") {
+        // Vorleseprogramm: Feldname nur „Vorname“, die Meldung kommt einmal über die Beschreibung (nicht doppelt)
+        pruefe((await page.getByRole("textbox", { name: "Vorname", exact: true }).count()) === 1, "Feldname bleibt „Vorname“ trotz Meldung im label");
+        pruefe(await page.$eval('[name="vorname"]', (e) => e.getAttribute("aria-invalid") === "true"
+          && document.getElementById(e.getAttribute("aria-describedby"))?.id === "fehler-vorname"), "Meldung über aria-describedby verknüpft");
+      }
 
       // Alle Meldungen auf einmal, dazu zwei lange
       await page.selectOption('[name="beschaeftigungsart"]', "vollzeit");

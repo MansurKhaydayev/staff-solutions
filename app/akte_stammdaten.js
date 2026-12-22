@@ -3,7 +3,7 @@
 import * as api from "./api.js";
 import { stammdatenFeldPruefen, heuteIso } from "./pruefungen.js";
 import { hochladenDialog } from "./akte_dokumente.js";
-import { fehlerzeilenBeobachten } from "./feldfehler.js";
+import { fehlerzeilenBeobachten, feldMeldungSetzen } from "./feldfehler.js";
 import { $, text, datum } from "./hilfen.js";
 
 const FELDER = {
@@ -135,8 +135,7 @@ export function aenderungDialog(bereich, stufe, aktuell, kopf, stand, fertig) {
     if (!e.gueltig_ab.value) fehler.gueltig_ab = "Bitte angeben, ab wann die Änderung gilt.";
     if (!e.grund.value.trim()) fehler.grund = "Bitte einen Grund angeben.";
     form.querySelectorAll("[data-fehler]").forEach((el) => {
-      el.textContent = fehler[el.dataset.fehler] || "";
-      e[el.dataset.fehler]?.setAttribute("aria-invalid", fehler[el.dataset.fehler] ? "true" : "false");
+      feldMeldungSetzen(e[el.dataset.fehler], el, fehler[el.dataset.fehler]);
     });
     const meldung = form.querySelector(".fehler");
     meldung.textContent = "";
