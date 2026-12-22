@@ -4,6 +4,20 @@ Hier steht jede Entscheidung, die Mansur getroffen hat, mit Datum und Grund,
 die neueste oben. Gepflegt von der `projektleitung`. So geht nichts verloren, auch
 wenn ein Gespräch mit Claude endet. Jede Rolle liest diese Seite, bevor sie arbeitet.
 
+## 22.12.2026: Impressum bleibt vorerst mit Platzhaltern
+
+Es gibt noch keine angemeldete Firma (kein Gewerbe), und Mansur möchte seine private
+Adresse nicht veröffentlichen. Darum bleiben Anschrift, Kontakt und Gewerbe-Angaben in
+`app/impressum.html` und `app/datenschutz.html` vorerst Platzhalter. Die Startseite wird
+bis dahin nicht beworben. Vor dem ersten Kontakt mit Interessenten: Gewerbe anmelden,
+eine Geschäftsadresse festlegen und die Platzhalter ausfüllen.
+
+## 20.12.2026: Demo-Zugang auf der Startseite
+
+Besucher bekommen eine eigene Demo-Firma mit erfundenen Daten für 7 Tage, danach wird
+sie gesperrt und gelöscht. Datenbank-Änderung und Edge Function `demo` werden erst
+nach dem Merge von PR 13 eingespielt.
+
 ## 20.12.2026: Feste Rollen für das Projekt
 
 Statt dass ein Claude alles macht, arbeitet ab jetzt ein ganzes Team mit festen
