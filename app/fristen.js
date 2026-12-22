@@ -29,16 +29,32 @@ export function euro(betrag) {
 
 // Geldbetrag aus einem Eingabefeld lesen: nimmt Komma und Punkt an ("551,10", "551.10", "1.234,50", "€ 1 234,5").
 // Leer -> null, unlesbar -> NaN. Stehen Punkt und Komma, ist das letzte Zeichen davon das Dezimalzeichen.
+// Ein einzelner Punkt mit genau drei Ziffern danach (ohne Komma) ist ein Tausenderpunkt ("1.234" = 1234).
+// Tausendertrennzeichen müssen in Dreiergruppen stehen ("1.234.567"), sonst unlesbar ("1,2,3" -> NaN).
+// ".5" und ",5" sind 0,5.
 export function betragLesen(eingabe) {
-  let t = String(eingabe ?? "").replace(/[€\s\u00a0']/g, "");
+  const t = String(eingabe ?? "").replace(/[€\s\u00a0']/g, "");
   if (t === "") return null;
-  const komma = t.lastIndexOf(","), punkt = t.lastIndexOf(".");
+  const m = /^(-?)([\d.,]*)$/.exec(t);
+  if (!m || !/\d/.test(m[2])) return NaN;
+  const [, vz, zahl] = m;
+  const komma = zahl.lastIndexOf(","), punkt = zahl.lastIndexOf(".");
+  let ganz = zahl, rest = "", tausender = null;
+  const teilen = (dez) => { const k = zahl.lastIndexOf(dez); ganz = zahl.slice(0, k); rest = zahl.slice(k + 1); };
   if (komma >= 0 && punkt >= 0) {
-    t = komma > punkt ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
-  } else if (komma >= 0) {
-    t = (t.match(/,/g).length > 1) ? t.replace(/,/g, "") : t.replace(",", ".");
-  } else if ((t.match(/\./g) || []).length > 1) {
-    t = t.replace(/\./g, "");
+    const dez = komma > punkt ? "," : ".";
+    tausender = dez === "," ? "." : ",";
+    teilen(dez);
+  } else if (komma >= 0 || punkt >= 0) {
+    const zeichen = komma >= 0 ? "," : ".";
+    const anzahl = zahl.split(zeichen).length - 1;
+    if (anzahl > 1 || /^\d{1,3}\.\d{3}$/.test(zahl)) tausender = zeichen;  // nur Tausendergruppen
+    else teilen(zeichen);
   }
-  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+  if (tausender && ganz.includes(tausender)) {
+    if (!new RegExp(`^\\d{1,3}(\\${tausender}\\d{3})*$`).test(ganz)) return NaN;
+    ganz = ganz.split(tausender).join("");
+  }
+  if (!/^\d*$/.test(ganz) || !/^\d*$/.test(rest) || (ganz === "" && rest === "")) return NaN;
+  return Number(`${vz}${ganz || "0"}${rest ? "." + rest : ""}`);
 }

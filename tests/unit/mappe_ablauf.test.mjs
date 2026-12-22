@@ -41,8 +41,8 @@ function mappe(extra = {}) {
   };
 }
 
-function fakes({ dienstFehler } = {}) {
-  const log = { uploads: [], dienst: [], nutzer: [], geladen: [] };
+function fakes({ dienstFehler, speicherVoll } = {}) {
+  const log = { uploads: [], dienst: [], nutzer: [], geladen: [], speicher: [] };
   const abh = {
     nutzer: async (t) => (t === "gut" ? { id: "user-1" } : null),
     rpcAlsNutzer: async (t, name, p) => {
@@ -54,7 +54,10 @@ function fakes({ dienstFehler } = {}) {
       }
       throw new Error("unbekannt");
     },
-    rpcAlsDienst: async (name, p) => { log.dienst.push({ name, p }); if (dienstFehler) throw new Meldung(dienstFehler); return "neu-id"; },
+    rpcAlsDienst: async (name, p) => {
+      if (name === "demo_speicher_frei_dienst") { log.speicher.push(p.p_org); return !speicherVoll; }
+      log.dienst.push({ name, p }); if (dienstFehler) throw new Meldung(dienstFehler); return "neu-id";
+    },
     hochladen: async (pfad, bytes, typ) => { log.uploads.push({ pfad, bytes, typ }); },
     laden: async (pfad) => { log.geladen.push(pfad); return GROSS; },
     sha256: async (b) => createHash("sha256").update(b).digest("hex"),
@@ -314,4 +317,24 @@ test("Arbeitgeber: fertig unterschriebener Vertrag mit anderer Fassung → Meldu
   const r = await bearbeiten({ token: "gut", daten: { aktion: "arbeitgeber", dokument_id: "dok-1", fassung: "f-ag", png_base64: b64(GROSS) } }, abh);
   assert.equal(r.status, 400);
   assert.equal(r.body.meldung, "Dieser Vertrag ist schon fertig unterschrieben.");
+});
+
+test("Demo mit vollem Speicher: verständliche Meldung, nichts hochgeladen, nichts eingetragen", async () => {
+  const { abh, log } = fakes({ speicherVoll: true });
+  const r = await bearbeiten({ token: "gut", daten: ma() }, abh);
+  assert.equal(r.status, 400);
+  assert.match(r.body.meldung, /In der Demo ist der Speicher voll/);
+  assert.deepEqual(log.speicher, [ORG]);
+  assert.equal(log.uploads.length + log.dienst.length, 0);
+  const { abh: abh2, log: log2 } = fakes({ speicherVoll: true });
+  const r2 = await bearbeiten({ token: "gut", daten: { aktion: "arbeitgeber", dokument_id: "dok-1", fassung: "f-ag", png_base64: b64(GROSS) } }, abh2);
+  assert.match(r2.body.meldung, /Speicher voll/);
+  assert.equal(log2.uploads.length + log2.dienst.length, 0);
+});
+
+test("Speicher frei: vor dem Hochladen wird einmal für die eigene Firma gefragt", async () => {
+  const { abh, log } = fakes();
+  const r = await bearbeiten({ token: "gut", daten: ma() }, abh);
+  assert.equal(r.status, 200);
+  assert.deepEqual(log.speicher, [ORG]);
 });

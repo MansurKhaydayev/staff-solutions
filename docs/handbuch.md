@@ -720,10 +720,14 @@ zurück. Fehlt ein Feld im Demo-Dialog, steht die Meldung direkt unter diesem Fe
   (`demo_platz_reservieren`). Die Adresse wird nicht gespeichert, nur ein Prüfwert (HMAC mit geheimem
   Schlüssel und Tagesdatum) in `app.demo_anfrage`. Diese Einträge werden nach 2 Tagen gelöscht.
 - Ein für Menschen unsichtbares Lockfeld im Formular.
-- Speicher: Eine Demo-Firma darf höchstens 50 Dateien mit zusammen 100 MB ablegen (Migration 050,
+- Speicher: Eine Demo-Firma darf ungefähr 50 Dateien mit zusammen 100 MB ablegen (Migration 050,
   `app.demo_speicher_frei`, geprüft in der Zugriffsregel fürs Hochladen). Ist er voll, sagt die App „In der Demo
-  ist der Speicher voll“. Echte Firmen haben diese Grenze nicht. Dateien, die Edge Functions mit dem
-  Dienst-Schlüssel ablegen (Demo-Anmeldebestätigung, PDFs der Mappe), zählen mit, werden aber nicht gesperrt.
+  ist der Speicher voll“. Echte Firmen haben diese Grenze nicht. Die Edge Function `mappe` legt ihre PDFs mit
+  dem Dienst-Schlüssel ab; sie fragt darum vorher selbst nach (`public.demo_speicher_frei_dienst`, nur für den
+  Dienst) und bricht bei vollem Speicher mit derselben Meldung ab. Die Anmeldebestätigungen legt `demo` nur
+  einmal beim Anlegen in die leere Firma; sie zählen mit. „Ungefähr“, weil gleichzeitige Uploads die Grenze um
+  wenige Dateien überschreiten können. **Nach Migration 050 muss die Edge Function `mappe` neu eingespielt
+  werden**, sonst gilt die Grenze für die PDFs der Mappe noch nicht.
 - Echte Firmen (ohne `demo_bis`) kann `demo_loeschen` nie löschen.
 
 **Wichtig, die Vorlage:** Die Firma „Demo Fitness Gruppe“ (`seed_demo.sql`, feste Kennung
@@ -745,7 +749,8 @@ Datenbank prüfen. Niemand muss den Wert sehen oder abtippen. Ein altes Geheimni
 `DEMO_AUFRAEUMEN_SCHLUESSEL` bei der Edge Function wird nicht mehr gebraucht. Freiwillig: einen Zufallswert als Geheimnis
 `DEMO_HMAC_SCHLUESSEL` bei der Edge Function hinterlegen (sonst wird der Dienst-Schlüssel genommen). Die Vorlage
 „Demo Fitness Gruppe“ muss in der Datenbank stehen (`seed_demo.sql`). Migration `050_demo_speicher_grenze`
-(Speicher-Obergrenze) nach 049 einspielen. `supabase/config.toml` hält fest, dass `demo` ohne Anmeldung laufen
+(Speicher-Obergrenze) nach 049 einspielen und danach die Edge Function `mappe` neu hochladen (sie fragt die
+Grenze vor dem Ablegen der PDFs ab). `supabase/config.toml` hält fest, dass `demo` ohne Anmeldung laufen
 muss (für das Supabase-Werkzeug auf der Kommandozeile; beim Hochladen im Chat `verify_jwt` genauso setzen).
 Datenbank-Tests: `supabase/tests/26_demo_zugang.sql`, `supabase/tests/27_demo_grenzen.sql` (Speicher,
 3 Demos pro Anschluss, 50 pro Tag).

@@ -7,8 +7,13 @@
 --
 -- Geprüft wird in der Zugriffsregel für das Hochladen in den Speicher „personalakte“ (wie bisher:
 -- eigener Firmenordner und Recht für die Unterlage, siehe Migration 013), jetzt zusätzlich mit
--- app.demo_speicher_frei. Dateien, die Edge Functions mit dem Dienst-Schlüssel ablegen (Demo-
--- Anmeldebestätigung, PDFs der Mappe), laufen an dieser Regel vorbei und werden nur mitgezählt.
+-- app.demo_speicher_frei. Dateien, die Edge Functions mit dem Dienst-Schlüssel ablegen, laufen an
+-- dieser Regel vorbei. Darum fragt die Edge Function „mappe“ vor dem Hochladen der PDFs selbst nach
+-- (public.demo_speicher_frei_dienst, nur für den Dienst) und bricht bei vollem Speicher ab. Die
+-- Anmeldebestätigungen der Demo legt „demo“ einmalig beim Anlegen in die noch leere Firma (feste Zahl
+-- aus der Vorlage); sie zählen mit.
+-- Die Grenze ist ungefähr: Laufen mehrere Uploads gleichzeitig, kann sie um wenige Dateien
+-- überschritten werden (jede Prüfung sieht nur die schon abgelegten Dateien).
 -- =====================================================================
 
 -- true = Die Firma darf noch eine Datei ablegen. Für echte Firmen immer true.
@@ -38,6 +43,15 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.demo_speicher_voll() from public, anon;
 grant execute on function public.demo_speicher_voll() to authenticated;
+
+-- Für Edge Functions mit dem Dienst-Schlüssel (das Schema app ist über die Schnittstelle nicht
+-- erreichbar): Darf die Firma noch eine Datei ablegen? Nur für den Dienst, nie für die App.
+create or replace function public.demo_speicher_frei_dienst(p_org uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select app.demo_speicher_frei(p_org)
+$$;
+revoke execute on function public.demo_speicher_frei_dienst(uuid) from public, anon, authenticated;
+grant execute on function public.demo_speicher_frei_dienst(uuid) to service_role;
 
 -- Zugriffsregel fürs Hochladen: wie in Migration 013, plus Demo-Grenze
 drop policy if exists personalakte_hochladen on storage.objects;

@@ -71,8 +71,17 @@ begin
   -- Rechte
   perform testhilfe.pruefe(not has_function_privilege('anon', 'public.demo_speicher_voll()', 'execute'), 'nicht angemeldet: keine Abfrage');
   perform testhilfe.pruefe(has_function_privilege('authenticated', 'app.demo_speicher_frei(uuid)', 'execute'), 'Regel darf die Prüfung aufrufen');
+  perform testhilfe.pruefe(has_function_privilege('service_role', 'public.demo_speicher_frei_dienst(uuid)', 'execute'), 'Dienst darf den Speicher prüfen');
+  perform testhilfe.pruefe(not has_function_privilege('authenticated', 'public.demo_speicher_frei_dienst(uuid)', 'execute')
+    and not has_function_privilege('anon', 'public.demo_speicher_frei_dienst(uuid)', 'execute'), 'App kann die Dienst-Prüfung nicht aufrufen');
+  perform testhilfe.als_dienst();
+  perform testhilfe.pruefe(not public.demo_speicher_frei_dienst(org) and public.demo_speicher_frei_dienst(vorlage),
+    'Dienst-Prüfung: volle Demo gesperrt, echte Firma frei');
+  perform testhilfe.zurueck();
 
-  -- Anzahl Demos: 3 pro Anschluss und Tag, insgesamt 50 pro Tag
+  -- Anzahl Demos: 3 pro Anschluss und Tag, insgesamt 50 pro Tag.
+  -- Echte Anfragen des Tages vorher entfernen, damit sie den Test nicht stören (am Ende rollback).
+  delete from app.demo_anfrage where angelegt_am > now() - interval '2 days';
   perform testhilfe.als_dienst();
   perform public.demo_platz_reservieren('grenze-ip');
   perform public.demo_platz_reservieren('grenze-ip');
