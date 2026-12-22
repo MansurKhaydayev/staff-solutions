@@ -51,3 +51,18 @@ test("auch Bruchteile einer Sekunde nach 12:00:00 sind nach der Stichzeit (wie n
   assert.equal(fruehesterDienstantritt(wien("2026-11-25T12:00:00.000+01:00"), regeln), "2026-11-26");
   assert.equal(fruehesterDienstantritt(wien("2026-11-25T12:00:00.300+01:00"), regeln), "2026-11-27");
 });
+
+test("Geldbetrag lesen: Komma und Punkt werden angenommen", async () => {
+  const { betragLesen, euro } = await import("../../app/fristen.js");
+  assert.equal(betragLesen("551,10"), 551.1);
+  assert.equal(betragLesen("551.10"), 551.1);
+  assert.equal(betragLesen("551"), 551);
+  assert.equal(betragLesen("1.234,50"), 1234.5);
+  assert.equal(betragLesen("1,234.50"), 1234.5);
+  assert.equal(betragLesen("€ 1 234,5"), 1234.5);
+  assert.equal(betragLesen(""), null);
+  assert.ok(Number.isNaN(betragLesen("abc")));
+  assert.ok(Number.isNaN(betragLesen("5,5,5x")));
+  assert.equal(betragLesen(euro(551.1)), 551.1);
+  assert.equal(betragLesen(euro(12345.67)), 12345.67);
+});

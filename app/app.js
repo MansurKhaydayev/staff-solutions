@@ -216,6 +216,7 @@ async function stammdatenLaden() {
   $("#wer").textContent = `${user.email}, ${stand.rollenText}`;
   const darfErfassen = stand.erfassbareFunktionen.length > 0;
   document.querySelector('[data-ziel="erfassen"]').hidden = !darfErfassen;
+  $("#liste-neu").hidden = !darfErfassen;
   document.querySelector('[data-ziel="einstellungen"]').hidden = !einstellungenErlaubt();
   document.querySelector('[data-ziel="offen"]').hidden = !darfOffenePunkte();
   document.querySelector('[data-ziel="organigramm"]').hidden = !darfOrganigramm();
@@ -667,7 +668,7 @@ function listeZeigen() {
     const name = p ? `${p.nachname} ${p.vorname}` : "–";
     return `<tr>
       <td class="name-zelle" data-label="Name"><span class="avatar ${avatarFarbe(name)}" data-i="${text(p ? `${(p.nachname || "")[0] || ""}${(p.vorname || "")[0] || ""}`.toUpperCase() : "–")}" aria-hidden="true"></span><span class="name-block"><a class="name" href="#akte/${text(d.id)}/uebersicht">${text(name)}</a><span class="zeile-unter">${text(wo || "–")}</span>${merkmale.length ? `<span class="chip-reihe">${merkmale.join("")}</span>` : ""}</span></td>
-      ${r.sieht_kontakt ? `<td class="kontakt" data-label="Kontakt">${kontakt(d)}</td>` : ""}
+      ${r.sieht_kontakt ? `<td class="kontakt${d.telefon || d.email ? "" : " ohne-wert"}" data-label="Kontakt">${kontakt(d)}</td>` : ""}
       ${r.sieht_personendaten ? `<td data-label="Arbeitszeit"><span class="wert">${text(`${Number(d.wochenstunden).toLocaleString("de-DE")} Std. pro Woche`)}<span class="zeile-unter">${text(art[d.beschaeftigungsart] || "")}</span></span></td>` : ""}
       <td data-label="Im Team"><span class="wert">${imTeam}</span></td>
       ${r.sieht_personendaten ? `<td data-label="Vertrag"><span class="wert">${befristung}</span></td>` : ""}

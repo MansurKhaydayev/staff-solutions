@@ -212,3 +212,16 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 @media (max-width: 600px) {
   .zu-tun-liste li .was { flex-basis: 100%; text-align: left; }
 }
+
+/* Namen in den Karten: die ganze Zeile ist antippbar (mindestens 44 px), kleiner Pfeil rechts */
+.personen li { position: relative; align-items: center; min-height: 44px; padding-right: 26px; border-radius: 10px; }
+.personen li a { text-decoration: none; }
+.personen li a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.personen li a:focus-visible { outline: none; box-shadow: none; }
+.personen li a:focus-visible::after { outline: 3px solid var(--sz-akzent); outline-offset: -2px; }
+.personen li::after {
+  content: ""; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; margin-top: -4px; pointer-events: none;
+  border-right: 2px solid var(--sz-leise); border-top: 2px solid var(--sz-leise); transform: rotate(45deg);
+}
+.personen li:hover { background: var(--sz-akzent-hell); }
+.personen li:hover a { text-decoration: underline; }

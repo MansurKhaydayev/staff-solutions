@@ -5,6 +5,7 @@ import * as api from "./api.js";
 import { heuteIso } from "./pruefungen.js";
 import { $, text, ART, stunden, geld, datum, tageZwischen, liste, avatarFarbe } from "./hilfen.js";
 import { austrittZeigen, statusEtikett, etikettHtml, imDienst } from "./akte_austritt.js";
+import { aktivenZeigen } from "./reiter.js";
 
 // Reiter: Schlüssel, Name, wer ihn sieht, Modul (wird erst beim Öffnen geladen)
 const REITER = [
@@ -50,8 +51,7 @@ export async function akteZeigen(stand, dvId, reiter = "uebersicht") {
   hinweiseZeichnen(kopf);
   $("#akte-reiter").innerHTML = erlaubt.map((r) =>
     `<a href="#akte/${text(dvId)}/${r.name}"${r === aktiv ? ' aria-current="page"' : ""}>${text(r.titel)}</a>`).join("");
-  const aktivLink = $("#akte-reiter [aria-current]");
-  if (aktivLink) { const leiste = $("#akte-reiter"); leiste.scrollLeft = aktivLink.offsetLeft - (leiste.clientWidth - aktivLink.offsetWidth) / 2; }
+  aktivenZeigen($("#akte-reiter"));
   await austrittZeigen($("#akte-austritt"), kopf, stand, neuLaden);
   if (aktiv.name === "uebersicht") return uebersichtZeichnen(ziel, kopf, stand, neuLaden);
   if (aktiv.name === "stunden") {

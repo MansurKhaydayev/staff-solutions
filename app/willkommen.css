@@ -29,7 +29,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 }
 .v-abschnitte a:hover { background: var(--grund); color: var(--tinte); }
 .v-leiste-knoepfe { display: flex; gap: .5rem; }
-.v-leiste .knopf { min-height: 2.75rem; padding: .5rem 1.25rem; }
+.v-leiste .knopf { min-height: 3rem; padding: .5rem 1.25rem; }
 
 @media (max-width: 960px) { .v-abschnitte { display: none; } .v-leiste-knoepfe { margin-left: auto; } }
 @media (max-width: 520px) {
@@ -126,7 +126,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-schritte p { margin: 0; color: var(--tinte-leise); }
 .v-nummer {
   display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
-  font-weight: 800; background: var(--warm); color: #fff;
+  font-weight: 800; background: #b8471d; color: #fff;   /* Kontrast 5,3 : 1 */
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .v-nummer { color: #2b1006; } }
 :root[data-theme="dark"] .v-nummer { color: #2b1006; }
@@ -184,7 +184,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-dialog h2 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
 .v-dialog-text { margin: 0; color: var(--tinte-leise); }
 .v-schliessen {
-  flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linie); background: transparent; color: var(--tinte);
+  flex: none; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--linie); background: transparent; color: var(--tinte);
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
 }
 .v-schliessen:hover { border-color: var(--tinte-leise); }
@@ -210,3 +210,17 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-dialog .v-datenschutz { margin: 0; font-size: .875rem; line-height: 1.5; color: var(--tinte-leise); text-align: left; }
 .nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .v-marke + .v-leiste-knoepfe { margin-left: auto; }
+
+/* Oberer Knopf: kurzer Text auf schmalen Bildschirmen */
+.v-kurz { display: none; }
+@media (max-width: 520px) { .v-lang { display: none; } .v-kurz { display: inline; } }
+/* Nummern im Ablauf: dunkel auf warmem Grund (Kontrast über 4,5 : 1) */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .v-nummer { background: var(--warm); } }
+:root[data-theme="dark"] .v-nummer { background: var(--warm); }
+/* Demo-Dialog: Meldung direkt unter dem Feld, nur wenn es eine gibt */
+.v-dialog .feld > .feld-fehler { position: static; display: block; margin-top: .25rem; font-weight: 600; }
+.v-dialog .feld > .feld-fehler:empty, .v-dialog .v-fehler-haken:empty { display: none; }
+.v-dialog .feld:has(> .feld-fehler) { margin-bottom: 0; }
+.v-dialog .v-fehler-haken { margin-top: -.5rem; font-weight: 600; }
+.v-dialog input[aria-invalid="true"] { border-color: var(--fehler); box-shadow: 0 0 0 1px var(--fehler); }
+.v-dialog .ankreuzen:has(input[aria-invalid="true"]) input { outline: 2px solid var(--fehler); outline-offset: 2px; }

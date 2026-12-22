@@ -2,6 +2,7 @@
 // Jede Änderung wird sofort gespeichert. Ob sie erlaubt ist, entscheidet die
 // Datenbank; diese Seite zeigt nur das Ergebnis an.
 import * as api from "./api.js";
+import { euro, betragLesen } from "./fristen.js";
 import { austrittsartenVergessen } from "./akte_austritt.js";
 import { vertragEinrichten, vertragLaden } from "./einstellungen_vertrag.js";
 import { EBENEN, ebenenText } from "./organigramm.js";
@@ -16,6 +17,8 @@ const STUFEN_NAMEN = {
 const REIHENFOLGE = ["admin", "geschaeftsfuehrung", "hr", "buchhaltung", "verwaltung",
   "bereichsleitung", "standortleitung", "mitarbeiter"];
 const REICHWEITE = { alle: "Alle Standorte", zugeordnet: "Nur zugeordnete", eigene: "Nur eigene Daten" };
+// Kästchen in Tabellen: die ganze Zelle ist Klickfläche (mindestens 48 × 48 px)
+const haken = (eingabe) => `<label class="haken-zelle">${eingabe}</label>`;
 
 let stand;
 let neuLaden;
@@ -88,7 +91,7 @@ async function austrittLaden() {
   $("#austrittsarten-einstellungen").innerHTML = austrittsarten.map((a) => `<tr${a.aktiv ? "" : ' class="inaktiv"'}>
     <th scope="row"><input type="text" data-id="${text(a.id)}" data-feld="bezeichnung" value="${text(a.bezeichnung)}" maxlength="120" aria-label="Bezeichnung"></th>
     <td><input type="number" data-id="${text(a.id)}" data-feld="reihenfolge" value="${text(a.reihenfolge)}" min="0" step="1" aria-label="${text(a.bezeichnung)}: Reihenfolge"></td>
-    <td><input type="checkbox" data-id="${text(a.id)}" data-feld="aktiv"${a.aktiv ? " checked" : ""} aria-label="${text(a.bezeichnung)}: aktiv"></td></tr>`).join("");
+    <td class="mit-haken">${haken(`<input type="checkbox" data-id="${text(a.id)}" data-feld="aktiv"${a.aktiv ? " checked" : ""} aria-label="${text(a.bezeichnung)}: aktiv">`)}</td></tr>`).join("");
 }
 
 async function austrittRegelnSpeichern(e) {
@@ -322,11 +325,11 @@ function onboardingZeichnen() {
       aria-label="Bezeichnung" maxlength="120"></th>
     <td><input type="number" data-id="${u.id}" data-feld="reihenfolge" value="${text(u.reihenfolge)}" min="0" step="1"
       aria-label="${text(u.bezeichnung)}: Reihenfolge"></td>
-    <td><input type="checkbox" data-id="${u.id}" data-feld="pflicht"${u.pflicht ? " checked" : ""}
-      aria-label="${text(u.bezeichnung)}: Pflicht"></td>
+    <td class="mit-haken">${haken(`<input type="checkbox" data-id="${u.id}" data-feld="pflicht"${u.pflicht ? " checked" : ""}
+      aria-label="${text(u.bezeichnung)}: Pflicht">`)}</td>
     <td><select data-id="${u.id}" data-feld="gilt_fuer" aria-label="${text(u.bezeichnung)}: gilt für">${giltOptionen(u.gilt_fuer)}</select></td>
-    <td><input type="checkbox" data-id="${u.id}" data-feld="aktiv"${u.aktiv ? " checked" : ""}
-      aria-label="${text(u.bezeichnung)}: aktiv"></td>
+    <td class="mit-haken">${haken(`<input type="checkbox" data-id="${u.id}" data-feld="aktiv"${u.aktiv ? " checked" : ""}
+      aria-label="${text(u.bezeichnung)}: aktiv">`)}</td>
     <td><button type="button" class="knopf knopf-leise" data-text="${u.id}" aria-expanded="false">${u.text ? "Text bearbeiten" : "Text fehlt"}</button></td>
   </tr>
   <tr class="text-zeile" data-text-zeile="${u.id}" hidden><td colspan="6">
@@ -372,8 +375,8 @@ function zeichnen() {
   const rechte = [...stand.rechte].sort((a, b) => REIHENFOLGE.indexOf(a.rolle) - REIHENFOLGE.indexOf(b.rolle));
   $("#rechte").innerHTML = rechte.map((r) => {
     const gesperrt = r.rolle === "admin" ? " disabled" : "";
-    const kaestchen = STUFEN.map((k) => `<td><input type="checkbox" data-rolle="${r.rolle}" data-feld="${k}"
-        aria-label="${text(r.bezeichnung)}: ${STUFEN_NAMEN[k]}"${r[k] ? " checked" : ""}${gesperrt}></td>`).join("");
+    const kaestchen = STUFEN.map((k) => `<td class="mit-haken">${haken(`<input type="checkbox" data-rolle="${r.rolle}" data-feld="${k}"
+        aria-label="${text(r.bezeichnung)}: ${STUFEN_NAMEN[k]}"${r[k] ? " checked" : ""}${gesperrt}>`)}</td>`).join("");
     const reichweite = `<select data-rolle="${r.rolle}" data-feld="reichweite" aria-label="${text(r.bezeichnung)}: Standorte"${gesperrt}>
         ${Object.entries(REICHWEITE).map(([w, t]) => `<option value="${w}"${r.reichweite === w ? " selected" : ""}>${t}</option>`).join("")}
       </select>`;
@@ -381,12 +384,12 @@ function zeichnen() {
       <th scope="row">${text(r.bezeichnung)}</th>
       ${kaestchen}
       <td>${reichweite}</td>
-      <td><input type="checkbox" data-rolle="${r.rolle}" data-feld="darf_anlegen"
-        aria-label="${text(r.bezeichnung)}: darf anlegen"${r.darf_anlegen ? " checked" : ""}${gesperrt}></td>
-      <td><input type="checkbox" data-rolle="${r.rolle}" data-feld="darf_arbeitgeber_unterschreiben"
-        aria-label="${text(r.bezeichnung)}: Arbeitgeber-Unterschrift"${r.darf_arbeitgeber_unterschreiben ? " checked" : ""}${gesperrt}></td>
-      <td><input type="checkbox" data-rolle="${r.rolle}" data-feld="darf_liste_export"
-        aria-label="${text(r.bezeichnung)}: Liste exportieren"${r.darf_liste_export ? " checked" : ""}${gesperrt}></td>
+      <td class="mit-haken">${haken(`<input type="checkbox" data-rolle="${r.rolle}" data-feld="darf_anlegen"
+        aria-label="${text(r.bezeichnung)}: darf anlegen"${r.darf_anlegen ? " checked" : ""}${gesperrt}>`)}</td>
+      <td class="mit-haken">${haken(`<input type="checkbox" data-rolle="${r.rolle}" data-feld="darf_arbeitgeber_unterschreiben"
+        aria-label="${text(r.bezeichnung)}: Arbeitgeber-Unterschrift"${r.darf_arbeitgeber_unterschreiben ? " checked" : ""}${gesperrt}>`)}</td>
+      <td class="mit-haken">${haken(`<input type="checkbox" data-rolle="${r.rolle}" data-feld="darf_liste_export"
+        aria-label="${text(r.bezeichnung)}: Liste exportieren"${r.darf_liste_export ? " checked" : ""}${gesperrt}>`)}</td>
     </tr>`;
   }).join("");
 
@@ -411,10 +414,10 @@ function zeichnen() {
     return `<tr>
       <th scope="row">${text(f.name)}</th>
       <td>${text(zentrale ? zentraleText : ort)}</td>
-      ${leitungen.map((r) => `<td><input type="checkbox" data-id="${f.id}" data-rolle="${text(r.rolle)}"
-        aria-label="${text(f.name)}: ${text(r.bezeichnung)} darf anlegen"${darf(r.rolle) ? " checked" : ""}${zentrale ? " disabled" : ""}></td>`).join("")}
-      <td><input type="checkbox" data-id="${f.id}" data-feld="leiterzulage_moeglich"
-        aria-label="${text(f.name)}: Leiterzulage möglich"${f.leiterzulage_moeglich ? " checked" : ""}></td>
+      ${leitungen.map((r) => `<td class="mit-haken">${haken(`<input type="checkbox" data-id="${f.id}" data-rolle="${text(r.rolle)}"
+        aria-label="${text(f.name)}: ${text(r.bezeichnung)} darf anlegen"${darf(r.rolle) ? " checked" : ""}${zentrale ? " disabled" : ""}>`)}</td>`).join("")}
+      <td class="mit-haken">${haken(`<input type="checkbox" data-id="${f.id}" data-feld="leiterzulage_moeglich"
+        aria-label="${text(f.name)}: Leiterzulage möglich"${f.leiterzulage_moeglich ? " checked" : ""}>`)}</td>
       ${mitOrganigramm ? `<td>${ebeneWahl(f)}</td>` : ""}
       <td><textarea data-id="${f.id}" data-feld="taetigkeit" rows="2" maxlength="2000" class="taetigkeit"
         aria-label="${text(f.name)}: Tätigkeit" placeholder="z. B. Betreuung der Mitglieder">${text(f.taetigkeit || "")}</textarea></td>
@@ -422,10 +425,12 @@ function zeichnen() {
   }).join("");
 
   const regeln = $("#regeln").elements;
-  for (const name of ["vollzeit_stunden", "max_stunden_tag", "geringfuegig_grenze", "probezeit_monate", "befristung_monate",
+  for (const name of ["vollzeit_stunden", "max_stunden_tag", "probezeit_monate", "befristung_monate",
     "tage_dazwischen_vor", "tage_dazwischen_nach"]) {
     regeln[name].value = stand.organisation[name] ?? "";
   }
+  const grenze = stand.organisation.geringfuegig_grenze;
+  regeln.geringfuegig_grenze.value = grenze === null || grenze === undefined || grenze === "" ? "" : euro(grenze);
   regeln.anmeldung_stichzeit.value = String(stand.organisation.anmeldung_stichzeit || "12:00").slice(0, 5);
 }
 
@@ -479,10 +484,15 @@ async function regelnSpeichern(e) {
   e.preventDefault();
   const r = e.target.elements;
   const zahl = (n) => (r[n].value === "" ? null : Number(r[n].value));
+  const grenze = betragLesen(r.geringfuegig_grenze.value);
+  if (Number.isNaN(grenze) || grenze < 0) {
+    r.geringfuegig_grenze.focus();
+    return meldung("Bitte die Geringfügigkeitsgrenze als Betrag eingeben, z. B. 551,10.", true);
+  }
   await speichernUnd(() => api.aendern("organisation", `id=eq.${stand.organisation.id}`, {
     vollzeit_stunden: zahl("vollzeit_stunden"),
     max_stunden_tag: zahl("max_stunden_tag"),
-    geringfuegig_grenze: zahl("geringfuegig_grenze"),
+    geringfuegig_grenze: grenze,
     probezeit_monate: zahl("probezeit_monate"),
     befristung_monate: zahl("befristung_monate"),
     anmeldung_stichzeit: r.anmeldung_stichzeit.value || "12:00",

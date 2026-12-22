@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const oeffnen = (e) => {
     e?.preventDefault();
     $("#demo-fehler").hidden = true;
+    feldFehler(form, null);
     if (!dialog.open) dialog.showModal();
     form.elements.vorname.focus();
   };
@@ -30,6 +31,9 @@ document.addEventListener("DOMContentLoaded", () => {
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener("close", () => { if (location.hash === "#demo") history.replaceState(null, "", location.pathname); });
   form.addEventListener("submit", demoStarten);
+  form.addEventListener("input", (e) => {
+    if (e.target.getAttribute("aria-invalid") === "true") feldFehler(form, null);
+  });
 
   if (location.hash === "#demo") oeffnen();
 });
@@ -61,6 +65,24 @@ export function demoPruefen(d) {
   return null;
 }
 
+// Fehlermeldung direkt unter dem betroffenen Feld (roter Rahmen, für Vorleseprogramme verknüpft), wie im Programm
+const FELDER = ["vorname", "email", "passwort", "einverstanden"];
+function feldFehler(form, problem) {
+  for (const name of FELDER) {
+    const feld = form.elements[name];
+    const meldung = document.getElementById(`demo-fehler-${name}`);
+    const trifft = problem && problem[0] === name;
+    if (meldung) meldung.textContent = trifft ? problem[1] : "";
+    if (trifft) {
+      feld.setAttribute("aria-invalid", "true");
+      feld.setAttribute("aria-describedby", `demo-fehler-${name}`);
+    } else {
+      feld.removeAttribute("aria-invalid");
+      feld.removeAttribute("aria-describedby");
+    }
+  }
+}
+
 async function demoStarten(e) {
   e.preventDefault();
   const form = e.target;
@@ -72,9 +94,8 @@ async function demoStarten(e) {
   const fehler = $("#demo-fehler");
   fehler.hidden = true;
   const problem = demoPruefen(d);
+  feldFehler(form, problem);
   if (problem) {
-    fehler.textContent = problem[1];
-    fehler.hidden = false;
     f[problem[0]].focus();
     return;
   }
@@ -90,6 +111,6 @@ async function demoStarten(e) {
     fehler.textContent = err.message;
     fehler.hidden = false;
     knopf.disabled = false;
-    knopf.textContent = "Demo starten";
+    knopf.textContent = "Demo-Firma anlegen";
   }
 }

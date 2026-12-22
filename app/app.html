@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="startseite.css">
   <script type="module" src="app.js"></script>
+  <script type="module" src="reiter.js"></script>
 </head>
 <body>
 
@@ -215,7 +216,7 @@
               </label>
               <label class="feld">
                 <span>Staatsangehörigkeit</span>
-                <input name="staatsangehoerigkeit" list="staaten" autocomplete="off" required>
+                <input name="staatsangehoerigkeit" list="staaten" autocomplete="off" placeholder="Bitte wählen oder eintippen" required>
               </label>
               <datalist id="staaten">
                 <option>Österreich</option><option>Deutschland</option><option>Ungarn</option>
@@ -297,7 +298,10 @@
 
     <!-- Mitarbeiterliste -->
     <main id="seite-mitarbeiter" class="seite" hidden>
-      <h1 class="seitentitel">Mitarbeiter</h1>
+      <div class="seitenkopf">
+        <h1 class="seitentitel">Mitarbeiter</h1>
+        <a href="#erfassen" id="liste-neu" class="knopf knopf-haupt" hidden><svg class="symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neuer Mitarbeiter</a>
+      </div>
 
       <form class="filter" id="filter" role="search">
         <label class="feld suche">
@@ -311,12 +315,12 @@
         <label class="feld">
           <span>Zeigen</span>
           <select name="status">
-            <option value="aktiv">Aktive Mitarbeiter</option>
+            <option value="aktiv">Aktive</option>
             <option value="neu">Neu in den letzten 14 Tagen</option>
             <option value="befristung">Befristung endet in 30 Tagen</option>
             <option value="einaus">Ein- und Austritte</option>
-            <option value="ausgetreten">Ehemalige</option>
-            <option value="alle">Alle inkl. ehemalige</option>
+            <option value="ausgetreten">Ausgetretene</option>
+            <option value="alle">Alle</option>
           </select>
         </label>
         <label class="feld" data-zeitraum hidden><span>Von</span><input type="date" name="von"></label>
@@ -408,22 +412,24 @@
     <!-- Einstellungen (Rolle mit „verwalten“; wer nur das Analyse-Recht vergibt, sieht nur diesen Teil) -->
     <main id="seite-einstellungen" class="seite" hidden>
       <h1 class="seitentitel">Einstellungen</h1>
-      <p class="einleitung">Änderungen gelten sofort für alle Benutzer deiner Firma.</p>
+      <p class="einleitung">Änderungen in den Tabellen gelten sofort für alle in deiner Firma, sobald du ein Häkchen setzt oder ein Feld verlässt.
+        Wo ein Knopf wie „Regeln speichern“ steht, gilt die Änderung erst nach dem Klick darauf.</p>
+      <nav id="einstellungen-sprung" class="reiter sprungleiste" aria-label="Bereiche der Einstellungen" hidden></nav>
       <p class="status" id="einstellungen-status" role="status" aria-live="polite"></p>
 
-      <section class="einstellung" id="einstellung-analyse" aria-labelledby="t-analyse" hidden>
+      <section class="einstellung" id="einstellung-analyse" aria-labelledby="t-analyse" data-kurz="Analyse" hidden>
         <h2 id="t-analyse">Analyse herunterladen</h2>
         <p class="einleitung klein">Wer die gesamte Personalanalyse (Seite „Auswertung“) als PDF herunterladen darf.
           Jede Änderung und jeder Download wird im Protokoll vermerkt.</p>
         <ul class="analyse-rechte" id="analyse-rechte"></ul>
       </section>
 
-      <section class="einstellung" aria-labelledby="t-rechte">
+      <section class="einstellung" id="einstellung-rechte" aria-labelledby="t-rechte" data-kurz="Wer sieht was">
         <h2 id="t-rechte">Wer sieht was</h2>
         <p class="einleitung klein">Name, Funktion, Arbeitsort und Dienstantritt sieht jeder mit Zugang.
           Die Admin-Zeile ist gesperrt, damit sich niemand selbst aussperrt.</p>
         <div class="tabelle-rahmen">
-          <table class="tabelle rechte">
+          <table class="tabelle rechte mit-fester-spalte">
             <thead>
               <tr>
                 <th scope="col">Rolle</th>
@@ -450,11 +456,11 @@
         </dl>
       </section>
 
-      <section class="einstellung" aria-labelledby="t-funktionen">
+      <section class="einstellung" id="einstellung-funktionen" aria-labelledby="t-funktionen" data-kurz="Funktionen">
         <h2 id="t-funktionen">Funktionen</h2>
         <p class="einleitung klein">Das Personalbüro darf jede Funktion anlegen. Hier legst du fest, wer zusätzlich darf.</p>
         <div class="tabelle-rahmen">
-          <table class="tabelle">
+          <table class="tabelle mit-fester-spalte">
             <thead>
               <tr id="funktionen-kopf">
                 <th scope="col">Funktion</th>
@@ -470,7 +476,7 @@
         </div>
       </section>
 
-      <section class="einstellung" aria-labelledby="t-onboarding">
+      <section class="einstellung" id="einstellung-onboarding" aria-labelledby="t-onboarding" data-kurz="Onboarding">
         <h2 id="t-onboarding">Onboarding-Unterlagen</h2>
         <p class="einleitung klein">Diese Unterlagen werden bei jedem neuen Dienstverhältnis erwartet. Pflichtunterlagen,
           die jemand ablehnt, brauchen eine Klärung mit der Geschäftsführung. Nicht mehr benötigte Unterlagen deaktivieren
@@ -494,7 +500,7 @@
         </form>
       </section>
 
-      <section class="einstellung" aria-labelledby="t-textbausteine">
+      <section class="einstellung" id="einstellung-textbausteine" aria-labelledby="t-textbausteine" data-kurz="Textbausteine">
         <h2 id="t-textbausteine">Textbausteine für den Dienstzettel</h2>
         <p class="einleitung klein">Diese Abschnitte stehen auf jedem Dienstzettel (z. B. Urlaub, Kündigung). Eine GmbH kann
           einen Abschnitt abweichend festlegen; sonst gilt der Text für alle. Nicht mehr benötigte Abschnitte deaktivieren.
@@ -508,10 +514,12 @@
         </form>
       </section>
 
-      <section class="einstellung" id="einstellung-dienstvertrag" aria-labelledby="t-dienstvertrag">
+      <section class="einstellung" id="einstellung-dienstvertrag" aria-labelledby="t-dienstvertrag" data-kurz="Dienstvertrag">
         <h2 id="t-dienstvertrag">Dienstvertrag</h2>
         <p class="einleitung klein">Der Dienstvertrag kommt in der Unterschriftsmappe nach dem Dienstzettel. Den Text legst du hier
-          als Vorlage mit Abschnitten fest. Platzhalter wie <code>{{vorname}}</code> füllt die App mit den Daten aus dem Dienstzettel.
+          als Vorlage mit Abschnitten fest. Platzhalter sind Stellen in doppelten geschweiften Klammern, zum Beispiel <code>{{vorname}}</code>. Beim Erstellen des
+          Vertrags setzt die App dort die echten Angaben aus dem Dienstzettel ein, also etwa den Vornamen der Person. Die Knöpfe unter den
+          Abschnitten fügen Platzhalter ein, du musst sie nicht abtippen.
           Eine Vorlage kann für alle, für eine Funktion, für eine GmbH oder für beides gelten; die genaueste gilt.
           Jede Änderung wird als neue Fassung gespeichert, bereits unterschriebene Verträge bleiben unverändert.</p>
         <label class="ankreuzen"><input type="checkbox" id="vertrag-in-mappe"> Dienstvertrag in der Unterschriftsmappe verwenden</label>
@@ -550,7 +558,7 @@
         </form>
       </section>
 
-      <section class="einstellung" aria-labelledby="t-regeln">
+      <section class="einstellung" id="einstellung-regeln" aria-labelledby="t-regeln" data-kurz="Regeln">
         <h2 id="t-regeln">Regeln für Dienstverträge</h2>
         <form id="regeln" class="regeln">
           <label class="feld schmal"><span>Vollzeit (Stunden pro Woche)</span>
@@ -558,7 +566,7 @@
           <label class="feld schmal"><span>Höchstens Stunden pro Tag</span>
             <input type="number" name="max_stunden_tag" min="1" max="12" step="0.5" required></label>
           <label class="feld schmal"><span>Geringfügigkeitsgrenze (€)</span>
-            <input type="number" name="geringfuegig_grenze" min="0" step="0.01"></label>
+            <input type="text" name="geringfuegig_grenze" inputmode="decimal" autocomplete="off" placeholder="z. B. 551,10"></label>
           <label class="feld schmal"><span>Probezeit (Monate)</span>
             <input type="number" name="probezeit_monate" min="0" max="12" step="1" required></label>
           <label class="feld schmal"><span>Befristung (Monate)</span>
@@ -576,7 +584,7 @@
         </form>
       </section>
 
-      <section class="einstellung" aria-labelledby="t-austritt">
+      <section class="einstellung" id="einstellung-austritt" aria-labelledby="t-austritt" data-kurz="Austritt">
         <h2 id="t-austritt">Austritt und Lohnverrechner</h2>
         <form id="austritt-regeln" class="regeln" novalidate>
           <label class="feld schmal"><span>Abmeldefrist (Tage nach dem letzten Arbeitstag)</span>

@@ -41,8 +41,9 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 
 | Ordner / Datei | Inhalt |
 |---|---|
-| `app/index.html` | Öffentliche Startseite: stellt das Programm vor, mit „Anmelden“ und „Demo probieren“ (Abschnitt 11d) |
+| `app/index.html` | Öffentliche Startseite: stellt das Programm vor, mit „Anmelden“ und „7 Tage kostenlos testen“ (Abschnitt 11d) |
 | `app/app.html` | Das Programm: Anmeldung, Formular, Liste, Einstellungen |
+| `app/reiter.js` | Wischbare Reiter mit Verlauf am Rand (Akte) und Sprungleiste der Einstellungen |
 | `app/impressum.html`, `app/datenschutz.html` | Impressum und Datenschutzerklärung (Abschnitt 11d). Platzhalter in [eckigen Klammern] vor dem Start ausfüllen |
 | `app/style.css` | Aussehen: Farben, Schrift, Abstände. Alle Farben stehen oben als Variablen (Glas-Design in Blau) |
 | `app/menue.js` | Menü-Knopf der Seitenleiste auf schmalen Bildschirmen |
@@ -128,6 +129,14 @@ die man sieht, stehen je Firma in der Tabelle `begriff` (bei uns `standort` = �
 In der App unter **Einstellungen → Wer sieht was** ein Häkchen setzen oder entfernen.
 Das gilt sofort. Nur Rollen mit „Verwalten“ (der Admin) sehen diese Seite.
 Die Admin-Zeile selbst ist gesperrt, damit sich niemand aussperrt.
+
+So ist die Seite Einstellungen bedienbar (seit 22.12.2026):
+
+- **Sprungleiste oben:** Ein Klick auf „Wer sieht was“, „Funktionen“, „Regeln“ usw. springt direkt zu dem Bereich. Die Leiste zeigt nur Bereiche, die die eigene Rolle sieht (`app/reiter.js`, Kurznamen im Attribut `data-kurz` der Bereiche in `app/app.html`).
+- **Was sofort gilt:** Alles in den Tabellen gilt sofort, sobald man ein Häkchen setzt oder ein Feld verlässt. Bereiche mit einem Knopf wie „Regeln speichern“ gelten erst nach dem Klick darauf. Das steht auch oben auf der Seite.
+- **Kästchen:** Die ganze Tabellenzelle ist die Klickfläche (mindestens 48 Pixel), nicht nur das kleine Kästchen.
+- **Breite Tabellen am iPad:** Bei „Wer sieht was“ und „Funktionen“ bleibt die erste Spalte (Rolle bzw. Funktion) beim seitlichen Wischen stehen.
+- **Geringfügigkeitsgrenze:** wird als Betrag angezeigt (z. B. 551,10). Man darf mit Komma oder Punkt eintippen.
 
 ### Wer darf welche Funktion anlegen
 
@@ -231,6 +240,9 @@ Typische Meldungen:
 Ein Klick auf einen Namen in der Mitarbeiterliste öffnet die Akte. Oben stehen Name, Funktion,
 Arbeitsort, GmbH und der Status. Darunter, rot umrandet, die offenen Punkte dieser Person
 (z. B. „Nachweis fehlt“). Die Reiter darunter zeigen nur, was die eigene Rolle sehen darf.
+Passen nicht alle Reiter in die Breite (Handy, iPad), lässt sich die Leiste seitlich wischen: Ein weicher
+Verlauf am Rand zeigt, dass noch Reiter folgen, und der geöffnete Reiter wird beim Öffnen sichtbar gerückt
+(`app/reiter.js`).
 
 | Reiter | Inhalt | Wer sieht ihn |
 |---|---|---|
@@ -481,9 +493,10 @@ Bei „nicht angetreten“ gibt es nur „zurücknehmen“.
 | grau „abgemeldet“ | Abmeldebestätigung liegt vor |
 | grau „nicht angetreten“ | erledigt |
 
-In der **Mitarbeiterliste** wählt man unter „Zeigen“: Aktive Mitarbeiter (Voreinstellung),
+In der **Mitarbeiterliste** wählt man unter „Zeigen“: Aktive (Voreinstellung),
 **Ein- und Austritte** mit Zeitraum von–bis (Voreinstellung die letzten 7 Tage, ohne „nicht angetreten“),
-Ehemalige oder Alle inkl. ehemalige. Das ist auch die Wochenübersicht für die Verwaltung: Sie hat
+Ausgetretene oder Alle. Wer Mitarbeiter anlegen darf, sieht rechts neben der Überschrift den Knopf
+„Neuer Mitarbeiter“. Das ist auch die Wochenübersicht für die Verwaltung: Sie hat
 ihren eigenen Zugang und sieht dort die Ein- und Austritte, aber keine Gehälter.
 
 ### Sammelmail an den Lohnverrechner, Schritt für Schritt
@@ -671,9 +684,12 @@ Technisch: Migration 047, DB-Test 25, `app/organigramm.js`, Tests `tests/unit/or
 
 **Was Besucher sehen:** Die Adresse der App (`/`) zeigt jetzt eine Vorstellungsseite (`app/index.html`,
 `willkommen.css`, `willkommen.js`). Oben stehen „Anmelden“ (führt zu `app.html`, der bisherigen Anmeldung)
-und „Demo probieren“. Alte Links wie `/#akte/…` leiten automatisch ins Programm weiter.
+und „7 Tage kostenlos testen“ (am Handy „Kostenlos testen“); alle Knöpfe zur Demo heißen so, der Knopf im
+Dialog heißt „Demo-Firma anlegen“. Alte Links wie `/#akte/…` leiten automatisch ins Programm weiter.
 Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
-`NODE_PATH=$(npm root -g) node tests/ui/demo_vorstellung.js app app/bilder`.
+`NODE_PATH=$(npm root -g) node tests/ui/demo_vorstellung.js app app/bilder`. Das Skript macht aus jedem
+JPG zusätzlich ein kleineres WebP (braucht `python3` mit Pillow); die Startseite nimmt WebP und fällt sonst auf JPG
+zurück. Fehlt ein Feld im Demo-Dialog, steht die Meldung direkt unter diesem Feld (roter Rahmen).
 
 **Wie die Demo funktioniert:**
 
