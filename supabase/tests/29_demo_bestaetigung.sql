@@ -1,4 +1,4 @@
--- Demo mit E-Mail-Bestätigung (Migration 052): nur nie bestätigte Demo-Zugänge ohne Firma werden gelöscht
+-- Demo mit E-Mail-Bestätigung (Migration 052): hat der Zugang schon eine Firma (nur für den Dienst), nur nie bestätigte Demo-Zugänge ohne Firma werden gelöscht
 begin;
 do $$
 declare
@@ -23,11 +23,17 @@ begin
   -- Rechte: weder angemeldet noch als Besucher
   perform testhilfe.als(hr);
   perform testhilfe.erwarte_fehler(format('select public.demo_unbestaetigt_loeschen(%L)', 'offen-' || k || '@test.invalid'), 'permission denied');
+  perform testhilfe.erwarte_fehler(format('select public.demo_hat_firma(%L)', hr), 'permission denied');
   perform testhilfe.zurueck();
+  perform testhilfe.pruefe(not has_function_privilege('anon', 'public.demo_hat_firma(uuid)', 'execute'), 'Besucher dürfen nicht nach der Firma fragen');
+  perform testhilfe.pruefe(not has_function_privilege('authenticated', 'public.demo_hat_firma(uuid)', 'execute'), 'Angemeldete dürfen nicht nach der Firma fragen');
   perform testhilfe.pruefe(not has_function_privilege('anon', 'public.demo_unbestaetigt_loeschen(text)', 'execute'), 'Besucher dürfen nicht löschen');
   perform testhilfe.pruefe(not has_function_privilege('authenticated', 'app.demo_unbestaetigt_loeschen(text)', 'execute'), 'Angemeldete dürfen nicht löschen');
 
   perform testhilfe.als_dienst();
+  perform testhilfe.pruefe(public.demo_hat_firma(mit_firma), 'Zugang mit Firma: ja');
+  perform testhilfe.pruefe(public.demo_hat_firma(bestaetigt) is false, 'Zugang ohne Firma: nein');
+  perform testhilfe.pruefe(public.demo_hat_firma(null) is false, 'ohne Angabe: nein');
   perform testhilfe.pruefe(not public.demo_unbestaetigt_loeschen('bestaetigt-' || k || '@test.invalid'), 'bestätigt: bleibt');
   perform testhilfe.pruefe(not public.demo_unbestaetigt_loeschen('echt-' || k || '@test.invalid'), 'echter Zugang: bleibt');
   perform testhilfe.pruefe(not public.demo_unbestaetigt_loeschen('selbst-' || k || '@test.invalid'), 'Merkmal selbst gesetzt: bleibt');

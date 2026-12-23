@@ -1,7 +1,7 @@
 // Öffentliche Startseite: Demo-Dialog, „Zum Programm“ für Angemeldete, alte Links ins Programm weiterleiten.
 import * as api from "./api.js";
 import { augeEinrichten, passwortProblem, passwortVerbergen, regelnEinrichten } from "./passwort.js";
-import { authFehlerText, emailGueltig, feldMeldung, mailKnopfEinrichten } from "./anmeldehilfen.js";
+import { authFehlerText, emailGueltig, emailNormal, feldMeldung, mailKnopfEinrichten } from "./anmeldehilfen.js";
 
 const $ = (sel) => document.querySelector(sel);
 const ABSCHNITTE = new Set(["", "#oben", "#inhalt", "#funktionen", "#ablauf", "#sicherheit", "#fragen", "#demo"]);
@@ -30,6 +30,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // Das Fenster schließt nur mit X, „Abbrechen“ oder Esc, nie durch einen Klick daneben: Beim Markieren mit der
   // Maus landet man leicht außerhalb. Alle Eingaben bleiben stehen.
   dialog.querySelectorAll("[data-demo-schliessen]").forEach((k) => k.addEventListener("click", () => dialog.close()));
+  // Solange die Demo angelegt wird, bleibt es offen. Chrome lässt sich „cancel“ nur einmal verbieten, darum auch die Taste.
+  dialog.addEventListener("cancel", (e) => { if (laeuft) e.preventDefault(); });
+  document.addEventListener("keydown", (e) => { if (laeuft && e.key === "Escape") e.preventDefault(); });
+  // Zurück-Taste nach der Weiterleitung: Der Browser zeigt die Seite, wie sie verlassen wurde
+  window.addEventListener("pageshow", (e) => { if (e.persisted) sperren(form, false); });
   dialog.addEventListener("close", () => {
     passwortVerbergen(form);
     if (location.hash === "#demo") history.replaceState(null, "", location.pathname);
@@ -37,20 +42,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const f = form.elements;
   augeEinrichten(f.passwort);
-  const regelnZeigen = regelnEinrichten(f.passwort, $("#demo-regeln"), () => ({ email: f.email.value.trim(), vorname: f.vorname.value.trim() }));
+  const regelnZeigen = regelnEinrichten(f.passwort, $("#demo-regeln"), () => ({ email: emailNormal(f.email.value), vorname: f.vorname.value.trim() }));
   form.addEventListener("submit", demoStarten);
   form.addEventListener("input", (e) => {
     if (e.target.getAttribute("aria-invalid") === "true") feldMeldung(e.target, "");
     if (e.target === f.email || e.target === f.vorname) regelnZeigen();
   });
 
-  mailErneut = mailKnopfEinrichten($("#demo-mail-erneut"), () => api.bestaetigungErneutSenden(f.email.value.trim().toLowerCase()));
+  mailErneut = mailKnopfEinrichten($("#demo-mail-erneut"), () => api.bestaetigungErneutSenden(gesendetAn));
   $("#demo-andere-email").addEventListener("click", () => { dialogAnsicht("formular"); f.email.focus(); f.email.select(); });
 
   if (location.hash === "#demo") oeffnen();
 });
 
 let mailErneut = null;
+let gesendetAn = "";    // Adresse, an die die Bestätigungs-Mail ging (steht im Fenster)
+let laeuft = false;     // die Demo wird gerade angelegt
+
+// Während des Anlegens ist das ganze Formular gesperrt, auch X und „Abbrechen“
+function sperren(form, an) {
+  laeuft = an;
+  passwortVerbergen(form);
+  for (const el of form.elements) el.disabled = an;
+  const knopf = form.querySelector('button[type="submit"]');
+  knopf.textContent = an ? "Demo-Firma wird angelegt …" : "Demo-Firma anlegen";
+  if (!an && document.activeElement === document.body) knopf.focus();   // gesperrte Knöpfe verlieren den Fokus
+}
 
 // Im Fenster ist entweder das Formular oder „Schau in dein Postfach“ zu sehen
 function dialogAnsicht(name) {
@@ -100,7 +117,7 @@ async function demoStarten(e) {
   const form = e.target;
   const f = form.elements;
   const d = {
-    vorname: f.vorname.value.trim(), email: f.email.value.trim().toLowerCase(), passwort: f.passwort.value,
+    vorname: f.vorname.value.trim(), email: emailNormal(f.email.value), passwort: f.passwort.value,
     firma: f.firma.value.trim(), einverstanden: f.einverstanden.checked, website: f.website.value,
   };
   const fehler = $("#demo-fehler");
@@ -108,11 +125,8 @@ async function demoStarten(e) {
   const problem = demoPruefen(d);
   feldFehler(form, problem);
   if (problem) return;
-  passwortVerbergen(form);
-  const knopf = form.querySelector('button[type="submit"]');
-  knopf.disabled = true;
-  knopf.textContent = "Demo-Firma wird angelegt …";
-  const bereit = () => { knopf.disabled = false; knopf.textContent = "Demo-Firma anlegen"; };
+  sperren(form, true);
+  const bereit = () => sperren(form, false);
   const melden = (text) => { fehler.textContent = text; fehler.hidden = false; };
   let antwort;
   try {
@@ -126,14 +140,20 @@ async function demoStarten(e) {
   }
   if (antwort?.bestaetigung) {
     bereit();
+    gesendetAn = d.email;
     $("#demo-postfach-email").textContent = d.email;
     mailErneut.sperren();
     dialogAnsicht("postfach");
     $("#demo-postfach-titel").focus();
     return;
   }
+  // Hat der Browser das Fenster trotzdem geschlossen, niemanden ungefragt anmelden und weiterleiten
+  const offen = () => $("#demo-dialog").open;
   try {
-    await api.anmelden(d.email, d.passwort);
+    if (!offen() || !(await api.anmelden(d.email, d.passwort, offen))) {
+      bereit();
+      return melden("Deine Demo ist angelegt. Du findest „Anmelden“ oben auf der Startseite.");
+    }
     f.passwort.value = "";
     location.href = "app.html#start";
   } catch (err) {

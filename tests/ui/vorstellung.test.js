@@ -177,6 +177,62 @@ async function teilFenster(browser) {
   await p.close();
 }
 
+// Während die Demo angelegt wird: Fenster bleibt offen, alles gesperrt
+async function teilAnlegen(browser) {
+  const oeffnen = async (optionen) => {
+    let frei, da;
+    const lauf = { gefragt: new Promise((r) => { da = r; }), frei: (a) => frei(a) };
+    const p = await neueSeite(browser, demoDaten(), { ...optionen, funktionen: { demo: () => { da(); return new Promise((r) => { frei = r; }); } } });
+    await p.goto(`${WURZEL}#demo`);
+    await p.fill("#demo-vorname", "Mia");
+    await p.fill("#demo-email", "mia@müller.at");
+    await p.fill("#demo-passwort", "Blaue-Lampe-47");
+    await p.check("#demo-formular [name=einverstanden]");
+    await p.click("#demo-formular .auge");
+    await p.click("#demo-formular button[type=submit]");
+    await lauf.gefragt;
+    return [p, lauf];
+  };
+  const frei = (p) => p.$$eval("#demo-formular :is(input, button)", (k) => k.filter((e) => !e.disabled).length);
+  const offen = (p) => p.$eval("#demo-dialog", (d) => d.open);
+
+  const [p, lauf] = await oeffnen({});
+  pruefe((await frei(p)) === 0, "während des Anlegens: Felder, X und Abbrechen gesperrt");
+  for (let i = 0; i < 3; i++) await p.keyboard.press("Escape");
+  pruefe(await offen(p), "während des Anlegens: auch dreimal Esc schließt nicht");
+  pruefe(await p.$eval("#demo-dialog", (d) => !d.dispatchEvent(new Event("cancel", { cancelable: true }))), "während des Anlegens: Schließen (cancel) verhindert");
+  lauf.frei({ status: 400, body: { meldung: "Gerade nicht." } });
+  await p.waitForSelector("#demo-fehler:not([hidden])");
+  pruefe((await p.$$eval("#demo-formular :is(input, button):disabled", (k) => k.length)) === 0
+    && (await p.getAttribute("#demo-passwort", "type")) === "password", "nach dem Fehler: alles wieder frei, Passwort verdeckt");
+  pruefe(await p.evaluate(() => document.activeElement.type === "submit"), "nach dem Fehler: Fokus wieder auf dem Knopf");
+  const { email, aufgabe } = p.anfragen.find((a) => a.pfad.endsWith("/demo")).body;
+  const { aufgabePruefen } = await import("../../supabase/functions/demo/ablauf.js");
+  pruefe(email === "mia@xn--mller-kva.at" && await aufgabePruefen(email, aufgabe, async (b) => require("crypto").createHash("sha256").update(b).digest("hex")),
+    "Umlaut-Domain: umgewandelt gesendet, Rechenaufgabe passt dazu");
+  await p.keyboard.press("Escape");
+  pruefe(!(await offen(p)), "nach dem Fehler: Esc schließt wieder");
+  pruefe(p.jsFehler.length === 0, `Anlegen: keine JS-Fehler (${p.jsFehler.join("; ")})`);
+  await p.close();
+
+  // Trotzdem geschlossen (manche Browser erzwingen das): keine Weiterleitung, keine Anmeldung
+  const [q, lauf2] = await oeffnen({});
+  await q.$eval("#demo-dialog", (d) => d.close());
+  lauf2.frei({ body: { ok: true } });
+  await q.waitForSelector("#demo-fehler:not([hidden])", { state: "attached" });
+  await q.waitForTimeout(200);
+  pruefe(q.url().endsWith("/") && await q.evaluate(() => sessionStorage.length === 0) && (await q.textContent("#demo-fehler")).includes("ist angelegt"),
+    "Fenster erzwungen geschlossen: bleibt auf der Seite, Meldung im Fenster");
+  await q.close();
+
+  // Zurück-Taste nach der Weiterleitung: Seite kommt aus dem Zwischenspeicher
+  const [r] = await oeffnen({});
+  await r.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  pruefe((await r.$$eval("#demo-formular :is(input, button):disabled", (k) => k.length)) === 0
+    && (await r.textContent("#demo-formular button[type=submit]")) === "Demo-Firma anlegen", "Zurück-Taste: Knopf und Felder wieder frei");
+  await r.close();
+}
+
 // Mail-Versand an: nach dem Anlegen „Schau in dein Postfach“
 async function teilPostfach(browser) {
   for (const [geraet, groesse] of [["buero", { width: 1440, height: 900 }], ["handy", { width: 390, height: 844 }], ["ipad", { width: 820, height: 1180 }]]) {
@@ -213,6 +269,13 @@ async function teilPostfach(browser) {
         await knopf.click();
         await p.waitForFunction(() => document.querySelector("#demo-mail-erneut .mail-ansage").textContent.includes("Erledigt"));
         pruefe(resend.length === 1 && resend[0].type === "signup" && resend[0].email === "mia@example.com", "nach einer Minute: Mail noch einmal angefordert");
+        // Feld inzwischen geändert (z. B. vom Browser ausgefüllt): Die Mail geht an die angezeigte Adresse
+        await p.$eval("#demo-email", (e) => { e.value = "andere@example.com"; });
+        await p.clock.runFor(61000);
+        await knopf.click();
+        for (let i = 0; i < 40 && resend.length < 2; i++) await new Promise((f) => setTimeout(f, 50));
+        pruefe(resend[1]?.email === "mia@example.com", "erneut senden: immer an die angezeigte Adresse");
+        pruefe((await p.textContent("#demo-postfach")).includes("sieh im Spam-Ordner nach oder versuche es in einer Stunde noch einmal"), "Postfach: was tun, wenn nichts kommt");
         await p.click("#demo-andere-email");
         pruefe(await p.isVisible("#demo-formular") && (await p.inputValue("#demo-vorname")) === "Mia"
           && await p.evaluate(() => document.activeElement.name === "email"), "andere Adresse: Formular mit allen Angaben, Fokus auf E-Mail");
@@ -349,7 +412,7 @@ async function teilProgramm(browser) {
   const server = await starteServer(APP);
   const browser = await chromium.launch();
   try {
-    for (const teil of [teilStartseite, teilDemo, teilFenster, teilPostfach, teilProgramm]) await teil(browser);
+    for (const teil of [teilStartseite, teilDemo, teilFenster, teilAnlegen, teilPostfach, teilProgramm]) await teil(browser);
   } catch (e) {
     pruefe(false, `Abbruch: ${e.message.split("\n").slice(0, 3).join(" | ")}`);
   } finally {

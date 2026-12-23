@@ -296,7 +296,7 @@ async function teilDokumente(browser) {
   const posts = () => p.anfragen.filter((a) => a.methode === "POST" && a.pfad.startsWith("/storage/v1/object/personalakte/"));
   pruefe(posts().length === 1 && /^\/storage\/v1\/object\/personalakte\/o\/d1\/onboarding\/[0-9a-f-]{36}\.pdf$/.test(posts()[0].pfad),
     `Datei unter Firma/Person/Kategorie abgelegt (${posts()[0]?.pfad})`);
-  pruefe((await p.textContent(`${f} .fehler`)).includes("Verbindung unterbrochen"), "Fehlermeldung beim Eintragen");
+  pruefe((await p.textContent(`${f} .fehler`)).includes("Das hat gerade nicht geklappt"), "Fehlermeldung beim Eintragen");
   await p.click("text=Erneut versuchen");
   await p.waitForSelector(`${f}`, { state: "detached" });
   pruefe(posts().length === 1, "erneuter Versuch lädt die Datei nicht noch einmal hoch");

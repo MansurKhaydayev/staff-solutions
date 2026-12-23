@@ -33,11 +33,13 @@
         <p class="zugang-info" id="anmelde-info" role="status" hidden></p>
         <div class="feld">
           <label for="anmelde-email">E-Mail</label>
-          <input type="email" id="anmelde-email" name="email" autocomplete="username" required>
+          <input type="email" id="anmelde-email" name="email" autocomplete="username" data-meldung="anmelde-email-fehler" required>
+          <small class="feld-fehler" id="anmelde-email-fehler"></small>
         </div>
         <div class="feld">
           <label for="anmelde-passwort">Passwort</label>
-          <div class="passwort-zeile"><input type="password" id="anmelde-passwort" name="passwort" autocomplete="current-password" required></div>
+          <div class="passwort-zeile"><input type="password" id="anmelde-passwort" name="passwort" autocomplete="current-password" data-meldung="anmelde-passwort-fehler" required></div>
+          <small class="feld-fehler" id="anmelde-passwort-fehler"></small>
           <button type="button" class="link-knopf" id="passwort-vergessen">Passwort vergessen?</button>
         </div>
         <p class="fehler" id="anmelde-fehler" role="alert" hidden></p>
@@ -74,7 +76,7 @@
         <h2 class="anmelde-titel" id="gesendet-titel" tabindex="-1">Schau in dein Postfach</h2>
         <p class="mail-adresse" id="gesendet-email"></p>
         <p class="anmelde-text" id="gesendet-text"></p>
-        <p class="anmelde-text">Nichts angekommen? Schau auch im Spam-Ordner nach. Der Link gilt eine Stunde.</p>
+        <p class="anmelde-text">Der Link gilt eine Stunde. Kommt nichts an, sieh im Spam-Ordner nach oder versuche es in einer Stunde noch einmal.</p>
         <div class="mail-erneut" id="gesendet-erneut"></div>
         <button type="button" class="link-knopf" data-zugang-abbrechen>Zurück zur Anmeldung</button>
       </section>
@@ -120,6 +122,7 @@
         <div class="zugang" id="vorbereiten-gescheitert" hidden>
           <p class="fehler" id="vorbereiten-fehler" role="alert"></p>
           <button type="button" class="knopf knopf-haupt" id="vorbereiten-noch-einmal">Noch einmal versuchen</button>
+          <button type="button" class="link-knopf" id="vorbereiten-abmelden">Abmelden</button>
         </div>
       </section>
 

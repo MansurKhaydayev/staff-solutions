@@ -176,7 +176,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 /* ---------- Demo-Dialog ---------- */
 .v-dialog {
   width: min(100% - 2rem, 30rem); max-height: calc(100% - 2rem); padding: 0; border: 1px solid var(--kante); border-radius: var(--radius-gross);
-  background: var(--feld); color: var(--tinte); box-shadow: 0 30px 80px rgba(0, 29, 57, .4);
+  background: linear-gradient(var(--feld), var(--feld)), var(--himmel-fuss);   /* deckend, die Seite scheint nicht durch */
+  color: var(--tinte); box-shadow: 0 30px 80px rgba(0, 29, 57, .4);
 }
 .v-dialog::backdrop { background: rgba(0, 29, 57, .45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .v-demo-formular { display: grid; gap: .85rem; padding: 1.75rem; }
@@ -188,6 +189,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
 }
 .v-schliessen:hover { border-color: var(--tinte-leise); }
+.v-dialog :is(.knopf-leise, .v-schliessen, .auge):disabled { opacity: .5; cursor: not-allowed; }
+.v-dialog .feld input { scroll-margin-top: 3rem; }   /* beim Springen ins Feld bleibt die Beschriftung sichtbar */
 .v-dialog .ankreuzen { align-items: flex-start; gap: .75rem; font-size: .9375rem; }
 .v-dialog .ankreuzen input { flex: none; margin-top: .1rem; }
 .v-falle { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

@@ -1364,8 +1364,9 @@ input[list]::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
 /* Meldung direkt unter dem Feld, nur wenn es eine gibt (die Karte darf hier wachsen) */
 :is(.v-dialog, .anmelde-karte) .feld > .feld-fehler { position: static; display: block; font-weight: 600; }
 :is(.v-dialog, .anmelde-karte) .feld > .feld-fehler:empty { display: none; }
+:is(.v-dialog, .anmelde-karte) .feld { gap: .5rem; }
 :is(.v-dialog, .anmelde-karte) .feld:has(> .feld-fehler) { margin-bottom: 0; }
-:is(.v-dialog, .anmelde-karte) input[aria-invalid="true"] { border-color: var(--fehler); box-shadow: 0 0 0 1px var(--fehler); }
+:is(.v-dialog, .anmelde-karte) input[aria-invalid="true"]:not(:focus-visible) { border-color: var(--fehler); box-shadow: 0 0 0 1px var(--fehler); }
 
 /* Passwortfeld mit Auge */
 .passwort-zeile { position: relative; }

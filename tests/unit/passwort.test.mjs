@@ -41,6 +41,9 @@ const BEISPIELE = [
   ["x".repeat(35) + "7" + "y".repeat(36), true],  // 72 Bytes
   ["x".repeat(36) + "7" + "y".repeat(36), false, "maximum"],
   ["ab7" + "ä".repeat(35), false, "maximum"],      // 38 Zeichen, 73 Bytes
+  // „ä“ aus zwei Zeichen (a und Punkte) zählt wie ein gewöhnliches „ä“
+  ["ab7" + "a\u0308".repeat(5), false, "laenge"],
+  ["ab7" + "a\u0308".repeat(34), true],
 ];
 
 test("Browser und Server sagen zu jedem Beispiel dasselbe", () => {

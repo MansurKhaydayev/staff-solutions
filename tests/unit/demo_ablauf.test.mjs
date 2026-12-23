@@ -182,6 +182,18 @@ test("Adresse nur unbestätigt vorhanden: alter Zugang weg, neu anlegen", async 
   assert.deepEqual(a.mails, ["mia@example.com"]);
 });
 
+test("Umlaut-Domain: Aufgabe zur gesendeten Adresse, Supabase bekommt die Form mit xn--; Passwort einheitlich", async () => {
+  for (const email of ["mia@müller.at", "mia@xn--mller-kva.at"]) {
+    const a = abhFuer({ mail: true, vorhanden: true, unbestaetigt: true });
+    const r = await bearbeiten({ daten: { ...gut, email, passwort: "Bla\u0308ue-Lampe-47", aufgabe: loesen(email) }, ip: "x" }, a);
+    assert.deepEqual(r, ANTWORT_MAIL);
+    assert.equal(a.angelegt[0].email, "mia@xn--mller-kva.at");
+    assert.equal(a.angelegt[0].passwort, "Bl\u00e4ue-Lampe-47");
+    assert.deepEqual(a.mails, ["mia@xn--mller-kva.at"]);
+    assert.deepEqual(a.aufrufe.find(([n]) => n === "demo_unbestaetigt_loeschen")[1], { p_email: "mia@xn--mller-kva.at" });
+  }
+});
+
 test("Mail lässt sich nicht verschicken: Zugang wieder weg, verständliche Meldung", async () => {
   const a = abhFuer({ mail: true, mailFehler: "SMTP geheim.example" });
   const r = await bearbeiten({ daten: gut, ip: "x" }, a);

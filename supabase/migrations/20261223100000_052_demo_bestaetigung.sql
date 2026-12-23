@@ -27,3 +27,12 @@ language sql security definer set search_path = '' as $$
 $$;
 revoke execute on function public.demo_unbestaetigt_loeschen(text) from public, anon, authenticated;
 grant execute on function public.demo_unbestaetigt_loeschen(text) to service_role;
+
+-- Hat dieser Zugang schon eine Firma? Fragt die Edge Function „demo“, bevor sie nach der Bestätigung eine anlegt.
+-- Eigene Funktion statt direktem Lesen von „profil“: Der Dienst-Schlüssel braucht so kein Recht an der Tabelle.
+create or replace function public.demo_hat_firma(p_user uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profil p where p.user_id = p_user)
+$$;
+revoke execute on function public.demo_hat_firma(uuid) from public, anon, authenticated;
+grant execute on function public.demo_hat_firma(uuid) to service_role;

@@ -10,13 +10,15 @@ import { authFehlerText, emailGueltig, feldMeldung, mailKnopfEinrichten } from "
 
 const $ = (sel) => document.querySelector(sel);
 
-let programm = null;       // { start, anmeldungZeigen } aus app.js
+let programm = null;       // { start, abmelden, anmeldungZeigen } aus app.js
 let schluessel = null;     // aus dem Link in der Mail, noch nicht eingelöst
 let reset = null;          // eingelöster Link „Passwort zurücksetzen“: Sitzung nur im Speicher, nie als normale Anmeldung
 let abgelaufenArt = "passwort";
 let gesendet = null;       // { art, email } der zuletzt angeforderten Mail
 let mailGesendet = null;
 let vorgang = 0;           // zählt hoch, wenn jemand abbricht oder ein neuer Link kommt: Laufendes hört dann auf
+// Zu Beginn einer Anfrage aufrufen; die zurückgegebene Frage sagt später, ob der Vorgang noch gilt
+const vorgangMerken = () => { const meiner = vorgang; return () => meiner === vorgang; };
 
 // ------------------------------------------------------------------ Ansichten
 
@@ -54,6 +56,8 @@ function anmeldungLeeren() {
   anmeldeFehler("");
   fehlerZeigen("#anmelde-info", "");
   $("#anmelde-unbestaetigt").hidden = true;
+  feldMeldung($("#anmelde-email"), "");
+  feldMeldung($("#anmelde-passwort"), "");
 }
 
 // Nach dem An- oder Abmelden bleibt kein Passwort im Feld stehen (mit dem Auge könnte es die nächste Person ansehen)
@@ -94,6 +98,12 @@ export function zugangEinrichten(haken) {
   $("#neu-formular").addEventListener("submit", neuesPasswortSpeichern);
   $("#bestaetigen-knopf").addEventListener("click", emailBestaetigen);
   $("#vorbereiten-noch-einmal").addEventListener("click", demoVorbereiten);
+  $("#vorbereiten-abmelden").addEventListener("click", async () => {
+    vorgang++;
+    anmeldungLeeren();
+    await programm.abmelden();
+    zugangZeigen("anmelden");
+  });
 
   $("#ansicht-anmeldung").addEventListener("input", (e) => {
     if (e.target.getAttribute("aria-invalid") === "true") feldMeldung(e.target, "");
@@ -133,12 +143,18 @@ async function anmelden(ereignis) {
   ereignis.preventDefault();
   const form = ereignis.target;
   const daten = new FormData(form);
+  const email = String(daten.get("email")).trim(), passwort = daten.get("passwort");
   passwortVerbergen(form);
   anmeldungLeeren();
+  if (!passwort) { feldMeldung($("#anmelde-passwort"), "Bitte gib dein Passwort ein."); $("#anmelde-passwort").focus(); }
+  if (!email) { feldMeldung($("#anmelde-email"), "Bitte gib deine E-Mail-Adresse ein."); $("#anmelde-email").focus(); }
+  if (!email || !passwort) return;
+  const gilt = vorgangMerken();
   await beschaeftigt(form.querySelector('button[type="submit"]'), "Anmelden …", async () => {
     try {
-      await api.anmelden(String(daten.get("email")).trim(), daten.get("passwort"));
+      if (!(await api.anmelden(email, passwort, gilt))) return;
     } catch (fehler) {
+      if (!gilt()) return;
       const unbestaetigt = fehler.code === "email_not_confirmed";
       anmeldeFehler(fehler.status === 400 && !unbestaetigt ? "E-Mail oder Passwort stimmen nicht." : authFehlerText(fehler));
       $("#anmelde-unbestaetigt").hidden = !unbestaetigt;
@@ -152,6 +168,8 @@ async function anmelden(ereignis) {
 // ------------------------------------------------------------------ Mail anfordern
 
 async function vergessenZeigen() {
+  vorgang++;   // eine noch laufende Anmeldung zählt nicht mehr
+  const gilt = vorgangMerken();
   const form = $("#vergessen-formular"), aus = $("#vergessen-aus"), stoerung = $("#vergessen-stoerung"), warten = $("#vergessen-warten");
   const nur = (el) => [form, aus, stoerung, warten].forEach((x) => { x.hidden = x !== el; });
   const email = $("#anmelde-email").value.trim();
@@ -164,16 +182,26 @@ async function vergessenZeigen() {
   try {
     an = await api.mailVersandAn();
   } catch (fehler) {
+    if (!gilt()) return;
     $("#vergessen-stoerung-text").textContent = authFehlerText(fehler);
     nur(stoerung);
     return;
   }
+  if (!gilt()) return;
   nur(an ? form : aus);
   // Nur wenn die Ansicht noch offen ist und niemand inzwischen weitergeklickt hat
   if (an && document.activeElement?.closest('[data-zugang="vergessen"]')) $("#vergessen-email").focus();
 }
 
-const mailAnfordern = (art, email) => (art === "passwort" ? api.passwortVergessen(email) : api.bestaetigungErneutSenden(email));
+async function mailAnfordern(art, email) {
+  try {
+    await (art === "passwort" ? api.passwortVergessen(email) : api.bestaetigungErneutSenden(email));
+  } catch (fehler) {
+    // Diese Grenze meldet Supabase nur bei Adressen mit Zugang. Darum dieselbe Antwort wie sonst;
+    // der Text sagt, dass man es in einer Stunde noch einmal versuchen kann.
+    if (fehler.code !== "over_email_send_rate_limit") throw fehler;
+  }
+}
 
 async function linkAnfordern(form, art) {
   const feld = form.elements.email;
@@ -185,13 +213,15 @@ async function linkAnfordern(form, art) {
     feld.focus();
     return;
   }
+  const gilt = vorgangMerken();
   await beschaeftigt(form.querySelector('button[type="submit"]'), "Einen Moment …", async () => {
     try {
       await mailAnfordern(art, email);
     } catch (fehler) {
-      // Diese Grenze meldet Supabase nur bei Adressen mit Zugang. Darum dieselbe Antwort wie sonst.
-      if (fehler.code !== "over_email_send_rate_limit") return fehlerZeigen(fehlerSel, authFehlerText(fehler));
+      if (gilt()) fehlerZeigen(fehlerSel, authFehlerText(fehler));
+      return;
     }
+    if (!gilt()) return;
     gesendet = { art, email };
     $("#gesendet-text").textContent = art === "passwort"
       ? "Wenn es zu dieser Adresse einen Zugang gibt, bekommst du gleich eine Mail. Mit dem Link darin legst du ein neues Passwort fest."
@@ -233,7 +263,7 @@ async function neuesPasswortSpeichern(ereignis) {
   if (problem) return amFeld(problem);
   passwortVerbergen(form);
 
-  const meiner = vorgang;
+  const gilt = vorgangMerken();
   let zumFeld = null;   // erst nach dem Entsperren des Knopfs setzen, sonst springt der Fokus
   await beschaeftigt(form.querySelector('button[type="submit"]'), "Wird gespeichert …", async () => {
     const verbraucht = () => {
@@ -245,12 +275,12 @@ async function neuesPasswortSpeichern(ereignis) {
     if (!reset) {
       let sitzung;
       try {
-        sitzung = await api.passwortLinkEinloesen(schluessel);
+        sitzung = await api.passwortLinkEinloesen(schluessel, gilt);
       } catch (fehler) {
-        if (meiner !== vorgang) return;
+        if (!gilt()) return;
         return linkVerbraucht(fehler) ? verbraucht() : fehlerZeigen("#neu-fehler", authFehlerText(fehler));
       }
-      if (meiner !== vorgang) { api.sitzungBeenden(sitzung.access_token, "local").catch(() => {}); return; }
+      if (!sitzung) return;
       reset = sitzung;
       schluessel = null;
       // Jetzt ist bekannt, wem der Zugang gehört: Name und E-Mail als Passwort ausschließen
@@ -261,13 +291,14 @@ async function neuesPasswortSpeichern(ereignis) {
     try {
       await api.passwortSetzen(token, passwort);
     } catch (fehler) {
-      if (meiner !== vorgang) return;
+      if (!gilt()) return;
       // Der Link ist eingelöst, die Sitzung bleibt: anderes Passwort ohne neuen Link
       if (["weak_password", "same_password"].includes(fehler.code)) { zumFeld = authFehlerText(fehler); return; }
       return [401, 403].includes(fehler.status) ? verbraucht() : fehlerZeigen("#neu-fehler", authFehlerText(fehler));
     }
     // Überall abmelden, falls jemand anderes das alte Passwort kannte
     await api.sitzungBeenden(token, "global").catch(() => {});
+    if (!gilt()) return;
     reset = null;
     passwoerterLeeren();
     anmeldungLeeren();
@@ -282,10 +313,12 @@ async function neuesPasswortSpeichern(ereignis) {
 
 async function emailBestaetigen() {
   fehlerZeigen("#bestaetigen-fehler", "");
+  const gilt = vorgangMerken();
   await beschaeftigt($("#bestaetigen-knopf"), "Wird bestätigt …", async () => {
     try {
-      await api.emailBestaetigen(schluessel);
+      if (!(await api.emailBestaetigen(schluessel, gilt))) return;
     } catch (fehler) {
+      if (!gilt()) return;
       if (!linkVerbraucht(fehler)) return fehlerZeigen("#bestaetigen-fehler", authFehlerText(fehler));
       schluessel = null;
       return abgelaufenZeigen("bestaetigen");
@@ -297,21 +330,26 @@ async function emailBestaetigen() {
 
 // Bestätigter Demo-Zugang ohne Firma: Die Edge Function legt sie an, dann startet das Programm normal
 export async function demoVorbereiten() {
+  const gilt = vorgangMerken();
+  $("#vorbereiten-titel").textContent = "Deine Demo wird vorbereitet";
   $("#vorbereiten-laeuft").hidden = false;
   $("#vorbereiten-gescheitert").hidden = true;
   zugangZeigen("vorbereiten");
   try {
     await api.demoStarten();
   } catch (fehler) {
+    if (!gilt()) return;
     if ([401, 403].includes(fehler.status)) {
       await api.abmelden().catch(() => {});
+      if (!gilt()) return;
       zugangZeigen("anmelden");
       return anmeldeFehler(fehler.message);
     }
+    $("#vorbereiten-titel").textContent = "Das hat noch nicht geklappt";
     $("#vorbereiten-laeuft").hidden = true;
     fehlerZeigen("#vorbereiten-fehler", fehler.message);
     $("#vorbereiten-gescheitert").hidden = false;
     return;
   }
-  await programm.start(true);
+  if (gilt()) await programm.start(true);
 }

@@ -3,6 +3,19 @@
 
 export const emailGueltig = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
+// Eine Form für alle Wege (Demo anlegen, anmelden, Mail anfordern): klein, ohne Leerzeichen, Umlaut-Domain so, wie
+// Mail-Server sie kennen („müller.at“ → „xn--mller-kva.at“). Die Edge Function macht dasselbe (emailAscii in demo/ablauf.js).
+export function emailNormal(email) {
+  const e = String(email ?? "").trim().toLowerCase();
+  const [, lokal, domain] = /^(.*)@([^@]*)$/.exec(e) || [];
+  if (!domain || !/[^\x00-\x7f]/.test(domain) || /[\s/:?#\\[\]%]/.test(domain)) return e;
+  try { return `${lokal}@${new URL(`http://${domain}`).hostname}`; } catch { return e; }
+}
+
+// Dasselbe Zeichen kann je nach Gerät verschieden gespeichert sein („ä“ oder „a“ plus Punkte). Ohne einheitliche Form
+// passt ein am iPhone festgelegtes Passwort am PC womöglich nicht.
+export const passwortNormal = (passwort) => String(passwort ?? "").normalize("NFC");
+
 const TEXTE = {
   weak_password: "Dieses Passwort ist zu einfach. Nimm mindestens 10 Zeichen mit Buchstaben und Ziffern.",
   same_password: "Das ist dein bisheriges Passwort. Bitte wähle ein neues.",

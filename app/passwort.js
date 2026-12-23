@@ -41,7 +41,7 @@ function leichtZuErraten(passwort, person) {
 
 // Alle Regeln mit Ergebnis. „maximum“ kommt nur dazu, wenn das Passwort zu lang ist.
 export function passwortRegeln(passwort, person = {}) {
-  const p = String(passwort ?? "");
+  const p = String(passwort ?? "").normalize("NFC");   // so wird es auch gespeichert (passwortNormal)
   const regeln = [
     { id: "laenge", text: `Mindestens ${PASSWORT_MIN} Zeichen`, ok: [...p].length >= PASSWORT_MIN },
     { id: "zeichen", text: "Buchstaben und Ziffern", ok: /[a-z]/i.test(p) && /[0-9]/.test(p) },

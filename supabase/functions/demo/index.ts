@@ -96,9 +96,9 @@ const abh = {
     return await r.json();
   },
   hatFirma: async (id: string) => {
-    const r = await fetch(`${URL_}/rest/v1/profil?select=user_id&user_id=eq.${encodeURIComponent(id)}`, { headers: dienstKopf });
-    if (!r.ok) throw new Error(`Profil nicht gelesen (${r.status})`);
-    return (await r.json()).length > 0;
+    // Kein Meldung-Fehler nach außen: Der Text der Datenbank ist hier nichts für Besucher
+    try { return (await rpcAlsDienst("demo_hat_firma", { p_user: id })) === true; }
+    catch (e) { throw new Error(`Firma nicht geprüft: ${(e as Error).message}`); }
   },
   alsGestartetMerken: async (id: string) => {
     const r = await fetch(`${URL_}/auth/v1/admin/users/${id}`, {

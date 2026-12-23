@@ -24,6 +24,17 @@ async function teilAnmelden(browser) {
   await p.goto(ADRESSE);
   pruefe((await sichtbar(p)) === "anmelden", "Start: nur „Anmelden“ sichtbar");
   pruefe((await p.locator("#anmelde-formular").getByLabel("Passwort", { exact: true }).count()) === 1, "Vorleser: Feld heißt nur „Passwort“");
+  // Leer: nichts abschicken, Hinweis am Feld
+  await p.click("#anmelde-formular button[type=submit]");
+  pruefe((await p.textContent("#anmelde-email-fehler")) === "Bitte gib deine E-Mail-Adresse ein."
+    && (await p.textContent("#anmelde-passwort-fehler")) === "Bitte gib dein Passwort ein." && (await fokus(p)) === "anmelde-email", "leer: Hinweis an beiden Feldern, Fokus auf E-Mail");
+  await p.fill("#anmelde-email", "mia@example.com");
+  await p.click("#anmelde-formular button[type=submit]");
+  pruefe((await p.textContent("#anmelde-email-fehler")) === "" && (await fokus(p)) === "anmelde-passwort" && p.anfragen.length === 0, "nur E-Mail: Hinweis am Passwort, nichts gesendet");
+  const ring = await p.$eval("#anmelde-passwort", (e) => getComputedStyle(e).boxShadow + getComputedStyle(e).outline);
+  await p.fill("#anmelde-passwort", "x");
+  pruefe(ring === await p.$eval("#anmelde-passwort", (e) => getComputedStyle(e).boxShadow + getComputedStyle(e).outline), `Fokusring auch am fehlerhaften Feld (${ring})`);
+  await p.fill("#anmelde-passwort", "");
   const senden = async () => {
     await p.fill("#anmelde-email", "mia@example.com");
     await p.fill("#anmelde-passwort", "x");
@@ -103,6 +114,7 @@ async function teilVergessen(browser) {
     await p.click("#passwort-vergessen");
     await p.waitForSelector("#vergessen-formular:not([hidden])");
   }
+  pruefe(texte[0].includes("sieh im Spam-Ordner nach oder versuche es in einer Stunde noch einmal"), "gesendet: was tun, wenn nichts kommt");
   pruefe(texte[0].includes("Wenn es zu dieser Adresse einen Zugang gibt"), "Antwort verrät nicht, ob es den Zugang gibt");
   pruefe(texte[0].replace(/\d+/g, "") === texte[1].replace(/\d+/g, ""), "gleiche Antwort, auch wenn Supabase bremst");
   recover = { status: 429, body: { error_code: "over_request_rate_limit" } };
@@ -211,8 +223,10 @@ async function teilBestaetigen(browser) {
   pruefe(v.type === "email" && v.token_hash === SCHLUESSEL, "Knopf löst den Link ein");
   await p.waitForSelector("#vorbereiten-gescheitert:not([hidden])");
   pruefe((await p.textContent("#vorbereiten-fehler")).includes("noch einmal"), "Vorbereiten gescheitert: Meldung und Knopf");
+  pruefe((await p.textContent("#vorbereiten-titel")) === "Das hat noch nicht geklappt", "Vorbereiten gescheitert: Überschrift");
+  await p.screenshot({ path: `${OUT}/zugang-gescheitert.png` });
   await p.click("#vorbereiten-noch-einmal");
-  pruefe(await p.isVisible("#vorbereiten-laeuft"), "Demo wird vorbereitet");
+  pruefe(await p.isVisible("#vorbereiten-laeuft") && (await p.textContent("#vorbereiten-titel")) === "Deine Demo wird vorbereitet", "Demo wird vorbereitet");
   await p.waitForSelector("#ansicht-programm:not([hidden])");
   pruefe(starten.every(([b, k]) => b.aktion === "starten" && Object.keys(b).length === 1 && k === "Bearer neu"), "„starten“ nur mit dem eigenen Token");
   sauber(p, "Bestätigen");
@@ -254,6 +268,106 @@ async function teilBestaetigen(browser) {
   pruefe(a.anfragen.some((x) => x.pfad === "/auth/v1/resend" && x.body.type === "signup"), "neue Bestätigungs-Mail angefordert");
   sauber(a, "Bestätigung abgelaufen");
   await a.close();
+}
+
+// Antwort, die der Test selbst freigibt: { frage() wartet auf den Aufruf, frei(antwort) }
+function haengend() {
+  let da, frei;
+  const gefragt = new Promise((r) => { da = r; });
+  const antwort = new Promise((r) => { frei = r; });
+  return { gefragt, frei, handler: () => { da(); return antwort; } };
+}
+const sitzungIm = (p) => p.evaluate(() => JSON.parse(Object.values({ ...sessionStorage })[0] || "null")?.access_token ?? null);
+
+// Abbrechen oder ein neuer Link, während noch etwas läuft: Die späte Antwort ändert nichts mehr
+async function teilAbbruch(browser) {
+  const NEU = { body: { access_token: "neu", user: DEMO_NUTZER } };
+  const logout = (p) => p.anfragen.some((a) => a.pfad === "/auth/v1/logout" && a.suche === "?scope=local" && a.kopf.authorization === "Bearer neu");
+
+  // Bestätigen abgebrochen, während jemand angemeldet ist
+  const v = haengend();
+  const p = await neu(browser, { auth: { verify: v.handler } });
+  await anmelden(p, "hr@demo.invalid");
+  await p.evaluate((h) => { location.hash = h; }, `#bestaetigen=${SCHLUESSEL}`);
+  await p.click("#bestaetigen-knopf");
+  await v.gefragt;
+  await p.click('[data-zugang="bestaetigen"] >> text=Abbrechen');
+  await p.waitForSelector("#ansicht-programm:not([hidden])");
+  v.frei(NEU);
+  await p.waitForTimeout(300);
+  pruefe((await sitzungIm(p)) === "t" && logout(p), "Bestätigen abgebrochen: alte Sitzung bleibt, neue still beendet");
+  pruefe(await p.isVisible("#ansicht-programm"), "Bestätigen abgebrochen: Programm bleibt offen");
+  sauber(p, "Bestätigen abgebrochen");
+  await p.close();
+
+  // Neuer Link während „Demo wird vorbereitet“
+  const d = haengend();
+  const q = await neu(browser, { profil: () => [], auth: { verify: () => NEU }, funktionen: { demo: d.handler } });
+  await q.goto(`${ADRESSE}#bestaetigen=${SCHLUESSEL}`);
+  await q.click("#bestaetigen-knopf");
+  await d.gefragt;
+  await q.evaluate((h) => { location.hash = h; }, `#passwort=${SCHLUESSEL}`);
+  await warten(q, "neu");
+  d.frei({ status: 403, body: { meldung: "Deine Demo ist beendet." } });
+  await q.waitForTimeout(300);
+  pruefe((await sichtbar(q)) === "neu" && (await sitzungIm(q)) === "neu", "neuer Link während der Vorbereitung: Ansicht bleibt, niemand wird abgemeldet");
+  await q.close();
+
+  // Link anfordern abgebrochen
+  for (const antwort of [{ body: {} }, { status: 500, body: {} }]) {
+    const r = haengend();
+    const l = await neu(browser, { funktionen: mailAn, auth: { recover: r.handler } });
+    await l.goto(`${ADRESSE}#passwort-vergessen`);
+    await l.fill("#vergessen-email", "mia@example.com");
+    await l.click("#vergessen-formular button[type=submit]");
+    await r.gefragt;
+    await l.click('[data-zugang="vergessen"] >> text=Zurück zur Anmeldung');
+    r.frei(antwort);
+    await l.waitForTimeout(300);
+    pruefe((await sichtbar(l)) === "anmelden" && await l.isHidden("#vergessen-fehler"), "Link anfordern abgebrochen: bleibt bei der Anmeldung");
+    await l.close();
+  }
+
+  // Passwort-Link oder „Passwort vergessen“ während laufender Anmeldung
+  for (const [ansicht, tun] of [["neu", (s) => s.evaluate((h) => { location.hash = h; }, `#passwort=${SCHLUESSEL}`)], ["vergessen", (s) => s.click("#passwort-vergessen")]]) {
+    const t = haengend();
+    const s = await neu(browser, { funktionen: mailAn, auth: { token: t.handler } });
+    await s.goto(ADRESSE);
+    await s.fill("#anmelde-email", "mia@example.com");
+    await s.fill("#anmelde-passwort", "x");
+    await s.click("#anmelde-formular button[type=submit]");
+    await t.gefragt;
+    await tun(s);
+    await warten(s, ansicht);
+    t.frei(NEU);
+    await s.waitForTimeout(300);
+    pruefe((await sichtbar(s)) === ansicht && (await sitzungIm(s)) === null && await s.isHidden("#ansicht-programm") && logout(s), `während der Anmeldung zu „${ansicht}“: Ansicht bleibt, nicht angemeldet`);
+    await s.close();
+  }
+
+  // Neues Passwort: Abbrechen beim Einlösen lässt die andere Anmeldung stehen
+  const e = haengend();
+  const n = await neu(browser, { auth: { verify: e.handler } });
+  await anmelden(n, "hr@demo.invalid");
+  await n.evaluate((h) => { location.hash = h; }, `#passwort=${SCHLUESSEL}`);
+  await n.fill("#neu-passwort", GUT);
+  await n.click("#neu-formular button[type=submit]");
+  await e.gefragt;
+  await n.click("#neu-formular >> text=Abbrechen");
+  e.frei(NEU);
+  await n.waitForTimeout(300);
+  pruefe((await sitzungIm(n)) === "t" && logout(n) && await n.isVisible("#ansicht-programm"), "Neues Passwort abgebrochen: alte Sitzung bleibt");
+  await n.close();
+
+  // Demo gescheitert: „Abmelden“ meldet wirklich ab
+  const g = await neu(browser, { profil: () => [], auth: { verify: () => NEU }, funktionen: { demo: () => ({ status: 500, body: {} }) } });
+  await g.goto(`${ADRESSE}#bestaetigen=${SCHLUESSEL}`);
+  await g.click("#bestaetigen-knopf");
+  await g.click("#vorbereiten-abmelden");
+  await warten(g, "anmelden");
+  pruefe((await sitzungIm(g)) === null && g.anfragen.some((a) => a.pfad === "/auth/v1/logout" && a.kopf.authorization === "Bearer neu"), "Vorbereiten gescheitert: Abmelden beendet die Sitzung");
+  sauber(g, "Abmelden nach Fehler");
+  await g.close();
 }
 
 // Link kommt, während jemand anderes im Programm angemeldet ist
@@ -330,7 +444,7 @@ async function teilAussehen(browser) {
 (async () => {
   const server = await starteServer(APP);
   const browser = await chromium.launch();
-  for (const teil of [teilAnmelden, teilVergessen, teilNeuesPasswort, teilBestaetigen, teilAndereSitzung, teilAussehen]) {
+  for (const teil of [teilAnmelden, teilVergessen, teilNeuesPasswort, teilBestaetigen, teilAbbruch, teilAndereSitzung, teilAussehen]) {
     try { await teil(browser); } catch (e) { pruefe(false, `${teil.name}: Abbruch: ${e.message.split("\n").slice(0, 4).join(" | ")}`); }
   }
   await browser.close();

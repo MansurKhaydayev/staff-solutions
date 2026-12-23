@@ -54,6 +54,10 @@ export function emailDomain(email) {
   return domain;
 }
 
+// Adresse für Supabase und den Mail-Versand: Umlaut-Domain als xn--…. Gleich wie emailNormal in app/anmeldehilfen.js,
+// sonst passt die Adresse bei der Anmeldung nicht. Nur für Adressen, die emailDomain annimmt.
+export const emailAscii = (email) => `${email.split("@")[0]}@${emailDomain(email)}`;
+
 export const DNS_A = 1, DNS_MX = 15, DNS_AAAA = 28;
 
 // DNS-Frage im Internet-Format (RFC 1035): Kopf mit „bitte auflösen“, eine Frage
@@ -164,7 +168,7 @@ function leichtZuErraten(passwort, person) {
 
 // Alle Regeln mit Ergebnis. „maximum“ kommt nur dazu, wenn das Passwort zu lang ist.
 export function passwortRegeln(passwort, person = {}) {
-  const p = String(passwort ?? "");
+  const p = String(passwort ?? "").normalize("NFC");   // so wird es auch gespeichert
   const regeln = [
     { id: "laenge", text: `Mindestens ${PASSWORT_MIN} Zeichen`, ok: [...p].length >= PASSWORT_MIN },
     { id: "zeichen", text: "Buchstaben und Ziffern", ok: /[a-z]/i.test(p) && /[0-9]/.test(p) },
@@ -385,10 +389,12 @@ export async function demoAnlegen(daten, ip, abh) {
   if (String(daten?.website ?? "") !== "") throw new Meldung("Die Demo konnte nicht angelegt werden.");
   const problem = eingabeProblem(daten);
   if (problem) throw new Meldung(problem.text, { feld: problem.feld });
-  const email = String(daten.email).trim().toLowerCase();
-  if (!(await aufgabePruefen(email, daten.aufgabe, abh.sha256))) {
+  const gesendet = String(daten.email).trim().toLowerCase();
+  // Die Rechenaufgabe gehört zur Adresse, wie der Browser sie geschickt hat; ab dann gilt die umgewandelte
+  if (!(await aufgabePruefen(gesendet, daten.aufgabe, abh.sha256))) {
     throw new Meldung("Die Sicherheitsprüfung ist abgelaufen. Bitte noch einmal auf „Demo-Firma anlegen“ tippen.");
   }
+  const email = emailAscii(gesendet);
   if (!(await domainNimmtMails(emailDomain(email), abh.dnsFragen))) {
     throw new Meldung("An diese E-Mail-Adresse kann man keine Mails schicken. Bitte prüfe den Teil nach dem @.", { feld: "email" });
   }
@@ -399,7 +405,7 @@ export async function demoAnlegen(daten, ip, abh) {
   // Erst den Platz prüfen und vormerken (Höchstzahlen), dann den Zugang anlegen: Ist das Tageslimit
   // erreicht, entsteht gar kein Zugang. Unbekannte Adresse: nur die Gesamtgrenze zählt.
   await abh.rpcAlsDienst("demo_platz_reservieren", { p_ip_hash: ip ? await abh.ipHash(ip) : null });
-  const anlegen = () => abh.benutzerAnlegen({ email, passwort: String(daten.passwort), vorname, firma, bestaetigt: !mitMail });
+  const anlegen = () => abh.benutzerAnlegen({ email, passwort: String(daten.passwort).normalize("NFC"), vorname, firma, bestaetigt: !mitMail });
   let nutzer = await anlegen();
   if (nutzer.vorhanden && await unbestaetigtLoeschen(email, abh)) nutzer = await anlegen();
   if (nutzer.vorhanden) {

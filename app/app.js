@@ -45,7 +45,7 @@ let absendenVersucht = false;
 
 document.addEventListener("DOMContentLoaded", () => {
   // Ein Link aus einer Mail hat Vorrang: ein noch laufender Start darf ihn nicht überdecken
-  zugangEinrichten({ start, anmeldungZeigen: () => { startLauf++; personVergessen(); ansicht("anmeldung"); } });
+  zugangEinrichten({ start, abmelden, anmeldungZeigen: () => { startLauf++; personVergessen(); ansicht("anmeldung"); } });
   $("#abmelden").addEventListener("click", abmelden);
   menueEinrichten();
   const gruss = $("#tagesgruss");

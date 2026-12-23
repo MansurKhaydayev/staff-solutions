@@ -59,7 +59,25 @@ Die Datenschutzerklärung muss den Mail-Dienst nennen, **bevor** die erste Mail 
 
 ### Datenschutz-Texte für Brevo
 
-<!-- TEXT_EINFUEGEN -->
+In `app/datenschutz.html`, Abschnitt 4: „Speicherdauer“ ersetzen und davor einfügen:
+
+```html
+<p><strong>Bestätigung der E-Mail-Adresse:</strong> Nach dem Ausfüllen des Formulars senden wir Ihnen eine E-Mail mit einem Link. Erst wenn Sie Ihre Adresse darüber bestätigen, legen wir die Demo-Firma an. So verhindern wir, dass jemand eine fremde Adresse verwendet. Hat jemand anderes Ihre Adresse eingetragen, verarbeiten wir sie nur für diese Prüfung (Art. 6 Abs. 1 lit. f DSGVO). Unser berechtigtes Interesse ist der Schutz vor Missbrauch.</p>
+<p><strong>Passwort vergessen:</strong> Wenn Sie ein neues Passwort anfordern, senden wir einen Link an Ihre E-Mail-Adresse. Rechtsgrundlage ist beim Demo-Zugang Art. 6 Abs. 1 lit. b DSGVO. Bei Zugängen von Kundenfirmen handeln wir im Auftrag der jeweiligen Firma.</p>
+<p><strong>Speicherdauer:</strong> Bestätigen Sie Ihre Adresse nicht, löschen wir Ihre Angaben nach etwa einem Tag. Nach der Bestätigung läuft die Demo 7 Tage und wird dann gesperrt. Danach löscht eine automatische Aufräumung, die jede Stunde läuft, die Demo-Firma, alle Daten und Dateien darin sowie Ihren Zugang. Für Protokolle gelten die Fristen in Abschnitt 5.</p>
+```
+
+Abschnitt 5, am Ende:
+
+```html
+<p><strong>Versand von E-Mails:</strong> E-Mails zur Bestätigung Ihrer Adresse und zum Zurücksetzen des Passworts versendet für uns Brevo (Sendinblue SAS, Frankreich) als Auftragsverarbeiter. Brevo erhält dafür Ihre E-Mail-Adresse, den Inhalt der E-Mail und technische Angaben zur Zustellung. Brevo speichert die Daten nach eigenen Angaben auf Servern in der Europäischen Union. Einzelne Dienstleister von Brevo können Daten auch in Ländern außerhalb der EU verarbeiten, etwa in den USA oder in Indien. Grundlage dafür sind ein Angemessenheitsbeschluss (Art. 45 DSGVO) oder Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Eine Kopie der Garantien erhalten Sie auf Anfrage.</p>
+<p>Wir versenden auf diesem Weg keine Werbung. Die Versandprotokolle werden nach einem Monat gelöscht, auch wenn Ihr Zugang schon früher gelöscht wurde.</p>
+```
+
+Abschnitt 7, in der Liste der Empfänger: „Brevo (Versand von E-Mails)“ als Auftragsverarbeiter ergänzen.
+
+Bei einem anderen Dienst müssen Anbieter, Land, Speicherort und Fristen angepasst werden (Rolle `recht-datenschutz`).
+Nutzen schon Kundenfirmen das Programm, muss der Mail-Dienst vorher auch in deren Vertrag zur Auftragsverarbeitung stehen.
 
 ## 4. Einschalten
 

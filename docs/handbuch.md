@@ -697,7 +697,7 @@ Technisch: Migration 047, DB-Test 25, `app/organigramm.js`, Tests `tests/unit/or
 `willkommen.css`, `willkommen.js`). Oben stehen „Anmelden“ (führt zu `app.html`, der bisherigen Anmeldung)
 und „7 Tage kostenlos testen“ (am Handy „Kostenlos testen“); alle Knöpfe zur Demo heißen so, der Knopf im
 Dialog heißt „Demo-Firma anlegen“. Das Demo-Fenster schließt nur mit X, „Abbrechen“ oder Esc, nie durch einen Klick
-daneben; die Eingaben bleiben stehen. Alte Links wie `/#akte/…` leiten automatisch ins Programm weiter.
+daneben; die Eingaben bleiben stehen. Während die Demo angelegt wird, ist es gesperrt und lässt sich nicht schließen. Alte Links wie `/#akte/…` leiten automatisch ins Programm weiter.
 Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
 `NODE_PATH=$(npm root -g) node tests/ui/demo_vorstellung.js app app/bilder`. Das Skript macht aus jedem
 JPG zusätzlich ein kleineres WebP (braucht `python3` mit Pillow); die Startseite nimmt WebP und fällt sonst auf JPG
@@ -727,11 +727,13 @@ Adresszeile und wird nirgends gespeichert. Links gelten 1 Stunde und einmal.
 
 **Passwort-Regeln** (nur für neue Passwörter): mindestens 10 Zeichen, höchstens 72 Bytes, Buchstaben (a bis z) und Ziffern,
 kein häufiges Passwort (auch nicht mit angehängten Ziffern), nicht der eigene Name oder die eigene E-Mail. Sie stehen zweimal
-im Code: `app/passwort.js` und `supabase/functions/demo/ablauf.js`. Ein Test vergleicht beide.
+im Code: `app/passwort.js` und `supabase/functions/demo/ablauf.js`. Ein Test vergleicht beide. Umlaute im Passwort werden vor
+dem Prüfen, Speichern und Anmelden vereinheitlicht (NFC), damit sie auf jedem Gerät gleich sind.
 
 **E-Mail-Prüfung:** `demo` fragt den DNS-Dienst Quad9 (Schweiz, `dns10.quad9.net`, ohne Sperrliste), ob die Domain Mails
 empfangen kann. Übermittelt wird nur der Teil nach dem @. Abgelehnt wird nur, wenn es sicher nicht geht; antwortet der Dienst
-nicht innerhalb von 3 Sekunden, geht es weiter.
+nicht innerhalb von 3 Sekunden, geht es weiter. Umlaut-Domains wandeln Browser (`emailNormal`) und Funktion (`emailAscii`) gleich um:
+`müller.at` steht in Supabase als `xn--mller-kva.at`.
 
 **Wie die Demo funktioniert:**
 
@@ -819,7 +821,7 @@ bisher; eine neue ohne 050 auch, nur ohne fertige Akten). Migration `051_demo_sp
 (Speicher-Obergrenze) nach 050 einspielen und danach die Edge Function `mappe` neu hochladen (sie fragt die
 Grenze vor dem Ablegen der PDFs ab). `supabase/config.toml` hält fest, dass `demo` ohne Anmeldung laufen
 muss (für das Supabase-Werkzeug auf der Kommandozeile; beim Hochladen im Chat `verify_jwt` genauso setzen).
-Migration `052_demo_bestaetigung` einspielen, dann die Edge Function `demo` neu hochladen, dann die App veröffentlichen;
+Migration `052_demo_bestaetigung` einspielen (ohne sie kann `demo` nach der Bestätigung keine Firma anlegen: `demo_hat_firma`), dann die Edge Function `demo` neu hochladen, dann die App veröffentlichen;
 `MAIL_VERSAND` bleibt dabei aus, bis `docs/mail-versand-einrichten.md` abgearbeitet ist.
 Datenbank-Tests: `supabase/tests/26_demo_zugang.sql`, `27_demo_fertige_akten.sql`, `28_demo_grenzen.sql`
 (Speicher, 3 Demos pro Anschluss, 50 pro Tag) und `29_demo_bestaetigung.sql`.
