@@ -31,6 +31,15 @@ test("Störungen: verständlicher deutscher Text statt Technik", async () => {
   }
 });
 
+test("Verbindung bricht mitten in der Antwort ab: Fehler statt leerer Daten", async () => {
+  antwort = () => ({ ok: true, status: 200, text: () => Promise.reject(new TypeError("terminated")) });
+  for (const tun of [() => api.lesen("x"), () => api.aendern("x", "id=eq.1", {})]) {
+    const e = await fehlerVon(tun());
+    assert.equal(e.status, 0);
+    assert.match(e.message, /^Keine Verbindung/);
+  }
+});
+
 test("Fachliche Meldungen der Datenbank bleiben unverändert", async () => {
   for (const [status, message] of [[400, "Der Eintritt liegt zu knapp."], [403, "Nicht erlaubt."], [409, "Gibt es schon."]]) {
     antwort = json(status, { message, code: "P0001" });

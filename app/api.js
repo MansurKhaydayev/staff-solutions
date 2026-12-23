@@ -53,7 +53,11 @@ async function anfrage(pfad, { methode = "GET", koerper, kopf = {} } = {}) {
     },
     body: koerper ? JSON.stringify(koerper) : undefined,
   });
-  const text = await antwort.text().catch(() => "");
+  // Bricht die Verbindung mitten in einer erfolgreichen Antwort ab, darf das nicht wie „leer“ aussehen
+  const text = await antwort.text().catch(() => {
+    if (antwort.ok) throw new ApiFehler("Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.", 0);
+    return "";
+  });
   let daten = null, lesbar = true;
   try { daten = text ? JSON.parse(text) : null; } catch { lesbar = false; }   // z. B. Fehlerseite eines Zwischen-Servers
   if (antwort.ok && !lesbar) throw new ApiFehler(STOERUNG, 0);
