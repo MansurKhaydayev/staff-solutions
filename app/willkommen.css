@@ -40,7 +40,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 
 /* ---------- Gemeinsame Bausteine ---------- */
 .v-abschnitt { width: min(100% - 2.5rem, 76rem); margin: 0 auto; padding: clamp(3.5rem, 9vw, 6.5rem) 0 0; }
-.v-zeile { margin: 0 0 .75rem; font-size: .875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--warm-tinte); }
+.v-zeile { margin: 0 0 .75rem; font-size: .875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tinte-leise); }
 .v-abschnitt h2 { margin: 0; font-size: clamp(1.875rem, 4vw, 2.75rem); line-height: 1.1; font-weight: 800; letter-spacing: -.03em; max-width: 22ch; }
 .v-einleitung { margin: 1rem 0 0; max-width: 40rem; font-size: 1.125rem; color: var(--tinte-leise); }
 .v-klein { margin: 0; font-size: .9375rem; color: var(--tinte-leise); }
@@ -217,10 +217,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 /* Nummern im Ablauf: dunkel auf warmem Grund (Kontrast über 4,5 : 1) */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .v-nummer { background: var(--warm); } }
 :root[data-theme="dark"] .v-nummer { background: var(--warm); }
-/* Demo-Dialog: Meldung direkt unter dem Feld, nur wenn es eine gibt */
-.v-dialog .feld > .feld-fehler { position: static; display: block; margin-top: .25rem; font-weight: 600; }
-.v-dialog .feld > .feld-fehler:empty, .v-dialog .v-fehler-haken:empty { display: none; }
-.v-dialog .feld:has(> .feld-fehler) { margin-bottom: 0; }
+/* Demo-Dialog: Meldungen unter Feldern stehen in style.css (gleich wie bei der Anmeldung) */
+.v-dialog .v-fehler-haken:empty { display: none; }
+.v-dialog .v-links { text-align: left; }
 .v-dialog .v-fehler-haken { margin-top: -.5rem; font-weight: 600; }
-.v-dialog input[aria-invalid="true"] { border-color: var(--fehler); box-shadow: 0 0 0 1px var(--fehler); }
 .v-dialog .ankreuzen:has(input[aria-invalid="true"]) input { outline: 2px solid var(--fehler); outline-offset: 2px; }

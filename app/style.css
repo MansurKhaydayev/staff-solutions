@@ -1278,7 +1278,7 @@ textarea.taetigkeit { min-width: 14rem; }
 .anmelde-zurueck:hover { color: inherit; opacity: .9; }
 .anmelde-demo { margin: 0; text-align: center; font-size: .9375rem; color: var(--tinte-leise); }
 .anmelde-recht { margin: 0; display: flex; justify-content: center; align-items: center; gap: .25rem; font-size: .875rem; color: var(--tinte-leise); }
-.anmelde-recht a { color: inherit; display: inline-flex; align-items: center; min-height: 44px; padding: 0 .5rem; }
+.anmelde-recht a { color: inherit; display: inline-flex; align-items: center; min-height: 48px; padding: 0 .5rem; }
 /* Demo-Zugang: Hinweis in der Seitenleiste, bis wann er gilt */
 .demo-hinweis {
   display: block; padding: .4rem .75rem; border-radius: 999px; font-size: .8125rem; font-weight: 700;
@@ -1352,3 +1352,55 @@ textarea.taetigkeit { min-width: 14rem; }
 /* Feld mit Vorschlagsliste (z. B. Staatsangehörigkeit): derselbe Pfeil wie bei Auswahlfeldern */
 input[list] { background-image: var(--pfeil); background-repeat: no-repeat; background-position: right .9rem center; background-size: 1rem; padding-right: 2.5rem; }
 input[list]::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
+
+/* ================================================================ Anmeldung und Demo-Fenster: Passwort, Mail (23.12.2026) */
+.zugang { display: grid; gap: 1.1rem; min-width: 0; }
+.zugang > .knopf, .mail-erneut .knopf { width: 100%; }
+/* Überschriften bekommen den Fokus nur beim Wechsel der Ansicht (für Vorleseprogramme), kein Rahmen nötig */
+:is(.anmelde-karte, .v-dialog) h2[tabindex="-1"]:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+.anmelde-demo a { display: inline-flex; align-items: center; min-height: 48px; }
+.feld > label { font-size: .875rem; font-weight: 600; line-height: 1.3; color: var(--tinte-leise); }
+
+/* Meldung direkt unter dem Feld, nur wenn es eine gibt (die Karte darf hier wachsen) */
+:is(.v-dialog, .anmelde-karte) .feld > .feld-fehler { position: static; display: block; font-weight: 600; }
+:is(.v-dialog, .anmelde-karte) .feld > .feld-fehler:empty { display: none; }
+:is(.v-dialog, .anmelde-karte) .feld:has(> .feld-fehler) { margin-bottom: 0; }
+:is(.v-dialog, .anmelde-karte) input[aria-invalid="true"] { border-color: var(--fehler); box-shadow: 0 0 0 1px var(--fehler); }
+
+/* Passwortfeld mit Auge */
+.passwort-zeile { position: relative; }
+.passwort-zeile input { padding-right: 3.5rem; }
+.passwort-zeile input::-ms-reveal { display: none; }   /* Edge hat ein eigenes Auge */
+.auge {
+  position: absolute; right: 0; top: 0; width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 16px;
+  display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--tinte-leise); cursor: pointer;
+}
+.auge:hover { color: var(--tinte); }
+.auge-strich { display: none; }
+.auge-offen .auge-strich { display: inline; }
+
+/* Regeln unter dem Feld: Kreis = noch offen, Häkchen = erfüllt */
+.passwort-regeln { list-style: none; margin: .35rem 0 0; padding: 0; display: grid; gap: .35rem; font-size: .875rem; line-height: 1.4; color: var(--tinte-leise); }
+.passwort-regeln li { display: flex; gap: .55rem; }
+.regel-zeichen {
+  flex: none; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 1.5px solid var(--feld-linie);
+  display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 800;
+}
+.passwort-regeln .erfuellt { color: var(--tinte); }
+.erfuellt .regel-zeichen { background: var(--knopf); border-color: transparent; color: var(--knopf-text); }
+
+/* Knopf, der wie ein Link aussieht */
+.link-knopf {
+  justify-self: start; min-height: 48px; margin: 0; padding: 0 .25rem; border: 0; background: none; border-radius: 8px;
+  font: inherit; font-weight: 600; color: var(--tanne); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.link-knopf:hover { color: var(--tanne-dunkel); }
+.zugang > .link-knopf { justify-self: center; }
+
+.zugang-info { margin: 0; padding: .75rem 1rem; border-radius: 16px; border: 1px solid var(--linie); background: var(--grund); font-weight: 600; }
+.mail-adresse { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+:is(.v-dialog, .anmelde-karte) .knopf-leise { border-color: var(--feld-linie); }   /* sonst auf der hellen Karte kaum zu sehen */
+.mail-erneut { display: grid; gap: .4rem; }
+.mail-erneut p { margin: 0; font-size: .9375rem; color: var(--tinte-leise); text-align: center; }
+.mail-erneut p:empty { display: none; }
+.mail-erneut .knopf[aria-disabled="true"] { cursor: not-allowed; color: var(--tinte-leise); border-style: dashed; transform: none; }

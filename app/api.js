@@ -22,9 +22,11 @@ function merken(s) {
 }
 
 export class ApiFehler extends Error {
-  constructor(text, status) {
+  // code: Fehlerkürzel von Supabase, z. B. "email_not_confirmed"
+  constructor(text, status, code = null) {
     super(text);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -44,22 +46,57 @@ async function anfrage(pfad, { methode = "GET", koerper, kopf = {} } = {}) {
   if (!antwort.ok) {
     if (antwort.status === 401 && sitzung) merken(null);
     const meldung = daten?.message || daten?.msg || daten?.error_description || "Unbekannter Fehler";
-    throw new ApiFehler(meldung, antwort.status);
+    throw new ApiFehler(meldung, antwort.status, daten?.error_code || daten?.code);
   }
   return daten;
+}
+
+// Anfrage an die Anmeldung, unabhängig von der gemerkten Sitzung (eine andere Person kann noch angemeldet sein).
+// token: nur für Anfragen, die einem bestimmten Zugang gehören
+async function authAnfrage(pfad, koerper, { methode = "POST", token } = {}) {
+  let antwort;
+  try {
+    antwort = await fetch(`${SUPABASE_URL}/auth/v1/${pfad}`, {
+      method: methode,
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: koerper ? JSON.stringify(koerper) : undefined,
+    });
+  } catch {
+    throw new ApiFehler("Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.", 0);
+  }
+  const d = await antwort.json().catch(() => null);
+  if (!antwort.ok) throw new ApiFehler(d?.msg || d?.message || "Unbekannter Fehler", antwort.status, d?.error_code || d?.code);
+  return d;
 }
 
 export const angemeldet = () => Boolean(sitzung);
 export const benutzer = () => sitzung?.user || null;
 
 export async function anmelden(email, passwort) {
-  const s = await anfrage("/auth/v1/token?grant_type=password", {
-    methode: "POST",
-    koerper: { email, password: passwort },
-  });
+  const s = await authAnfrage("token?grant_type=password", { email, password: passwort });
   merken(s);
   return s.user;
 }
+
+// Mails von Supabase Auth: Bestätigung noch einmal, Passwort zurücksetzen
+export const bestaetigungErneutSenden = (email) => authAnfrage("resend", { type: "signup", email });
+export const passwortVergessen = (email) => authAnfrage("recover", { email });
+
+// Link aus der Bestätigungs-Mail einlösen: ersetzt eine andere Anmeldung in diesem Fenster
+export async function emailBestaetigen(schluessel) {
+  merken(await authAnfrage("verify", { type: "email", token_hash: schluessel }));
+}
+
+// Link „Passwort zurücksetzen“ einlösen. Die Sitzung gilt nur für passwortSetzen und wird nicht gemerkt:
+// Wer abbricht, ist danach nicht angemeldet.
+export async function passwortLinkEinloesen(schluessel) {
+  const s = await authAnfrage("verify", { type: "recovery", token_hash: schluessel });
+  merken(null);
+  return s;
+}
+export const passwortSetzen = (token, passwort) => authAnfrage("user", { password: passwort }, { methode: "PUT", token });
+// bereich: "global" = auf allen Geräten, "local" = nur diese Sitzung
+export const sitzungBeenden = (token, bereich) => authAnfrage(`logout?scope=${bereich}`, null, { token });
 
 export async function abmelden() {
   try {
@@ -172,14 +209,13 @@ export async function analysePdf(daten) {
   return { datei: await antwort.blob(), name };
 }
 
-// Öffentliche Startseite: eigene Demo-Firma für 7 Tage anlegen (ohne Anmeldung).
-// Die Edge Function "demo" legt Zugang und Firma an; danach meldet sich der Browser ganz normal an.
-export async function demoAnlegen(daten) {
+// Edge Function "demo": Demo-Firma für 7 Tage. token nur für „starten“
+async function demo(daten, token) {
   let antwort;
   try {
     antwort = await fetch(`${SUPABASE_URL}/functions/v1/demo`, {
       method: "POST",
-      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(daten),
     });
   } catch {
@@ -187,6 +223,28 @@ export async function demoAnlegen(daten) {
   }
   let d = null;
   try { d = await antwort.json(); } catch { /* leer */ }
-  if (!antwort.ok) throw new ApiFehler(d?.meldung || "Die Demo konnte gerade nicht angelegt werden. Bitte später noch einmal versuchen.", antwort.status);
+  if (!antwort.ok) {
+    const f = new ApiFehler(d?.meldung || "Die Demo konnte gerade nicht angelegt werden. Bitte später noch einmal versuchen.", antwort.status);
+    f.feld = d?.feld || null;   // Formularfeld, zu dem die Meldung gehört
+    throw f;
+  }
   return d;
 }
+
+// Öffentliche Startseite, ohne Anmeldung. Antwort mit bestaetigung = true: zuerst muss die E-Mail bestätigt werden,
+// sonst kann man sich gleich anmelden.
+export const demoAnlegen = (daten) => demo(daten);
+
+// Ist der Mail-Versand eingeschaltet (Schalter MAIL_VERSAND der Edge Function)?
+// 400 = ältere Edge Function, die diese Frage noch nicht kennt: aus.
+export async function mailVersandAn() {
+  try {
+    return (await demo({ aktion: "status" }))?.mail === true;
+  } catch (fehler) {
+    if (fehler.status === 400) return false;
+    throw fehler;
+  }
+}
+
+// Nach der bestätigten E-Mail: eigene Demo-Firma anlegen lassen
+export const demoStarten = () => demo({ aktion: "starten" }, sitzung?.access_token);

@@ -274,32 +274,34 @@
     <form id="demo-formular" class="v-demo-formular" novalidate>
       <div class="v-dialog-kopf">
         <h2 id="demo-titel">7 Tage kostenlos testen</h2>
-        <button type="button" class="v-schliessen" id="demo-schliessen" aria-label="Schließen">
+        <button type="button" class="v-schliessen" data-demo-schliessen aria-label="Schließen">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
       <p class="v-dialog-text">Du bekommst eine eigene Demo-Firma mit erfundenen Daten. Mit dieser E-Mail und dem Passwort meldest du dich später wieder an.</p>
-      <label class="feld">
-        <span id="demo-name-vorname">Vorname</span>
-        <input aria-labelledby="demo-name-vorname" name="vorname" autocomplete="given-name" maxlength="60" required>
+      <div class="feld">
+        <label for="demo-vorname">Vorname</label>
+        <input id="demo-vorname" name="vorname" autocomplete="given-name" maxlength="60" data-meldung="demo-fehler-vorname" required>
         <small class="feld-fehler" id="demo-fehler-vorname"></small>
-      </label>
-      <label class="feld">
-        <span id="demo-name-email">E-Mail</span>
-        <input aria-labelledby="demo-name-email" type="email" name="email" autocomplete="email" maxlength="200" required>
+      </div>
+      <div class="feld">
+        <label for="demo-email">E-Mail</label>
+        <input type="email" id="demo-email" name="email" autocomplete="email" maxlength="200" data-meldung="demo-fehler-email" required>
         <small class="feld-fehler" id="demo-fehler-email"></small>
-      </label>
-      <label class="feld">
-        <span id="demo-name-passwort">Passwort (mindestens 8 Zeichen)</span>
-        <input aria-labelledby="demo-name-passwort" type="password" name="passwort" autocomplete="new-password" minlength="8" maxlength="72" required>
+      </div>
+      <div class="feld">
+        <label for="demo-passwort">Passwort</label>
+        <div class="passwort-zeile"><input type="password" id="demo-passwort" name="passwort" autocomplete="new-password" data-hilfe="demo-regeln" data-meldung="demo-fehler-passwort" aria-describedby="demo-regeln" required></div>
         <small class="feld-fehler" id="demo-fehler-passwort"></small>
-      </label>
-      <label class="feld">
-        <span>Name deiner Firma (freiwillig)</span>
-        <input name="firma" autocomplete="organization" maxlength="80">
-      </label>
+        <ul class="passwort-regeln" id="demo-regeln"></ul>
+      </div>
+      <div class="feld">
+        <label for="demo-firma">Name deiner Firma (freiwillig)</label>
+        <input id="demo-firma" name="firma" autocomplete="organization" maxlength="80" data-meldung="demo-fehler-firma">
+        <small class="feld-fehler" id="demo-fehler-firma"></small>
+      </div>
       <label class="ankreuzen">
-        <input type="checkbox" name="einverstanden" required>
+        <input type="checkbox" name="einverstanden" data-meldung="demo-fehler-einverstanden" required>
         <span>Ich gebe in der Demo nur erfundene Daten ein. Nach 7 Tagen wird die Demo-Firma gelöscht.</span>
       </label>
       <small class="feld-fehler v-fehler-haken" id="demo-fehler-einverstanden"></small>
@@ -308,8 +310,24 @@
       <p class="v-klein v-datenschutz">Wir verwenden deine Angaben nur für den Demo-Zugang und löschen alles nach Ablauf automatisch. Mehr dazu in der <a href="datenschutz.html#demo" target="_blank" rel="noopener">Datenschutzerklärung<span class="nur-vorlesen"> (öffnet in neuem Tab)</span></a>.</p>
       <p class="fehler" id="demo-fehler" role="alert" hidden></p>
       <button type="submit" class="knopf knopf-haupt v-gross">Demo-Firma anlegen</button>
+      <button type="button" class="knopf knopf-leise" data-demo-schliessen>Abbrechen</button>
       <p class="v-klein">Schon einen Zugang? <a href="app.html">Hier anmelden</a></p>
     </form>
+    <!-- Nach dem Anlegen, wenn die E-Mail-Adresse zuerst bestätigt werden muss -->
+    <div id="demo-postfach" class="v-demo-formular" hidden>
+      <div class="v-dialog-kopf">
+        <h2 id="demo-postfach-titel" tabindex="-1">Schau in dein Postfach</h2>
+        <button type="button" class="v-schliessen" data-demo-schliessen aria-label="Schließen">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="mail-adresse" id="demo-postfach-email"></p>
+      <p class="v-dialog-text">Wir haben dir eine Mail an diese Adresse geschickt. Tippe auf den Link darin, dann legen wir deine Demo-Firma an. Der Link gilt eine Stunde.</p>
+      <p class="v-dialog-text">Nichts angekommen? Schau auch im Spam-Ordner nach.</p>
+      <div class="mail-erneut" id="demo-mail-erneut"></div>
+      <button type="button" class="knopf knopf-leise" id="demo-andere-email">Andere E-Mail-Adresse verwenden</button>
+      <p class="v-klein v-links">Hast du mit dieser Adresse schon einen Zugang, schicken wir keine neue Mail. Dann kannst du dich <a href="app.html">anmelden</a> oder dein <a href="app.html#passwort-vergessen">Passwort zurücksetzen</a>.</p>
+    </div>
   </dialog>
 </body>
 </html>

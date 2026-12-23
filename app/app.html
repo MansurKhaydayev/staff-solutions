@@ -25,22 +25,106 @@
         <li><span aria-hidden="true">✓</span>Jede Änderung bleibt nachvollziehbar</li>
       </ul>
     </section>
-    <form id="anmelde-formular" class="anmelde-karte" novalidate>
-      <h2 class="anmelde-titel">Willkommen zurück</h2>
-      <p class="anmelde-text">Melde dich mit deinem Zugang an.</p>
-      <label class="feld">
-        <span>E-Mail</span>
-        <input type="email" name="email" autocomplete="username" required>
-      </label>
-      <label class="feld">
-        <span>Passwort</span>
-        <input type="password" name="passwort" autocomplete="current-password" required>
-      </label>
-      <p class="fehler" id="anmelde-fehler" role="alert" hidden></p>
-      <button type="submit" class="knopf knopf-haupt">Anmelden</button>
-      <p class="anmelde-demo">Noch kein Zugang? <a href="index.html#demo">7 Tage Demo testen</a></p>
+    <!-- Eine Karte für alles vor dem Programm; zugang.js zeigt immer genau eine Ansicht -->
+    <div class="anmelde-karte">
+      <form id="anmelde-formular" class="zugang" data-zugang="anmelden" novalidate>
+        <h2 class="anmelde-titel" tabindex="-1">Willkommen zurück</h2>
+        <p class="anmelde-text">Melde dich mit deinem Zugang an.</p>
+        <p class="zugang-info" id="anmelde-info" role="status" hidden></p>
+        <div class="feld">
+          <label for="anmelde-email">E-Mail</label>
+          <input type="email" id="anmelde-email" name="email" autocomplete="username" required>
+        </div>
+        <div class="feld">
+          <label for="anmelde-passwort">Passwort</label>
+          <div class="passwort-zeile"><input type="password" id="anmelde-passwort" name="passwort" autocomplete="current-password" required></div>
+          <button type="button" class="link-knopf" id="passwort-vergessen">Passwort vergessen?</button>
+        </div>
+        <p class="fehler" id="anmelde-fehler" role="alert" hidden></p>
+        <div class="mail-erneut" id="anmelde-unbestaetigt" hidden></div>
+        <button type="submit" class="knopf knopf-haupt">Anmelden</button>
+        <p class="anmelde-demo">Noch kein Zugang? <a href="index.html#demo">7 Tage Demo testen</a></p>
+      </form>
+
+      <section class="zugang" data-zugang="vergessen" aria-labelledby="vergessen-titel" hidden>
+        <h2 class="anmelde-titel" id="vergessen-titel" tabindex="-1">Passwort vergessen</h2>
+        <p class="anmelde-text" id="vergessen-warten" role="status">Einen Moment …</p>
+        <form class="zugang" id="vergessen-formular" data-fehler="vergessen-fehler" novalidate hidden>
+          <p class="anmelde-text">Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p>
+          <div class="feld">
+            <label for="vergessen-email">E-Mail</label>
+            <input type="email" id="vergessen-email" name="email" autocomplete="username" data-meldung="vergessen-email-fehler" required>
+            <small class="feld-fehler" id="vergessen-email-fehler"></small>
+          </div>
+          <p class="fehler" id="vergessen-fehler" role="alert" hidden></p>
+          <button type="submit" class="knopf knopf-haupt">Link anfordern</button>
+        </form>
+        <div class="zugang" id="vergessen-aus" role="status" hidden>
+          <p class="anmelde-text">Das Zurücksetzen per E-Mail ist noch nicht eingeschaltet.</p>
+          <p class="anmelde-text">Bitte dein Personalbüro um ein neues Passwort. Testest du die Demo, leg einfach mit einer anderen E-Mail-Adresse eine <a href="index.html#demo">neue Demo</a> an.</p>
+        </div>
+        <div class="zugang" id="vergessen-stoerung" hidden>
+          <p class="fehler" id="vergessen-stoerung-text" role="alert"></p>
+          <button type="button" class="knopf knopf-haupt" id="vergessen-noch-einmal">Noch einmal versuchen</button>
+        </div>
+        <button type="button" class="link-knopf" data-zugang-abbrechen>Zurück zur Anmeldung</button>
+      </section>
+
+      <section class="zugang" data-zugang="gesendet" aria-labelledby="gesendet-titel" hidden>
+        <h2 class="anmelde-titel" id="gesendet-titel" tabindex="-1">Schau in dein Postfach</h2>
+        <p class="mail-adresse" id="gesendet-email"></p>
+        <p class="anmelde-text" id="gesendet-text"></p>
+        <p class="anmelde-text">Nichts angekommen? Schau auch im Spam-Ordner nach. Der Link gilt eine Stunde.</p>
+        <div class="mail-erneut" id="gesendet-erneut"></div>
+        <button type="button" class="link-knopf" data-zugang-abbrechen>Zurück zur Anmeldung</button>
+      </section>
+
+      <form class="zugang" id="neu-formular" data-zugang="neu" aria-labelledby="neu-titel" novalidate hidden>
+        <h2 class="anmelde-titel" id="neu-titel" tabindex="-1">Neues Passwort</h2>
+        <p class="anmelde-text">Danach wirst du auf allen Geräten abgemeldet und meldest dich mit dem neuen Passwort an.</p>
+        <div class="feld">
+          <label for="neu-passwort">Neues Passwort</label>
+          <div class="passwort-zeile"><input type="password" id="neu-passwort" name="passwort" autocomplete="new-password" required data-hilfe="neu-regeln" data-meldung="neu-passwort-fehler" aria-describedby="neu-regeln"></div>
+          <small class="feld-fehler" id="neu-passwort-fehler"></small>
+          <ul class="passwort-regeln" id="neu-regeln"></ul>
+        </div>
+        <p class="fehler" id="neu-fehler" role="alert" hidden></p>
+        <button type="submit" class="knopf knopf-haupt">Passwort speichern</button>
+        <button type="button" class="link-knopf" data-zugang-abbrechen>Abbrechen</button>
+      </form>
+
+      <section class="zugang" data-zugang="bestaetigen" aria-labelledby="bestaetigen-titel" hidden>
+        <h2 class="anmelde-titel" id="bestaetigen-titel" tabindex="-1">E-Mail bestätigen</h2>
+        <p class="anmelde-text">Fast geschafft. Bestätige deine E-Mail-Adresse, dann bereiten wir deine Demo-Firma vor.</p>
+        <p class="fehler" id="bestaetigen-fehler" role="alert" hidden></p>
+        <button type="button" class="knopf knopf-haupt" id="bestaetigen-knopf">E-Mail bestätigen</button>
+        <button type="button" class="link-knopf" data-zugang-abbrechen>Abbrechen</button>
+      </section>
+
+      <form class="zugang" id="abgelaufen-formular" data-zugang="abgelaufen" data-fehler="abgelaufen-fehler" aria-labelledby="abgelaufen-titel" novalidate hidden>
+        <h2 class="anmelde-titel" id="abgelaufen-titel" tabindex="-1">Der Link gilt nicht mehr</h2>
+        <p class="anmelde-text" id="abgelaufen-text"></p>
+        <div class="feld">
+          <label for="abgelaufen-email">E-Mail</label>
+          <input type="email" id="abgelaufen-email" name="email" autocomplete="username" data-meldung="abgelaufen-email-fehler" required>
+          <small class="feld-fehler" id="abgelaufen-email-fehler"></small>
+        </div>
+        <p class="fehler" id="abgelaufen-fehler" role="alert" hidden></p>
+        <button type="submit" class="knopf knopf-haupt">Neuen Link anfordern</button>
+        <button type="button" class="link-knopf" data-zugang-abbrechen>Zurück zur Anmeldung</button>
+      </form>
+
+      <section class="zugang" data-zugang="vorbereiten" aria-labelledby="vorbereiten-titel" hidden>
+        <h2 class="anmelde-titel" id="vorbereiten-titel" tabindex="-1">Deine Demo wird vorbereitet</h2>
+        <p class="anmelde-text" id="vorbereiten-laeuft" role="status">Wir legen deine Demo-Firma mit erfundenen Mitarbeitern an. Das dauert ein paar Sekunden.</p>
+        <div class="zugang" id="vorbereiten-gescheitert" hidden>
+          <p class="fehler" id="vorbereiten-fehler" role="alert"></p>
+          <button type="button" class="knopf knopf-haupt" id="vorbereiten-noch-einmal">Noch einmal versuchen</button>
+        </div>
+      </section>
+
       <p class="anmelde-recht"><a href="impressum.html">Impressum</a><span aria-hidden="true">·</span><a href="datenschutz.html">Datenschutz</a></p>
-    </form>
+    </div>
   </main>
 
   <!-- Programm -->

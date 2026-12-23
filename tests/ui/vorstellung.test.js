@@ -81,10 +81,14 @@ async function teilDemo(browser) {
   await p.fill("#demo-formular [name=email]", "mia@example.com");
   await p.fill("#demo-formular [name=passwort]", "kurz");
   await p.click("#demo-formular button[type=submit]");
-  pruefe((await p.textContent("#demo-fehler-passwort")).includes("8 bis 72 Zeichen"), "kurzes Passwort → Hinweis");
+  pruefe((await p.textContent("#demo-fehler-passwort")).includes("mindestens 10 Zeichen"), "kurzes Passwort → Hinweis");
+  pruefe((await p.getAttribute("#demo-passwort", "aria-describedby")) === "demo-fehler-passwort demo-regeln", "Passwort: Meldung und Regeln verknüpft");
   pruefe((await p.textContent("#demo-fehler-vorname")) === "" && !(await p.$eval("#demo-formular [name=vorname]", (e) => e.hasAttribute("aria-invalid"))),
     "korrigiertes Feld ohne Meldung");
-  await p.fill("#demo-formular [name=passwort]", "geheim123");
+  await p.fill("#demo-formular [name=passwort]", "passwort123");
+  await p.click("#demo-formular button[type=submit]");
+  pruefe((await p.textContent("#demo-fehler-passwort")).includes("leicht zu erraten"), "häufiges Passwort → Hinweis");
+  await p.fill("#demo-formular [name=passwort]", "Blaue-Lampe-47");
   await p.click("#demo-formular button[type=submit]");
   pruefe((await p.textContent("#demo-fehler-einverstanden")).includes("bestätige"), "ohne Häkchen → Hinweis");
   pruefe(gesendet.length === 0, "nichts gesendet, solange etwas fehlt");
@@ -98,6 +102,12 @@ async function teilDemo(browser) {
   const { aufgabePruefen } = await import("../../supabase/functions/demo/ablauf.js");
   const sha = async (b) => require("crypto").createHash("sha256").update(b).digest("hex");
   pruefe(await aufgabePruefen("mia@example.com", gesendet[0]?.aufgabe, sha), "Rechenaufgabe im Browser gelöst, Funktion erkennt sie an");
+
+  // Meldung mit Feld (z. B. Domain ohne Mail-Empfang) steht direkt unter dem Feld
+  antwort = { status: 400, body: { meldung: "An diese E-Mail-Adresse kann man keine Mails schicken.", feld: "email" } };
+  await p.click("#demo-formular button[type=submit]");
+  await p.waitForFunction(() => document.querySelector("#demo-fehler-email").textContent.includes("keine Mails"));
+  pruefe(await p.evaluate(() => document.activeElement.name === "email") && await p.isHidden("#demo-fehler"), "Meldung des Servers unter dem Feld E-Mail, Fokus dort");
 
   // Erfolg: anmelden und ins Programm
   antwort = { body: { ok: true, organisation_id: "o" } };
@@ -116,6 +126,107 @@ async function teilDemo(browser) {
   await q.keyboard.press("Escape");
   pruefe(!(await q.$("#demo-dialog[open]")), "Escape schließt den Dialog");
   await q.close();
+}
+
+// Das Fenster schließt nur mit X, „Abbrechen“ und Esc; Eingaben bleiben stehen
+async function teilFenster(browser) {
+  const p = await neueSeite(browser, demoDaten());
+  await p.goto(`${WURZEL}#demo`);
+  await p.waitForSelector("#demo-dialog[open]");
+  const offen = () => p.$eval("#demo-dialog", (d) => d.open);
+  await p.fill("#demo-vorname", "Mia");
+  await p.fill("#demo-email", "mia@example.com");
+  const feld = await p.locator("#demo-vorname").boundingBox();
+  const fenster = await p.locator("#demo-dialog").boundingBox();
+
+  await p.mouse.move(feld.x + feld.width / 2, feld.y + feld.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(fenster.x - 60, feld.y + feld.height / 2, { steps: 5 });
+  await p.mouse.up();
+  pruefe(await offen(), "Markieren mit der Maus bis außerhalb: Fenster bleibt offen");
+  await p.mouse.click(fenster.x - 60, 40);
+  pruefe(await offen(), "Klick auf den Hintergrund: Fenster bleibt offen");
+
+  for (const [name, schliessen] of [["Esc", () => p.keyboard.press("Escape")],
+    ["„Abbrechen“", () => p.click("#demo-formular >> text=Abbrechen")], ["X", () => p.click("#demo-formular .v-schliessen")]]) {
+    await schliessen();
+    pruefe(!(await offen()), `${name} schließt das Fenster`);
+    await p.click(".v-held [data-demo]");
+    pruefe((await p.inputValue("#demo-vorname")) === "Mia" && (await p.inputValue("#demo-email")) === "mia@example.com", `${name}: Eingaben sind noch da`);
+  }
+
+  // Auge und Regeln
+  await p.fill("#demo-passwort", "Blaue");
+  const regel = (id) => p.$eval(`#demo-regeln [data-regel="${id}"]`, (e) => e.classList.contains("erfuellt"));
+  pruefe(!(await regel("laenge")) && !(await regel("zeichen")), "Regeln: noch offen");
+  await p.fill("#demo-passwort", "Blaue-Lampe-47");
+  pruefe(await regel("laenge") && await regel("zeichen") && await regel("haeufig"), "Regeln: beim Tippen erfüllt");
+  pruefe((await p.textContent('#demo-regeln [data-regel="laenge"]')).includes("Erfüllt: "), "Regeln: Stand auch als Text für Vorleser");
+  await p.fill("#demo-passwort", "blaulampe1234");
+  await p.fill("#demo-vorname", "Blaulampe");
+  pruefe(!(await regel("haeufig")), "Regeln: ändert sich der Vorname, wird neu geprüft");
+  const auge = p.locator("#demo-formular .auge");
+  pruefe((await auge.getAttribute("aria-label")) === "Passwort anzeigen" && (await auge.getAttribute("type")) === "button", "Auge: Beschriftung und Art");
+  await auge.click();
+  pruefe((await p.getAttribute("#demo-passwort", "type")) === "text" && (await auge.getAttribute("aria-label")) === "Passwort verbergen"
+    && !(await auge.getAttribute("aria-pressed")), "Auge: Passwort sichtbar, nur die Beschriftung wechselt");
+  await p.keyboard.press("Escape");
+  await p.waitForFunction(() => document.querySelector("#demo-passwort").type === "password").catch(() => {});
+  pruefe((await p.getAttribute("#demo-passwort", "type")) === "password", "Fenster zu: Passwort wieder verdeckt");
+  pruefe(p.jsFehler.length === 0, `Fenster: keine JS-Fehler (${p.jsFehler.join("; ")})`);
+  await p.close();
+}
+
+// Mail-Versand an: nach dem Anlegen „Schau in dein Postfach“
+async function teilPostfach(browser) {
+  for (const [geraet, groesse] of [["buero", { width: 1440, height: 900 }], ["handy", { width: 390, height: 844 }], ["ipad", { width: 820, height: 1180 }]]) {
+    for (const thema of ["light", "dark"]) {
+      const resend = [];
+      const p = await neueSeite(browser, demoDaten(), { groesse, handy: geraet !== "buero",
+        funktionen: { demo: () => ({ body: { ok: true, bestaetigung: true } }) },
+        auth: { resend: (b) => { resend.push(b); return { body: {} }; } } });
+      await p.clock.install();
+      await p.goto(`${WURZEL}#demo`);
+      await p.evaluate((t) => document.documentElement.setAttribute("data-theme", t), thema);
+      await p.waitForSelector("#demo-dialog[open]");
+      await p.fill("#demo-vorname", "Mia");
+      await p.fill("#demo-email", "mia@example.com");
+      await p.fill("#demo-passwort", "Blaue-Lampe-47");
+      await p.screenshot({ path: `${OUT}/demo-formular-${geraet}-${thema}.png` });
+      const klein = await p.$$eval("#demo-formular button, #demo-formular .feld input", (k) => k.map((e) => e.getBoundingClientRect())
+        .filter((r) => r.height < 47.5 || r.width < 47.5).length);
+      pruefe(klein === 0, `Demo-Formular ${geraet}: Knöpfe und Felder mindestens 48 px`);
+      await p.check("#demo-formular [name=einverstanden]");
+      await p.click("#demo-formular button[type=submit]");
+      await p.waitForSelector("#demo-postfach:not([hidden])");
+      await p.screenshot({ path: `${OUT}/demo-postfach-${geraet}-${thema}.png` });
+      if (geraet === "buero" && thema === "light") {
+        pruefe(await p.isHidden("#demo-formular") && (await p.evaluate(() => document.activeElement.id)) === "demo-postfach-titel", "Postfach: Formular weg, Fokus auf der Überschrift");
+        pruefe((await p.textContent("#demo-postfach-email")) === "mia@example.com", "Postfach: Adresse sichtbar");
+        pruefe((await p.locator("#demo-dialog").getAttribute("aria-labelledby")) === "demo-postfach-titel", "Postfach: Fenster heißt richtig");
+        pruefe(!p.anfragen.some((a) => a.pfad === "/auth/v1/token"), "Postfach: noch keine Anmeldung");
+        const knopf = p.locator("#demo-mail-erneut button");
+        await knopf.click({ force: true });
+        pruefe(resend.length === 0 && /Wieder möglich in \d+ Sekunden/.test(await p.textContent("#demo-mail-erneut .mail-zaehler")), "erneut senden: eine Minute gesperrt, Zähler sichtbar");
+        pruefe((await p.locator("#demo-mail-erneut .mail-zaehler").getAttribute("aria-hidden")) === "true", "Zähler wird nicht jede Sekunde vorgelesen");
+        await p.clock.runFor(61000);
+        await knopf.click();
+        await p.waitForFunction(() => document.querySelector("#demo-mail-erneut .mail-ansage").textContent.includes("Erledigt"));
+        pruefe(resend.length === 1 && resend[0].type === "signup" && resend[0].email === "mia@example.com", "nach einer Minute: Mail noch einmal angefordert");
+        await p.click("#demo-andere-email");
+        pruefe(await p.isVisible("#demo-formular") && (await p.inputValue("#demo-vorname")) === "Mia"
+          && await p.evaluate(() => document.activeElement.name === "email"), "andere Adresse: Formular mit allen Angaben, Fokus auf E-Mail");
+        await p.goto(`${WURZEL}`);
+        await p.goto(`${ADRESSE}#passwort-vergessen`);
+        await p.waitForSelector('[data-zugang="vergessen"]:not([hidden])');
+        pruefe(true, "Link „Passwort zurücksetzen“ öffnet die richtige Ansicht");
+      } else {
+        pruefe(!(await p.evaluate(() => document.querySelector("#demo-dialog").scrollWidth > document.querySelector("#demo-dialog").clientWidth + 1)), `Postfach ${geraet} ${thema}: nichts abgeschnitten`);
+      }
+      pruefe(p.jsFehler.length === 0, `Postfach ${geraet} ${thema}: keine JS-Fehler (${p.jsFehler.join("; ")})`);
+      await p.close();
+    }
+  }
 }
 
 async function teilProgramm(browser) {
@@ -238,7 +349,7 @@ async function teilProgramm(browser) {
   const server = await starteServer(APP);
   const browser = await chromium.launch();
   try {
-    for (const teil of [teilStartseite, teilDemo, teilProgramm]) await teil(browser);
+    for (const teil of [teilStartseite, teilDemo, teilFenster, teilPostfach, teilProgramm]) await teil(browser);
   } catch (e) {
     pruefe(false, `Abbruch: ${e.message.split("\n").slice(0, 3).join(" | ")}`);
   } finally {

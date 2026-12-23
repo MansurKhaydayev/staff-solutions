@@ -1,6 +1,10 @@
 // Edge Function „demo“: legt von der öffentlichen Startseite aus eine Demo-Firma für 7 Tage an
 // und löscht abgelaufene Demos. Ohne Anmeldung aufrufbar (verify_jwt = false), darum prüft sie selbst:
-// Eingaben, Lockfeld für Programme, Rechenaufgabe im Browser, Höchstzahl pro Tag und pro Anschluss (in der Datenbank).
+// Eingaben, Lockfeld für Programme, Rechenaufgabe im Browser, ob die Domain der E-Mail Mails empfangen kann,
+// Höchstzahl pro Tag und pro Anschluss (in der Datenbank).
+// Aktionen: {} = Demo anlegen, "status" = ist der Mail-Versand an?, "starten" = Demo-Firma nach der bestätigten
+// E-Mail anlegen (nur mit dem Token der angemeldeten Person), "aufraeumen" = abgelaufene Demos löschen.
+// Schalter: Geheimnis MAIL_VERSAND = an → erst E-Mail bestätigen, dann entsteht die Firma. Alles andere = aus.
 // Das Aufräumen braucht den geheimen Wert aus dem Vault „demo_aufraeumen“ (Kopfzeile x-demo-aufraeumen),
 // geprüft von der Datenbank (Migration 049).
 // Nach dem Anlegen bekommen alle, die schon arbeiten, eine fertige Akte (Migration 050: demo_akten_plan,
@@ -13,6 +17,9 @@ const URL_ = Deno.env.get("SUPABASE_URL")!;
 const DIENST = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 // Freiwilliges Geheimnis: DEMO_HMAC_SCHLUESSEL – nur für den Prüfwert der Adresse; fehlt er, wird der Dienst-Schlüssel genommen
 const HMAC = Deno.env.get("DEMO_HMAC_SCHLUESSEL") || DIENST;
+const MAIL_VERSAND = (Deno.env.get("MAIL_VERSAND") || "").trim().toLowerCase() === "an";
+// DNS-Dienst der Stiftung Quad9 (Schweiz), Adresse ohne Sperrliste. Verlangt HTTP/2 (macht fetch von selbst).
+const DNS_DIENST = "https://dns10.quad9.net/dns-query";
 const BUCKET = "personalakte";
 
 const CORS = {
@@ -39,16 +46,66 @@ const abh = {
     try { return (await rpcAlsDienst("demo_aufraeumen_erlaubt", { p_schluessel: schluessel })) === true; }
     catch (e) { console.error(`Aufräum-Prüfung: ${(e as Error).message}`); return false; }
   },
-  benutzerAnlegen: async (email: string, passwort: string, vorname: string) => {
+  mailVersand: MAIL_VERSAND,
+  dnsFragen: async (bytes: Uint8Array, frist: AbortSignal) => {
+    const r = await fetch(DNS_DIENST, {
+      method: "POST", headers: { "Content-Type": "application/dns-message", Accept: "application/dns-message" }, body: bytes, signal: frist,
+    });
+    if (!r.ok) throw new Error(`DNS-Dienst antwortet mit ${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
+  },
+  benutzerAnlegen: async (n: { email: string; passwort: string; vorname: string; firma: string; bestaetigt: boolean }) => {
     const r = await fetch(`${URL_}/auth/v1/admin/users`, {
       method: "POST", headers: { ...dienstKopf, "Content-Type": "application/json" },
-      // app_metadata kann nur der Dienst-Schlüssel setzen: daran erkennt das Aufräumen Demo-Zugänge
-      body: JSON.stringify({ email, password: passwort, email_confirm: true, user_metadata: { vorname }, app_metadata: { demo: true } }),
+      body: JSON.stringify({
+        email: n.email, password: n.passwort, email_confirm: n.bestaetigt,
+        // Der Firmenname wird nur gemerkt, bis die Firma nach der Bestätigung entsteht
+        user_metadata: n.bestaetigt ? { vorname: n.vorname } : { vorname: n.vorname, firma: n.firma },
+        // app_metadata kann nur der Dienst-Schlüssel setzen: daran erkennt das Aufräumen Demo-Zugänge.
+        // demo_gestartet: Dieser Zugang hat seine eine Demo schon bekommen (siehe demoStarten).
+        app_metadata: n.bestaetigt ? { demo: true, demo_gestartet: true } : { demo: true },
+      }),
     });
     const d = await r.json().catch(() => null);
-    if (r.status === 422 && /already|exists|registered/i.test(JSON.stringify(d))) return { vorhanden: true };
-    if (!r.ok) throw new Meldung(d?.msg || d?.message || "Der Zugang konnte nicht angelegt werden.");
+    const code = d?.error_code || d?.code;
+    if (["email_exists", "user_already_exists"].includes(code)
+      || (r.status === 422 && /already|exists|registered/i.test(JSON.stringify(d)))) return { vorhanden: true };
+    if (code === "weak_password") throw new Meldung("Dieses Passwort ist zu einfach. Bitte wähle ein anderes.", { feld: "passwort" });
+    if (["email_address_invalid", "validation_failed"].includes(code)) throw new Meldung("Bitte gib eine gültige E-Mail-Adresse ein.", { feld: "email" });
+    if (!r.ok) {
+      console.error(`Zugang nicht angelegt (${r.status} ${code ?? ""})`);
+      throw new Meldung("Der Zugang konnte nicht angelegt werden. Bitte versuche es später noch einmal.");
+    }
     return { id: d.id };
+  },
+  // Bestätigungs-Mail über Supabase Auth (Vorlage „Confirm sign up“, siehe docs/mail-versand-einrichten.md)
+  mailSenden: async (email: string) => {
+    const r = await fetch(`${URL_}/auth/v1/resend`, {
+      method: "POST", headers: { ...dienstKopf, "Content-Type": "application/json" }, body: JSON.stringify({ type: "signup", email }),
+    });
+    if (!r.ok) {
+      const d = await r.json().catch(() => null);
+      throw new Error(`Mail nicht verschickt (${r.status} ${d?.error_code || d?.code || ""})`);
+    }
+  },
+  // Wem gehört das Token? Fragt Supabase Auth (prüft Unterschrift, Ablauf und Abmeldung). null = ungültig
+  benutzerVonToken: async (token: string) => {
+    const r = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: DIENST, Authorization: `Bearer ${token}` } });
+    if ([401, 403, 404].includes(r.status)) return null;
+    if (!r.ok) throw new Error(`Zugang nicht geprüft (${r.status})`);
+    return await r.json();
+  },
+  hatFirma: async (id: string) => {
+    const r = await fetch(`${URL_}/rest/v1/profil?select=user_id&user_id=eq.${encodeURIComponent(id)}`, { headers: dienstKopf });
+    if (!r.ok) throw new Error(`Profil nicht gelesen (${r.status})`);
+    return (await r.json()).length > 0;
+  },
+  alsGestartetMerken: async (id: string) => {
+    const r = await fetch(`${URL_}/auth/v1/admin/users/${id}`, {
+      method: "PUT", headers: { ...dienstKopf, "Content-Type": "application/json" },
+      body: JSON.stringify({ app_metadata: { demo: true, demo_gestartet: true } }),
+    });
+    if (!r.ok) throw new Error(`Status ${r.status}`);
   },
   // Adresse nur als HMAC mit geheimem Schlüssel und Tagesdatum: nicht zurückrechenbar, nicht über Tage verknüpfbar
   ipHash: async (ip: string) => {
@@ -88,6 +145,7 @@ Deno.serve(async (req) => {
   let daten = {};
   try { daten = await req.json(); } catch { /* leer */ }
   const schluessel = req.headers.get("x-demo-aufraeumen");
-  const { status, body } = await bearbeiten({ daten, ip, schluessel }, abh);
+  const authorization = req.headers.get("authorization");
+  const { status, body } = await bearbeiten({ daten, ip, schluessel, authorization }, abh);
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 });
