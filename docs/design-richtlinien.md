@@ -47,4 +47,24 @@ Hier trägt der `web-designer` ein, was er bei anderer Software und in aktuellen
 Design-Richtlinien gesehen hat: Datum, Quelle, was gut gelöst ist, ob und wie es zu
 Staff-Solutions passt.
 
-_Noch keine Einträge._
+### 23.12.2026: Anmeldung, Demo-Zugang und Passwort
+
+Gelesen wurden Hilfeseiten und Richtlinien, nicht die Anmeldefenster selbst.
+
+| Quelle | Was dort steht | Für Staff-Solutions |
+|---|---|---|
+| [Personio](https://support.personio.de/hc/en-us/articles/360000551265) | „Passwort vergessen“ per Mail, Mail erneut senden, 10 bis 128 Zeichen mit Buchstabe, Zahl und Sonderzeichen; nach dem Zurücksetzen überall abgemeldet | Übernehmen, aber ohne Pflicht zum Sonderzeichen |
+| [Lexware Office](https://help.lexware.de/de-form/articles/837905-registrierung-nicht-moglich-so-findest-du-die-passende-losung) | Bestätigungslink per Mail, Hinweis auf den Spam-Ordner; bei falscher Adresse neu registrieren | Übernehmen, zusätzlich „Andere E-Mail-Adresse verwenden“ |
+| [Lexware Office, zweite Stufe](https://help.lexware.de/de-form/articles/548445-die-anmeldung-in-zwei-schritten-zwei-faktor-authentifizierung) | Freiwillig: App-Bestätigung oder Code, Ersatzcode, 90 Tage merken | Später, zuerst für das Büro |
+| [sevdesk](https://hilfe.sevdesk.de/de/knowledge/passwort-%C3%A4ndern), [Factorial](https://help.factorialhr.com/en_US/como-recuperar-ou-alterar-sua-senha), [Kenjo](https://help.kenjo.io/en/articles/597807-set-up-password-policy-settings) | Mindestens 10, 12 und 8 Zeichen, jeweils mit Groß- und Kleinbuchstaben und Zahl | 10 Zeichen sind marktüblich |
+| [NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html) und [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) | Ohne zweite Stufe 15 Zeichen, keine Pflicht zu bestimmten Zeichenarten; NIST: Sperrliste, kein regelmäßiger Wechsel | Unsere Regel weicht ab. Sperrliste ist wichtiger als Sonderzeichen; lange Sätze empfehlen |
+| [OWASP, Passwort vergessen](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) | Immer dieselbe Antwort, Link nur einmal gültig und mit Ablauf, danach Info-Mail, nicht automatisch anmelden | Übernehmen |
+| [GOV.UK, Passwortfeld](https://design-system.service.gov.uk/components/password-input/) und [E-Mail bestätigen](https://design-system.service.gov.uk/patterns/confirm-an-email-address/) | Anzeigen-Knopf, Einfügen erlauben; Adresse anzeigen, erneut senden, abgelaufene Links erklären | Übernehmen |
+| [WCAG 2.2, 3.3.8](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html) | Einfügen und Passwort-Manager nicht blockieren | Pflicht |
+| [Nielsen Norman Group](https://www.nngroup.com/articles/password-creation/) | Regeln die ganze Zeit sichtbar, Passwort anzeigbar | Übernehmen |
+
+### 23.12.2026: Startseite und Programm im selben Stil?
+
+- Die [Nielsen Norman Group](https://www.nngroup.com/articles/consistency-and-standards/) empfiehlt gleiche Muster innerhalb eines Produkts und einer Produktfamilie.
+- [Personio](https://www.personio.de/) und [sevdesk](https://sevdesk.de/) zeigen auf der Startseite Bilder des eigenen Programms. Farben ließen sich nicht vergleichen.
+- **Vorschlag, noch nicht von Mansur entschieden:** eine Marke, zwei Lautstärken. Logo, Schrift, Farben, Knöpfe und Felder gleich; auf der Startseite mehr Weißraum, größere Schrift und wechselnde Abschnittsflächen.
