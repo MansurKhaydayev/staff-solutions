@@ -130,6 +130,35 @@
     </div>
   </main>
 
+  <!-- Passwort ändern (Knopf in der Seitenleiste). Schließt nur mit X, „Abbrechen“ oder Esc -->
+  <dialog class="v-dialog passwort-dialog" id="passwort-dialog" aria-labelledby="pw-titel">
+    <form class="zugang" id="passwort-formular" novalidate>
+      <div class="dialog-kopf">
+        <h2 id="pw-titel">Passwort ändern</h2>
+        <button type="button" class="dialog-schliessen" data-passwort-schliessen aria-label="Schließen">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="anmelde-text">Danach wirst du auf allen anderen Geräten abgemeldet.</p>
+      <!-- Nur für Passwort-Manager: zu welchem Zugang das Passwort gehört -->
+      <input type="email" name="email" autocomplete="username" aria-label="E-Mail" hidden>
+      <div class="feld">
+        <label for="pw-aktuell">Aktuelles Passwort</label>
+        <div class="passwort-zeile"><input type="password" id="pw-aktuell" name="aktuell" autocomplete="current-password" data-meldung="pw-aktuell-fehler" required></div>
+        <small class="feld-fehler" id="pw-aktuell-fehler"></small>
+      </div>
+      <div class="feld">
+        <label for="pw-neu">Neues Passwort</label>
+        <div class="passwort-zeile"><input type="password" id="pw-neu" name="neu" autocomplete="new-password" data-hilfe="pw-regeln" data-meldung="pw-neu-fehler" aria-describedby="pw-regeln" required></div>
+        <small class="feld-fehler" id="pw-neu-fehler"></small>
+        <ul class="passwort-regeln" id="pw-regeln"></ul>
+      </div>
+      <p class="fehler" id="pw-fehler" role="alert" hidden></p>
+      <button type="submit" class="knopf knopf-haupt">Passwort speichern</button>
+      <button type="button" class="knopf knopf-leise" data-passwort-schliessen>Abbrechen</button>
+    </form>
+  </dialog>
+
   <!-- Programm -->
   <div id="ansicht-programm" hidden>
     <header class="kopf">
@@ -159,6 +188,10 @@
       <div class="kopf-unten">
         <span class="demo-hinweis" id="demo-hinweis" hidden></span>
         <span class="wer" id="wer"></span>
+        <div class="passwort-platz">
+          <button type="button" class="link-knopf" id="passwort-aendern" aria-haspopup="dialog">Passwort ändern</button>
+          <p id="passwort-status" role="status"></p>
+        </div>
         <button type="button" class="knopf knopf-leise" id="abmelden">Abmelden</button>
       </div>
       </div>

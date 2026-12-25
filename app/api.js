@@ -42,7 +42,14 @@ async function holen(url, optionen) {
   }
 }
 
+// 401 heißt: Die Sitzung dieser Anfrage gilt nicht mehr. Kommt die Antwort verspätet, kann inzwischen eine neue
+// gemerkt sein (Passwort geändert, neu angemeldet); die bleibt.
+function sitzungAbgelaufen(meine) {
+  if (meine && sitzung === meine) merken(null);
+}
+
 async function anfrage(pfad, { methode = "GET", koerper, kopf = {} } = {}) {
+  const meine = sitzung;
   const antwort = await holen(SUPABASE_URL + pfad, {
     method: methode,
     headers: {
@@ -62,7 +69,7 @@ async function anfrage(pfad, { methode = "GET", koerper, kopf = {} } = {}) {
   try { daten = text ? JSON.parse(text) : null; } catch { lesbar = false; }   // z. B. Fehlerseite eines Zwischen-Servers
   if (antwort.ok && !lesbar) throw new ApiFehler(STOERUNG, 0);
   if (!antwort.ok) {
-    if (antwort.status === 401 && sitzung) merken(null);
+    if (antwort.status === 401) sitzungAbgelaufen(meine);
     // Unter 500 kommt der Text aus unserer Datenbank und ist für Menschen geschrieben, ab 500 ist es Technik
     const meldung = (antwort.status < 500 && (daten?.message || daten?.msg || daten?.error_description)) || STOERUNG;
     throw new ApiFehler(meldung, antwort.status, daten?.error_code || daten?.code);
@@ -123,8 +130,36 @@ export async function passwortLinkEinloesen(schluessel, gilt = immer) {
   return s;
 }
 export const passwortSetzen = (token, passwort) => authAnfrage("user", { password: passwortNormal(passwort) }, { methode: "PUT", token });
-// bereich: "global" = auf allen Geräten, "local" = nur diese Sitzung
+// bereich: "global" = auf allen Geräten, "local" = nur diese Sitzung, "others" = alle außer dieser
 export const sitzungBeenden = (token, bereich) => authAnfrage(`logout?scope=${bereich}`, null, { token });
+
+// Angemeldete Person ändert ihr eigenes Passwort. Das aktuelle wird geprüft, indem es eine frische Sitzung holt; nur mit
+// ihr wird das neue gesetzt. Supabase beendet beim Setzen alle anderen Sitzungen, auch die bisherige hier. Darum wird
+// danach die frische gemerkt. gilt(): Vor dem Setzen kann noch abgebrochen werden.
+// Rückgabe: { andereAbgemeldet } oder null, wenn abgebrochen wurde oder inzwischen jemand anderes (oder niemand)
+// angemeldet ist. Fehler tragen schritt = "pruefen" oder "setzen"; die bisherige Sitzung bleibt dann.
+export async function passwortAendern(aktuell, neu, gilt = immer) {
+  const vorher = sitzung;
+  // Nach etwa einer Stunde ist die Anmeldung abgelaufen, das Programm ist aber noch zu sehen
+  if (!vorher?.user?.email) throw new ApiFehler("Keine Sitzung", 401, "keine_sitzung");
+  const nochDieselbe = () => sitzung === vorher;
+  const amSchritt = (schritt) => (fehler) => { fehler.schritt = schritt; throw fehler; };
+  const frisch = await authAnfrage("token?grant_type=password", { email: emailNormal(vorher.user.email), password: passwortNormal(aktuell) })
+    .then((s) => { if (!s?.access_token) throw new ApiFehler(STOERUNG, 0); return s; })
+    .catch(amSchritt("pruefen"));
+  if (!gehoertNochDazu(frisch, () => nochDieselbe() && gilt())) return null;
+  try {
+    await passwortSetzen(frisch.access_token, neu);
+  } catch (fehler) {
+    sitzungBeenden(frisch.access_token, "local").catch(() => {});
+    amSchritt("setzen")(fehler);
+  }
+  // Das Setzen beendet die anderen Sitzungen schon; hier noch einmal ausdrücklich, damit wir es sicher sagen können
+  const andereAbgemeldet = await sitzungBeenden(frisch.access_token, "others").then(() => true, () => false);
+  if (!gehoertNochDazu(frisch, nochDieselbe)) return null;
+  merken(frisch);
+  return { andereAbgemeldet };
+}
 
 export async function abmelden() {
   try {
@@ -194,6 +229,7 @@ export async function dateiLink(pfad, herunterladen = false) {
 // Unterschriftsmappe: die Edge Function erzeugt das PDF und legt es ab.
 // Fehler mit fehler.frist = true heißen: Dienstantritt zu knapp, Grund für dringende Anmeldung nötig.
 export async function mappe(aktion, daten) {
+  const meine = sitzung;
   let antwort;
   try {
     antwort = await fetch(`${SUPABASE_URL}/functions/v1/mappe`, {
@@ -207,7 +243,7 @@ export async function mappe(aktion, daten) {
   let d = null;
   try { d = await antwort.json(); } catch { /* leer */ }
   if (!antwort.ok) {
-    if (antwort.status === 401 && sitzung) merken(null);
+    if (antwort.status === 401) sitzungAbgelaufen(meine);
     const f = new ApiFehler(d?.meldung || d?.message || "Das Ablegen hat nicht geklappt.", antwort.status);
     f.frist = Boolean(d?.frist);
     throw f;
@@ -217,6 +253,7 @@ export async function mappe(aktion, daten) {
 
 // Personalanalyse als PDF: die Edge Function prüft das Recht, vermerkt den Download und liefert die Datei.
 export async function analysePdf(daten) {
+  const meine = sitzung;
   let antwort;
   try {
     antwort = await fetch(`${SUPABASE_URL}/functions/v1/analyse`, {
@@ -230,7 +267,7 @@ export async function analysePdf(daten) {
   if (!antwort.ok) {
     let d = null;
     try { d = await antwort.json(); } catch { /* leer */ }
-    if (antwort.status === 401 && sitzung) merken(null);
+    if (antwort.status === 401) sitzungAbgelaufen(meine);
     throw new ApiFehler(d?.meldung || d?.message || "Das PDF konnte nicht erstellt werden.", antwort.status);
   }
   const name = /filename="([^"]+)"/.exec(antwort.headers.get("content-disposition") || "")?.[1] || "Personalanalyse.pdf";

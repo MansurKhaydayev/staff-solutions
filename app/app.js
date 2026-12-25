@@ -15,6 +15,7 @@ import { statusEtikett, imDienst } from "./akte_austritt.js";
 import { fehlerzeilenAnlegen, feldMeldungSetzen } from "./feldfehler.js";
 import { sucheEinrichten, normalisieren } from "./suche.js";
 import { csvAus, exportDateiname } from "./export.js";
+import { passwortAendernEinrichten, passwortDialogBeenden } from "./passwort_aendern.js";
 import { anmeldeFehler, demoVorbereiten, linkAusAdresse, passwoerterLeeren, zugangEinrichten, zugangZeigen } from "./zugang.js";
 
 const $ = (sel) => document.querySelector(sel);
@@ -47,6 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Ein Link aus einer Mail hat Vorrang: ein noch laufender Start darf ihn nicht überdecken
   zugangEinrichten({ start, abmelden, anmeldungZeigen: () => { startLauf++; personVergessen(); ansicht("anmeldung"); } });
   $("#abmelden").addEventListener("click", abmelden);
+  passwortAendernEinrichten();
   menueEinrichten();
   const gruss = $("#tagesgruss");
   if (gruss) gruss.textContent = tagesgruss();
@@ -137,7 +139,9 @@ function demoHinweisZeigen(bis) {
 function ansicht(name) {
   $("#ansicht-anmeldung").hidden = name !== "anmeldung";
   $("#ansicht-programm").hidden = name !== "programm";
-  if (name === "anmeldung") zugangZeigen("anmelden", null);
+  if (name !== "anmeldung") return;
+  passwortDialogBeenden();
+  zugangZeigen("anmelden", null);
 }
 
 // ------------------------------------------------------------------ Abmelden (Anmelden: zugang.js)
