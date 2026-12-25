@@ -1,6 +1,6 @@
 # Design-Richtlinien von Staff-Solutions
 
-Gepflegt vom `web-designer`. Stand: 20.12.2026.
+Gepflegt vom `web-designer`. Stand: 25.12.2026.
 Diese Seite ist die Messlatte für jede Änderung, die man in der App sieht.
 Die Farben selbst stehen als Variablen oben in `app/style.css`; hier steht, wie sie
 eingesetzt werden und warum.
@@ -24,9 +24,9 @@ eingesetzt werden und warum.
 | Fokus | Gut sichtbarer Fokusrahmen |
 | Transparenz | Bei `prefers-reduced-transparency` oder Geräten ohne Unschärfe feste Karten |
 | Unschärfe | Karten, Tabellen, Reiter und Knöpfe in der Seite nur durchscheinend (mit Farbverstärkung `saturate`), **ohne** `blur`. Grund: Chrome und Edge unter Windows zeichnen bei Unschärfe beim Darüberfahren mit der Maus helle senkrechte Streifen. Unschärfe nur bei Leisten, unter denen Inhalt durchläuft (z. B. feste Leiste oben auf der Startseite) und beim Hintergrund von Dialogen. Die Lichtflecken im Hintergrund liegen auf einer einzigen Fläche über das ganze Fenster (wird getestet) |
-| Bewegung | `prefers-reduced-motion` wird beachtet, nur kleine Übergänge |
+| Bewegung | `prefers-reduced-motion` wird beachtet, nur kleine Übergänge. Ausnahme nur für die öffentliche Startseite (`index.html`): 3D-Bühne und Effekte beim Scrollen (`buehne.css`, `buehne.js`). Auch dort bewegt sich nichts endlos von selbst, animiert werden nur `transform` und `opacity`, und im ruhigen Modus wechselt alles sofort |
 | Unterschrift | Unterschriftsfeld fest weiß, volle Breite, mindestens 180 px hoch |
-| Dunkelmodus | Folgt dem Gerät, eigene dunkle Palette |
+| Dunkelmodus | Folgt dem Gerät, eigene dunkle Palette. Ausnahme: Die Bühne oben auf der öffentlichen Startseite ist immer dunkel und hat eigene helle Schriftfarben (`--b-…` in `buehne.css`) |
 | Form | Karten 26 bis 30 px Rundung, Knöpfe als Pillen, Felder 16 px Rundung |
 | Schrift | Plus Jakarta Sans, vom eigenen Server (`app/schrift/`), nie von Google oder anderen fremden Servern |
 
