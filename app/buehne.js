@@ -208,8 +208,12 @@ function buehneStarten() {
     a.nick.ziel = a.ruheNick;
     starten();
   }
+  function heimkehrPlanen(a) {                       // in der normalen Ansicht soll der Bildschirm nicht verdreht stehen bleiben
+    clearTimeout(heimkehr);
+    if (!ist3d) heimkehr = setTimeout(() => { if (!ist3d && !zug) heimdrehen(a); }, 2500);
+  }
   innen.addEventListener("pointerdown", (e) => {
-    if (!e.isPrimary) { zug = null; szene.classList.remove("v-zieht"); return; }   // zweiter Finger: vergrößern, nicht drehen
+    if (!e.isPrimary) { if (zug) heimkehrPlanen(zug.a); zug = null; szene.classList.remove("v-zieht"); return; }   // zweiter Finger: vergrößern, nicht drehen
     if (e.button || e.target.closest("button, a") || !(ist3d || e.target.closest(".v-szene"))) return;
     clearTimeout(heimkehr);
     const a = ansichten[aktiv];
@@ -236,9 +240,7 @@ function buehneStarten() {
     const [t0, x0] = zug.spur[0], [t1, x1] = zug.spur[zug.spur.length - 1];
     const steht = e.timeStamp - t1 > 90;             // vor dem Loslassen angehalten: kein Nachlauf
     if (zug.zieht && !ruhig.matches && !steht && t1 > t0) zug.a.gier.ziel += begrenzt(((x1 - x0) / (t1 - t0)) * 110, -200, 200);
-    // In der normalen Ansicht soll der Bildschirm nicht verdreht stehen bleiben
-    const { a, zieht } = zug;
-    if (zieht && !ist3d) heimkehr = setTimeout(() => { if (!ist3d && !zug) heimdrehen(a); }, 2500);
+    heimkehrPlanen(zug.a);
     zug = null;
     szene.classList.remove("v-zieht");
     starten();
@@ -262,9 +264,11 @@ function buehneStarten() {
     a.mitte = { x: h.left + h.width / 2 - (s.left + geraet.offsetLeft), y: (oben + unten) / 2 - (s.top + geraet.offsetTop), gross };
     a.el.style.setProperty("--gross", gross.toFixed(4));
   }
+  let wunschNr = 0;
   async function dreiD(an, fokus = true) {
+    const wunsch = ++wunschNr;
     for (let w; an && w !== wechsel;) { w = wechsel; await w; }   // auch auf einen Wechsel warten, der inzwischen dazukam
-    if (an === ist3d) return;
+    if (an === ist3d || wunsch !== wunschNr) return;              // inzwischen abgebrochen
     ist3d = an;
     clearTimeout(heimkehr);
     document.body.classList.toggle("v-fest", an);
@@ -290,12 +294,16 @@ function buehneStarten() {
     schirmKnopf();
   });
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") wunschNr++;             // auch ein Öffnen abbrechen, das noch auf ein Bild wartet
     if (!ist3d || e.altKey || e.ctrlKey || e.metaKey || document.querySelector("#demo-dialog")?.open) return;
     if (e.key === "Escape") dreiD(false);
     else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); drehen(e.key === "ArrowLeft" ? -15 : 15); }
   });
   // Wer oben auf das Logo oder einen Abschnitt tippt, verlässt die 3D-Ansicht
-  document.querySelector(".v-leiste").addEventListener("click", (e) => { if (ist3d && e.target.closest("a:not([data-demo])")) dreiD(false, false); });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest(".v-leiste a, .v-sprung, [data-demo]")) wunschNr++;
+    if (ist3d && e.target.closest(".v-leiste a:not([data-demo]), .v-sprung")) dreiD(false, false);
+  });
   addEventListener("beforeprint", () => { if (ist3d) { dreiD(false, false); drei.sofort(); bild(performance.now()); } });
   addEventListener("resize", () => { if (ist3d) ausmessen(); ansichten.filter((a) => !a.el.hidden).forEach(zeichnen); });
 

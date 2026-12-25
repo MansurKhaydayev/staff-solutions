@@ -213,9 +213,23 @@ async function teilDreiD(browser) {
   const start = await gier(q);
   const m = await q.$eval(".v-szene", (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await q.mouse.move(m.x, m.y); await q.mouse.down(); await q.mouse.move(m.x + 220, m.y, { steps: 6 }); await q.mouse.up();
+  await q.waitForTimeout(300); await q.mouse.down(); await q.mouse.up();   // ein bloßes Antippen danach darf das nicht verhindern
   await q.waitForTimeout(4500); await ruhe(q);
   pruefe(Math.abs(((await gier(q)) - start) % 360) < 12, `nach dem Ziehen zurück in die Ruhelage (${start} → ${await gier(q)})`);
   await q.close();
+
+  // Bild lädt noch: Esc oder ein Link oben bricht das vorgemerkte Öffnen ab
+  for (const abbruch of ["Esc", "Fragen"]) {
+    const l = await neueSeite(browser, demoDaten(), { groesse: BUERO });
+    await l.route("**/bilder/team-*", () => {});
+    await l.goto(WURZEL);
+    await l.waitForSelector(".v-wand", { state: "attached" });
+    await l.click("#wahl-team"); await l.click("#drei-d-oeffnen");
+    if (abbruch === "Esc") await l.keyboard.press("Escape"); else await l.click('.v-leiste a[href="#fragen"]');
+    await l.waitForTimeout(2500);
+    pruefe(!(await l.isVisible(".v-steuerung")) && !(await l.$(".v-fest")), `${abbruch} bricht das vorgemerkte Öffnen der 3D-Ansicht ab`);
+    await l.close();
+  }
 }
 
 async function teilGroessen(browser) {
