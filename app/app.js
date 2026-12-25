@@ -15,6 +15,7 @@ import { statusEtikett, imDienst } from "./akte_austritt.js";
 import { fehlerzeilenAnlegen, feldMeldungSetzen } from "./feldfehler.js";
 import { sucheEinrichten, normalisieren } from "./suche.js";
 import { csvAus, exportDateiname } from "./export.js";
+import { anmeldeFehler, demoVorbereiten, linkAusAdresse, passwoerterLeeren, zugangEinrichten, zugangZeigen } from "./zugang.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -43,7 +44,8 @@ let absendenVersucht = false;
 // ------------------------------------------------------------------ Start
 
 document.addEventListener("DOMContentLoaded", () => {
-  $("#anmelde-formular").addEventListener("submit", anmelden);
+  // Ein Link aus einer Mail hat Vorrang: ein noch laufender Start darf ihn nicht überdecken
+  zugangEinrichten({ start, abmelden, anmeldungZeigen: () => { startLauf++; personVergessen(); ansicht("anmeldung"); } });
   $("#abmelden").addEventListener("click", abmelden);
   menueEinrichten();
   const gruss = $("#tagesgruss");
@@ -71,28 +73,45 @@ document.addEventListener("DOMContentLoaded", () => {
   filter.addEventListener("input", listeZeigen);
   filter.addEventListener("change", listeZeigen);
 
-  window.addEventListener("hashchange", seiteZeigen);
-  start();
+  window.addEventListener("hashchange", () => {
+    if (linkAusAdresse()) return;
+    if (!$("#ansicht-programm").hidden) seiteZeigen();   // vor der Anmeldung gibt es keine Seiten
+  });
+  if (!linkAusAdresse()) start();
 });
 
-async function start() {
+let startLauf = 0;
+
+// vorbereitet = true: Die Demo-Firma wurde gerade angelegt (nicht noch einmal versuchen)
+async function start(vorbereitet = false) {
+  const lauf = ++startLauf;
+  const ueberholt = () => lauf !== startLauf;
   if (!api.angemeldet()) return ansicht("anmeldung");
   try {
     const demoBis = await demoEnde();
+    if (ueberholt()) return;
+    if (!api.angemeldet()) return ansicht("anmeldung");   // Sitzung ist inzwischen abgelaufen
     if (demoBis && demoBis <= new Date()) {
       await api.abmelden().catch(() => {});
-      zeigeAnmeldeFehler(`Deine Demo ist am ${demoBis.toLocaleDateString("de-AT")} abgelaufen. ` +
+      anmeldeFehler(`Deine Demo ist am ${demoBis.toLocaleDateString("de-AT")} abgelaufen. ` +
         "Die Demo-Firma wird gelöscht. Für einen echten Zugang melde dich bitte bei uns.");
       return ansicht("anmeldung");
     }
     await stammdatenLaden();
+    if (ueberholt()) return;
     stand.demoBis = demoBis;   // Startseite zeigt in Demos, wo man die Mappe ausprobieren kann
     demoHinweisZeigen(demoBis);
     ansicht("programm");
     seiteZeigen();
   } catch (fehler) {
+    if (ueberholt()) return;
     if (fehler.status === 401) return ansicht("anmeldung");
-    zeigeAnmeldeFehler(fehler.message);
+    // E-Mail bestätigt, aber noch keine Demo-Firma (app_metadata setzt nur der Server)
+    if (fehler.code === "kein_profil" && !vorbereitet && api.benutzer()?.app_metadata?.demo === true) {
+      ansicht("anmeldung");
+      return demoVorbereiten();
+    }
+    anmeldeFehler(fehler.message);
     ansicht("anmeldung");
   }
 }
@@ -118,41 +137,23 @@ function demoHinweisZeigen(bis) {
 function ansicht(name) {
   $("#ansicht-anmeldung").hidden = name !== "anmeldung";
   $("#ansicht-programm").hidden = name !== "programm";
+  if (name === "anmeldung") zugangZeigen("anmelden", null);
 }
 
-// ------------------------------------------------------------------ Anmeldung
+// ------------------------------------------------------------------ Abmelden (Anmelden: zugang.js)
 
-async function anmelden(ereignis) {
-  ereignis.preventDefault();
-  const daten = new FormData(ereignis.target);
-  const knopf = ereignis.target.querySelector("button");
-  $("#anmelde-fehler").hidden = true;
-  knopf.disabled = true;
-  try {
-    await api.anmelden(String(daten.get("email")).trim(), daten.get("passwort"));
-    await start();
-  } catch (fehler) {
-    zeigeAnmeldeFehler(fehler.status === 400
-      ? "E-Mail oder Passwort stimmen nicht."
-      : `Anmeldung nicht möglich: ${fehler.message}`);
-  } finally {
-    knopf.disabled = false;
-  }
-}
-
-function zeigeAnmeldeFehler(text) {
-  const el = $("#anmelde-fehler");
-  el.textContent = text;
-  el.hidden = false;
-}
-
-async function abmelden() {
-  await api.abmelden().catch(() => {});
-  // die nächste Person sieht nichts von der vorigen (Liste, Export, Suche)
+// Die nächste Person sieht nichts von der vorigen (Liste, Export, Suche)
+function personVergessen() {
   stand.liste = [];
   stand.angezeigt = null;
   stand.listeGeladenAm = 0;
   sucheZuruecksetzen();
+}
+
+async function abmelden() {
+  await api.abmelden().catch(() => {});
+  personVergessen();
+  passwoerterLeeren();
   location.hash = "";
   ansicht("anmeldung");
 }
@@ -163,7 +164,7 @@ async function stammdatenLaden() {
   const user = api.benutzer();
   const profile = await api.lesen("profil", `select=*&user_id=eq.${user.id}`);
   if (!profile.length) {
-    throw new api.ApiFehler("Dein Zugang ist noch keiner Firma zugeordnet. Bitte das Personalbüro, dir eine Rolle zu geben.", 403);
+    throw new api.ApiFehler("Dein Zugang ist noch keiner Firma zugeordnet. Bitte das Personalbüro, dir eine Rolle zu geben.", 403, "kein_profil");
   }
   stand.profil = profile[0];
 
