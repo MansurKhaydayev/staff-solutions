@@ -262,6 +262,29 @@ export function aktenPdf(z) {
   ]);
 }
 
+// ------------------------------------------------------------------ Zugangscode
+
+// Groß und klein, Leerzeichen und Bindestriche sind egal
+export const codeNormal = (code) => String(code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+export const CODE_MIN = 8;
+
+// Liste aus dem Geheimnis DEMO_ZUGANGSCODE (mehrere mit Komma). Zu kurze Codes gelten nicht, sie wären leicht zu erraten.
+export const codesLesen = (text) => String(text ?? "").split(",").map(codeNormal).filter((c) => c.length >= CODE_MIN);
+
+// Kein Code hinterlegt: Es kann niemand eine Demo anlegen. Verglichen werden Prüfwerte, damit die Dauer nichts verrät.
+async function codePruefen(eingabe, abh) {
+  const codes = abh.zugangscodes || [];
+  if (!codes.length) {
+    abh.log?.("DEMO_ZUGANGSCODE fehlt oder ist zu kurz: keine Demo möglich");
+    throw new Meldung("Im Moment kann keine Demo angelegt werden. Bitte melde dich bei uns.");
+  }
+  const wert = (c) => abh.sha256(new TextEncoder().encode(c));
+  const gesucht = await wert(codeNormal(eingabe));
+  if (!(await Promise.all(codes.map(wert))).includes(gesucht)) {
+    throw new Meldung("Dieser Zugangscode stimmt nicht. Bitte prüfe ihn noch einmal.", { feld: "code" });
+  }
+}
+
 // ------------------------------------------------------------------ Kleines PNG ohne Bibliothek
 
 const CRC_TABELLE = Array.from({ length: 256 }, (_, n) => {
@@ -387,6 +410,7 @@ const BESTAETIGUNG_NOETIG = { bestaetigung: true };
 // die Firma entsteht erst nach der Bestätigung (demoStarten). Aus: sofort alles anlegen.
 export async function demoAnlegen(daten, ip, abh) {
   if (String(daten?.website ?? "") !== "") throw new Meldung("Die Demo konnte nicht angelegt werden.");
+  if (!codeNormal(daten?.code)) throw new Meldung("Für die Demo brauchst du einen Zugangscode von uns.", { feld: "code" });
   const problem = eingabeProblem(daten);
   if (problem) throw new Meldung(problem.text, { feld: problem.feld });
   const gesendet = String(daten.email).trim().toLowerCase();
@@ -394,6 +418,8 @@ export async function demoAnlegen(daten, ip, abh) {
   if (!(await aufgabePruefen(gesendet, daten.aufgabe, abh.sha256))) {
     throw new Meldung("Die Sicherheitsprüfung ist abgelaufen. Bitte noch einmal auf „Demo-Firma anlegen“ tippen.");
   }
+  // Falsche Codes werden nicht gezählt: Der Code muss zufällig sein (Handbuch 11d)
+  await codePruefen(daten.code, abh);
   const email = emailAscii(gesendet);
   if (!(await domainNimmtMails(emailDomain(email), abh.dnsFragen))) {
     throw new Meldung("An diese E-Mail-Adresse kann man keine Mails schicken. Bitte prüfe den Teil nach dem @.", { feld: "email" });

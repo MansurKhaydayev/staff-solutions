@@ -4,6 +4,13 @@ Hier steht jede Entscheidung, die Mansur getroffen hat, mit Datum und Grund,
 die neueste oben. Gepflegt von der `projektleitung`. So geht nichts verloren, auch
 wenn ein Gespräch mit Claude endet. Jede Rolle liest diese Seite, bevor sie arbeitet.
 
+## 25.12.2026: Demo vorerst nur mit Zugangscode
+
+Eine neue Demo braucht einen Code, den Mansur Interessenten selbst schickt (Proton Mail oder Gmail). Grund: Ohne
+Bestätigungs-Mail konnte jeder mit einer erfundenen Adresse eine Demo anlegen, und am Anfang gibt es nur wenige
+Interessenten. Bei mehr Reichweite übernimmt das die automatische Bestätigung per Mail (schon gebaut,
+`docs/mail-versand-einrichten.md`). Die Domain staff-solutions.at liegt bei checkdomain.
+
 ## 25.12.2026: Öffentliche Startseite mit modernen Effekten
 
 Mansur möchte, dass die öffentliche Startseite moderne Effekte bekommt, nach dem Vorbild der Animation, die er

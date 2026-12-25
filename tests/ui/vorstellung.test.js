@@ -66,8 +66,12 @@ async function teilDemo(browser) {
   await p.goto(WURZEL);
   await p.click(".v-held [data-demo]");
   await p.waitForSelector("#demo-dialog[open]");
-  pruefe(await p.evaluate(() => document.activeElement?.name === "vorname"), "Dialog offen, Vorname hat den Fokus");
+  pruefe(await p.evaluate(() => document.activeElement?.name === "code"), "Dialog offen, Zugangscode hat den Fokus");
 
+  await p.click("#demo-formular button[type=submit]");
+  pruefe((await p.textContent("#demo-fehler-code")).includes("Zugangscode"), "ohne Code → Hinweis unter dem Feld");
+  pruefe((await p.getAttribute("#demo-code", "aria-describedby")) === "demo-fehler-code demo-code-hilfe", "Code: Meldung und Hinweis verknüpft");
+  await p.fill("#demo-code", "MUSTER-2345");
   await p.click("#demo-formular button[type=submit]");
   pruefe((await p.textContent("#demo-fehler-vorname")).includes("Vornamen"), "leer → Hinweis auf Vornamen direkt unter dem Feld");
   pruefe(await p.$eval("#demo-formular [name=vorname]", (e) => e.getAttribute("aria-invalid") === "true"
@@ -97,7 +101,7 @@ async function teilDemo(browser) {
   await p.click("#demo-formular button[type=submit]");
   await p.waitForFunction(() => !document.querySelector("#demo-fehler").hidden && document.querySelector("#demo-fehler").textContent.includes("schon einen Zugang"));
   pruefe(true, "Meldung der Funktion wird angezeigt");
-  pruefe(gesendet[0]?.email === "mia@example.com" && !("einverstanden" in gesendet[0]) && gesendet[0].website === "", "Formular richtig gesendet");
+  pruefe(gesendet[0]?.email === "mia@example.com" && gesendet[0].code === "MUSTER-2345" && !("einverstanden" in gesendet[0]) && gesendet[0].website === "", "Formular richtig gesendet");
   pruefe(!(await p.isDisabled("#demo-formular button[type=submit]")), "Knopf wieder bereit");
   const { aufgabePruefen } = await import("../../supabase/functions/demo/ablauf.js");
   const sha = async (b) => require("crypto").createHash("sha256").update(b).digest("hex");
@@ -108,6 +112,11 @@ async function teilDemo(browser) {
   await p.click("#demo-formular button[type=submit]");
   await p.waitForFunction(() => document.querySelector("#demo-fehler-email").textContent.includes("keine Mails"));
   pruefe(await p.evaluate(() => document.activeElement.name === "email") && await p.isHidden("#demo-fehler"), "Meldung des Servers unter dem Feld E-Mail, Fokus dort");
+
+  antwort = { status: 400, body: { meldung: "Dieser Zugangscode stimmt nicht.", feld: "code" } };
+  await p.click("#demo-formular button[type=submit]");
+  await p.waitForFunction(() => document.querySelector("#demo-fehler-code").textContent.includes("stimmt nicht"));
+  pruefe(await p.evaluate(() => document.activeElement.name === "code"), "falscher Code: Meldung unter dem Feld, Fokus dort");
 
   // Erfolg: anmelden und ins Programm
   antwort = { body: { ok: true, organisation_id: "o" } };
@@ -125,6 +134,18 @@ async function teilDemo(browser) {
   pruefe(true, "/#demo öffnet den Demo-Dialog");
   await q.keyboard.press("Escape");
   pruefe(!(await q.$("#demo-dialog[open]")), "Escape schließt den Dialog");
+  await q.goto("about:blank");
+  await q.goto(`${WURZEL}#demo=MUSTER%202345.`);
+  await q.waitForSelector("#demo-dialog[open]");
+  pruefe((await q.inputValue("#demo-code")) === "MUSTER 2345", "Link mit Leerzeichen und Punkt am Ende geht auch");
+  await q.goto("about:blank");
+  await q.goto(`${WURZEL}#demo=MUSTER-2345`);
+  await q.waitForSelector("#demo-dialog[open]");
+  pruefe((await q.inputValue("#demo-code")) === "MUSTER-2345" && await q.evaluate(() => document.activeElement.name === "vorname"),
+    "/#demo=CODE: Code ist ausgefüllt, Fokus auf Vorname");
+  await q.keyboard.press("Escape");
+  await q.waitForFunction(() => location.hash === "", null, { timeout: 3000 }).catch(() => {});
+  pruefe(await q.evaluate(() => location.hash === ""), "Fenster zu: Code nicht mehr in der Adresszeile");
   await q.close();
 }
 
@@ -184,6 +205,7 @@ async function teilAnlegen(browser) {
     const lauf = { gefragt: new Promise((r) => { da = r; }), frei: (a) => frei(a) };
     const p = await neueSeite(browser, demoDaten(), { ...optionen, funktionen: { demo: () => { da(); return new Promise((r) => { frei = r; }); } } });
     await p.goto(`${WURZEL}#demo`);
+    await p.fill("#demo-code", "MUSTER-2345");
     await p.fill("#demo-vorname", "Mia");
     await p.fill("#demo-email", "mia@müller.at");
     await p.fill("#demo-passwort", "Blaue-Lampe-47");
@@ -245,6 +267,7 @@ async function teilPostfach(browser) {
       await p.goto(`${WURZEL}#demo`);
       await p.evaluate((t) => document.documentElement.setAttribute("data-theme", t), thema);
       await p.waitForSelector("#demo-dialog[open]");
+      await p.fill("#demo-code", "MUSTER-2345");
       await p.fill("#demo-vorname", "Mia");
       await p.fill("#demo-email", "mia@example.com");
       await p.fill("#demo-passwort", "Blaue-Lampe-47");

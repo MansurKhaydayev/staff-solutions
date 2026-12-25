@@ -87,6 +87,8 @@ Vorher muss Claude die Datenbank-Änderung 052 und die Edge Function `demo` eing
 2. Bei **Key** trägst du `MAIL_VERSAND` ein, bei **Value** `an`.
 3. Klicke auf **Save**. Das gilt sofort.
 
+Zusätzlich braucht eine neue Demo noch den Zugangscode (Handbuch 11d). Soll sie für alle offen sein, sag Claude Bescheid.
+
 ## 5. Ausprobieren
 
 Nimm eine echte Adresse, auf die du zugreifen kannst und mit der es noch keinen Zugang gibt.

@@ -428,6 +428,12 @@
       </div>
       <p class="v-dialog-text">Du bekommst eine eigene Demo-Firma mit erfundenen Daten.</p>
       <div class="feld">
+        <label for="demo-code">Zugangscode</label>
+        <input id="demo-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" data-hilfe="demo-code-hilfe" data-meldung="demo-fehler-code" aria-describedby="demo-code-hilfe" required>
+        <small class="feld-fehler" id="demo-fehler-code"></small>
+        <small id="demo-code-hilfe">Den Code bekommst du persönlich von uns.</small>
+      </div>
+      <div class="feld">
         <label for="demo-vorname">Vorname</label>
         <input id="demo-vorname" name="vorname" autocomplete="given-name" maxlength="60" data-meldung="demo-fehler-vorname" required>
         <small class="feld-fehler" id="demo-fehler-vorname"></small>

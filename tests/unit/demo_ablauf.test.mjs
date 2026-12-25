@@ -4,7 +4,7 @@ const GEHEIM = "a".repeat(64); // Form wie der Vault-Wert: 64 Hex-Zeichen
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { inflateSync, crc32 } from "node:zlib";
-import { bearbeiten, eingabeProblem, emailDomain, dnsFrage, dnsAntwort, domainNimmtMails, demoPdf, aufgabePruefen, nullBits, SCHWIERIGKEIT, Meldung, demoPng, aktenPdf, pdfText,
+import { bearbeiten, codesLesen, eingabeProblem, emailDomain, dnsFrage, dnsAntwort, domainNimmtMails, demoPdf, aufgabePruefen, nullBits, SCHWIERIGKEIT, Meldung, demoPng, aktenPdf, pdfText,
   aktenFertigstellen } from "../../supabase/functions/demo/ablauf.js";
 
 const sha = async (b) => createHash("sha256").update(b).digest("hex");
@@ -26,7 +26,7 @@ const MIT_MX = (f) => antwort(f, 0, [MX]);
 
 // Nachgebaute Abhängigkeiten: merken sich jeden Aufruf
 function abhFuer({ vorhanden = false, dbFehler = null, platzFehler = null, abgelaufen = [], plan = null, planFehler = null,
-  mail = false, mailFehler = null, unbestaetigt = false, nutzer = null, firma = false, dns = MIT_MX } = {}) {
+  mail = false, mailFehler = null, unbestaetigt = false, nutzer = null, firma = false, dns = MIT_MX, codes = ["MUSTER2345"] } = {}) {
   const a = { aufrufe: [], hochgeladen: [], typen: {}, geloeschteNutzer: [], geloeschteDateien: [], angelegt: [], mails: [], gestartet: [], reihenfolge: [], log: () => {} };
   Object.assign(a, {
     rpcAlsDienst: async (name, p) => {
@@ -44,6 +44,7 @@ function abhFuer({ vorhanden = false, dbFehler = null, platzFehler = null, abgel
       return null;
     },
     mailVersand: mail,
+    zugangscodes: codes,
     dnsFragen: async (bytes) => { a.reihenfolge.push("dns"); return dns(bytes); },
     benutzerAnlegen: async (n) => {
       a.reihenfolge.push("zugang");
@@ -64,7 +65,7 @@ function abhFuer({ vorhanden = false, dbFehler = null, platzFehler = null, abgel
   });
   return a;
 }
-const gut = { vorname: "Mia", email: "Mia@Example.com ", passwort: "Blaue-Lampe-47", firma: "Muster Studios", website: "",
+const gut = { code: "muster-2345", vorname: "Mia", email: "Mia@Example.com ", passwort: "Blaue-Lampe-47", firma: "Muster Studios", website: "",
   aufgabe: loesen("mia@example.com") };
 
 test("Eingaben werden geprüft", () => {
@@ -146,6 +147,27 @@ test("Demo anlegen: Reihenfolge der Prüfungen", async () => {
   const c = abhFuer();
   await bearbeiten({ daten: { ...gut, aufgabe: undefined }, ip: "x" }, c);
   assert.deepEqual(c.reihenfolge, [], "ohne Rechenaufgabe keine DNS-Frage");
+});
+
+test("Zugangscode: ohne richtigen Code passiert nichts", async () => {
+  const mit = async (code, codes) => {
+    const a = abhFuer(codes ? { codes } : {});
+    const r = await bearbeiten({ daten: { ...gut, code }, ip: "x" }, a);
+    return { r, a };
+  };
+  for (const code of [undefined, "", " - ", "FALSCH2345", "MUSTER234", { a: 1 }, ["MUSTER2345", "x"]]) {
+    const { r, a } = await mit(code);
+    assert.deepEqual([r.status, r.body.feld, a.reihenfolge], [400, "code", []], String(code));
+  }
+  for (const code of ["MUSTER2345", " muster 2345 "]) assert.equal((await mit(code)).r.status, 200, code);
+  assert.equal((await mit("zweiter-code", codesLesen("MUSTER-2345, Zweiter-Code"))).r.status, 200, "mehrere Codes");
+  const { r, a } = await mit("MUSTER2345", []);
+  assert.deepEqual([r.status, a.reihenfolge], [400, []], "kein Code hinterlegt: keine Demo");
+  assert.match(r.body.meldung, /melde dich bei uns/);
+  const ohneAufgabe = await bearbeiten({ daten: { ...gut, code: "FALSCH2345", aufgabe: undefined }, ip: "x" }, abhFuer());
+  assert.equal(ohneAufgabe.body.feld, undefined, "Rechenaufgabe kommt vor dem Code");
+  assert.deepEqual(codesLesen(" muster-2345 ,kurz,,"), ["MUSTER2345"]);
+  assert.deepEqual(codesLesen(undefined), []);
 });
 
 test("Status sagt, ob der Mail-Versand an ist", async () => {
