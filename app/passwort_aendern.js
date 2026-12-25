@@ -110,19 +110,19 @@ async function speichern(ereignis) {
   if (dialog.open) dialog.close();
   if (!ergebnis) return;
   $("#passwort-status").textContent = ergebnis.andereAbgemeldet
-    ? "Dein Passwort ist geändert. Auf anderen Geräten wurdest du abgemeldet."
-    : "Dein Passwort ist geändert. Ob du auf anderen Geräten abgemeldet bist, wissen wir gerade nicht. Melde dich dort bitte selbst ab.";
+    ? "Passwort geändert. Andere Geräte sind abgemeldet."
+    : "Passwort geändert. Bitte melde dich auf anderen Geräten selbst ab.";
 }
 
 function fehlerMelden(fehler, amFeld, aktuell, neu) {
-  if (fehler.schritt === "pruefen" && fehler.status === 400 && fehler.code !== "email_not_confirmed") {
+  if (fehler.code === "invalid_credentials") {
     return amFeld(aktuell, "Das aktuelle Passwort stimmt nicht.");
   }
   if (["weak_password", "same_password"].includes(fehler.code)) return amFeld(neu, authFehlerText(fehler));
   // Ohne Antwort beim Setzen kann das neue Passwort trotzdem schon gelten
   const unklar = fehler.schritt === "setzen" && (fehler.status === 0 || fehler.status >= 500);
   fehlerZeigen(unklar
-    ? "Wir sind nicht sicher, ob dein neues Passwort gespeichert ist. Versuche es noch einmal. Stimmt dein aktuelles Passwort dann nicht mehr, gilt schon das neue."
+    ? "Vielleicht ist dein neues Passwort schon gespeichert. Versuche es noch einmal. Wird das aktuelle abgelehnt, gilt schon das neue."
     : authFehlerText(fehler));
   $('#passwort-formular button[type="submit"]').focus();
 }

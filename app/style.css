@@ -1429,3 +1429,8 @@ input[list]::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
 }
 .dialog-schliessen:hover { border-color: var(--tinte-leise); }
+/* Niedrige Bildschirme (iPad quer): Menü enger, damit alle Punkte Platz haben */
+@media (min-width: 1001px) and (max-height: 820px) {
+  .navigation { gap: 0; }
+  .kopf-unten { gap: .25rem; margin-top: .5rem; }
+}

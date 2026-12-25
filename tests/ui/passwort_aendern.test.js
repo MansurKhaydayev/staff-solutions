@@ -7,7 +7,7 @@ const [APP = "app", OUT = "/tmp/ui"] = process.argv.slice(2);
 fs.mkdirSync(OUT, { recursive: true });
 const { pruefe, ende } = pruefer();
 const ALT = "Alte-Lampe-46", GUT = "Blaue-Lampe-47";
-const ERFOLG = "Dein Passwort ist geändert. Auf anderen Geräten wurdest du abgemeldet.";
+const ERFOLG = "Passwort geändert. Andere Geräte sind abgemeldet.";
 const FALSCH = { status: 400, body: { error_code: "invalid_credentials", msg: "Invalid login credentials" } };
 
 const neu = (browser, optionen = {}) => {
@@ -115,7 +115,7 @@ async function teilPruefen(browser) {
   pruefe(auth(p).at(-1) === "logout?scope=local" && (await token(p)) === "alt", "Setzen gescheitert: frische Sitzung beendet, alte bleibt");
   user = { status: 500, body: {} };
   await speichern(p);
-  pruefe((await allgemein()).includes("nicht sicher, ob"), "Störung beim Setzen: ehrlich, dass es unklar ist");
+  pruefe((await allgemein()).includes("Vielleicht ist dein neues Passwort"), "Störung beim Setzen: ehrlich, dass es unklar ist");
   pruefe(await offen(p) && (await token(p)) === "alt", "Störung beim Setzen: Fenster offen, Sitzung bleibt");
   sauber(p, "Prüfen");
   await p.close();
@@ -149,7 +149,7 @@ async function teilErfolg(browser) {
   await speichern(q);
   await zu(q);
   await q.waitForFunction(() => document.querySelector("#passwort-status").textContent);
-  pruefe((await status(q)).startsWith("Dein Passwort ist geändert.") && (await status(q)).includes("Melde dich dort bitte selbst ab"), "andere Geräte nicht abgemeldet: ehrlich gesagt");
+  pruefe((await status(q)) === "Passwort geändert. Bitte melde dich auf anderen Geräten selbst ab.", "andere Geräte nicht abgemeldet: ehrlich gesagt");
   await q.click("#abmelden");
   await q.waitForSelector("#ansicht-anmeldung:not([hidden])");
   pruefe((await status(q)) === "", "Abmelden: Bestätigung ist für die nächste Person weg");

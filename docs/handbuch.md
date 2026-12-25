@@ -206,6 +206,7 @@ Hier bleibt man angemeldet, alle anderen Geräte werden abgemeldet. Ein Gerät, 
 offen ist, kann noch bis zu eine Stunde weiterarbeiten (Standard-Laufzeit einer Anmeldung bei Supabase).
 Wer sein aktuelles Passwort nicht mehr weiß, nimmt „Passwort vergessen?“ auf der Anmeldeseite
 oder fragt das Personalbüro. Es gelten die Passwort-Regeln aus Abschnitt 11d.
+Ist die eigene Anmeldung schon abgelaufen, bittet das Fenster darum, sich neu anzumelden.
 
 ### Ein Studio oder eine GmbH anlegen
 
@@ -838,6 +839,10 @@ Migration `052_demo_bestaetigung` einspielen (ohne sie kann `demo` nach der Best
 `MAIL_VERSAND` bleibt dabei aus, bis `docs/mail-versand-einrichten.md` abgearbeitet ist.
 Datenbank-Tests: `supabase/tests/26_demo_zugang.sql`, `27_demo_fertige_akten.sql`, `28_demo_grenzen.sql`
 (Speicher, 3 Demos pro Anschluss, 50 pro Tag) und `29_demo_bestaetigung.sql`.
+
+Stand 25.12.2026: Migration 052 ist eingespielt. Hochgeladen ist für `demo` nur eine kleine `index.ts`, die den Code
+fest von einem bestimmten Commit auf GitHub lädt (wie bei `mappe` und `analyse`). Nach einer Änderung an
+`supabase/functions/demo/` muss sie mit dem neuen Commit noch einmal hochgeladen werden.
 
 ## 11b. Der Dienstvertrag (seit 19.12.2026)
 

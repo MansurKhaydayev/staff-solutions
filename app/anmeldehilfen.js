@@ -18,6 +18,7 @@ export const passwortNormal = (passwort) => String(passwort ?? "").normalize("NF
 
 const TEXTE = {
   weak_password: "Dieses Passwort ist zu einfach. Nimm mindestens 10 Zeichen mit Buchstaben und Ziffern.",
+  keine_sitzung: "Deine Anmeldung ist abgelaufen. Bitte lade die Seite neu und melde dich noch einmal an.",
   same_password: "Das ist dein bisheriges Passwort. Bitte wähle ein neues.",
   otp_expired: "Dieser Link ist abgelaufen oder wurde schon benutzt.",
   over_email_send_rate_limit: "Es wurden gerade zu viele Mails angefordert. Bitte warte ein paar Minuten und versuche es noch einmal.",

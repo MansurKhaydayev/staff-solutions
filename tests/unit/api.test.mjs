@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as api from "../../app/api.js";
-import { emailNormal } from "../../app/anmeldehilfen.js";
+import { authFehlerText, emailNormal } from "../../app/anmeldehilfen.js";
 
 const anfragen = [];
 let antwort;
@@ -160,4 +160,26 @@ test("Passwort ändern: inzwischen abgemeldet, andere Person oder abgebrochen: n
   assert.equal((await aendernMit({ gilt: () => false })).ergebnis, null);
   assert.ok(!anfragen.some((a) => a.pfad.endsWith("/user")));
   assert.equal(await angemeldetAls(), "Bearer alt");
+});
+
+test("Passwort ändern ohne gültige Sitzung: nichts senden, sondern neu anmelden lassen", async () => {
+  antwort = json(401, { message: "JWT expired" });
+  await fehlerVon(api.lesen("x"));   // die App merkt so, dass die Sitzung abgelaufen ist
+  anfragen.length = 0;
+  const fehler = await fehlerVon(api.passwortAendern("alt", "neu"));
+  assert.deepEqual([fehler.status, fehler.code, anfragen.length], [401, "keine_sitzung", 0]);
+  assert.match(authFehlerText(fehler), /Anmeldung ist abgelaufen/);
+});
+
+test("Verspäteter 401 der alten Sitzung löscht eine neue Anmeldung nicht", async () => {
+  antwort = json(200, { access_token: "alt", user: { email: "mia@example.com" } });
+  await api.anmelden("mia@example.com", "x");
+  let spaet;
+  antwort = () => new Promise((r) => { spaet = () => r(new Response("{}", { status: 401 })); });
+  const alt = fehlerVon(api.lesen("x"));
+  antwort = json(200, { access_token: "neu", user: { email: "mia@example.com" } });
+  await api.anmelden("mia@example.com", "x");
+  spaet();
+  assert.equal((await alt).status, 401);
+  assert.equal(await angemeldetAls(), "Bearer neu");
 });
