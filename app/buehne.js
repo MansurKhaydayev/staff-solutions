@@ -90,11 +90,12 @@ function buehneStarten() {
   // ---------- Zeichnen
   function zeichnen(a) {
     const q = a.weg.wert, weite = szene.clientWidth, m = drei.wert, { mitte } = a;
-    const x = q > 0 ? q * weite * 0.62 : q * weite * 0.95;
+    const x = q * weite * (q > 0 ? 0.62 : 0.5);
     const z = q > 0 ? -q * 900 : -q * 620;
     const s = (1 + (mitte.gross - 1) * m) / mitte.gross;
     const gier = a.gier.wert + maus.x.wert * 7 + q * (q > 0 ? 150 : 95), nick = a.nick.wert - maus.y.wert * 4;
-    a.el.style.opacity = begrenzt(1.28 - Math.abs(q) * 1.6, 0, 1).toFixed(3);
+    // Nach links fliegt es Richtung Text: dort früh ausblenden, damit der Text lesbar bleibt
+    a.el.style.opacity = begrenzt(q < 0 ? 1.1 + q * 3.2 : 1.28 - q * 1.6, 0, 1).toFixed(3);
     a.el.style.transform = m && mitte !== NORMAL ? `translate(${(mitte.x * m).toFixed(1)}px, ${(mitte.y * m).toFixed(1)}px)` : "";
     a.flug.style.transform = `translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) scale3d(${s}, ${s}, ${s})`;
     a.dreh.style.transform = `rotateX(${nick.toFixed(2)}deg) rotateY(${gier.toFixed(2)}deg)`;
@@ -147,7 +148,7 @@ function buehneStarten() {
   function tabsZeigen() {
     tabs.forEach((t, i) => { t.setAttribute("aria-selected", String(i === gewaehlt)); t.tabIndex = i === gewaehlt ? 0 : -1; });
   }
-  function waehlen(nr, richtung) { wechsel = wechseln(nr, richtung); }
+  function waehlen(nr, richtung) { if (!ist3d) wechsel = wechseln(nr, richtung); }
   async function wechseln(nr, richtung) {
     nr = (nr + ansichten.length) % ansichten.length;
     if (nr === gewaehlt) return;
@@ -180,6 +181,7 @@ function buehneStarten() {
     t.addEventListener("pointerenter", () => bildBereit(ansichten[i]));
   });
   $(".v-wahlen").addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;  // Tasten des Browsers, z. B. Alt + Pfeil für „Zurück“
     const ziel = { ArrowRight: gewaehlt + 1, ArrowDown: gewaehlt + 1, ArrowLeft: gewaehlt - 1, ArrowUp: gewaehlt - 1, Home: 0, End: tabs.length - 1 }[e.key];
     if (ziel === undefined) return;
     e.preventDefault();
@@ -200,14 +202,22 @@ function buehneStarten() {
   held.addEventListener("pointerleave", () => { maus.x.ziel = 0; maus.y.ziel = 0; starten(); });
 
   // ---------- Ziehen mit Maus oder Finger, mit Nachlauf
-  let zug = null;
+  let zug = null, heimkehr = 0;
+  function heimdrehen(a) {                           // auf kürzestem Weg zurück in die Ruhelage
+    a.gier.ziel = a.ruheGier + 360 * Math.round((a.gier.wert - a.ruheGier) / 360);
+    a.nick.ziel = a.ruheNick;
+    starten();
+  }
   innen.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary) { zug = null; szene.classList.remove("v-zieht"); return; }   // zweiter Finger: vergrößern, nicht drehen
     if (e.button || e.target.closest("button, a") || !(ist3d || e.target.closest(".v-szene"))) return;
+    clearTimeout(heimkehr);
     const a = ansichten[aktiv];
     zug = { id: e.pointerId, x: e.clientX, y: e.clientY, gier: a.gier.wert, nick: a.nick.wert, a, spur: [[e.timeStamp, e.clientX]] };
   });
   innen.addEventListener("pointermove", (e) => {
     if (!zug || e.pointerId !== zug.id) return;
+    if (!e.buttons) { loslassen(e); return; }        // außerhalb losgelassen: das Ende kam nie an
     const dx = e.clientX - zug.x, dy = e.clientY - zug.y;
     if (!zug.zieht) {
       if (Math.hypot(dx, dy) < 5) return;
@@ -218,7 +228,7 @@ function buehneStarten() {
     zug.spur.push([e.timeStamp, e.clientX]);
     if (zug.spur.length > 6) zug.spur.shift();
     zug.a.gier.sofort(zug.gier + dx * 0.42);
-    if (e.pointerType === "mouse") zug.a.nick.sofort(begrenzt(zug.nick - dy * 0.22, -52, 14));
+    if (ist3d || e.pointerType === "mouse") zug.a.nick.sofort(begrenzt(zug.nick - dy * 0.22, -52, 14));
     starten();
   });
   const loslassen = (e) => {
@@ -226,6 +236,9 @@ function buehneStarten() {
     const [t0, x0] = zug.spur[0], [t1, x1] = zug.spur[zug.spur.length - 1];
     const steht = e.timeStamp - t1 > 90;             // vor dem Loslassen angehalten: kein Nachlauf
     if (zug.zieht && !ruhig.matches && !steht && t1 > t0) zug.a.gier.ziel += begrenzt(((x1 - x0) / (t1 - t0)) * 110, -200, 200);
+    // In der normalen Ansicht soll der Bildschirm nicht verdreht stehen bleiben
+    const { a, zieht } = zug;
+    if (zieht && !ist3d) heimkehr = setTimeout(() => { if (!ist3d && !zug) heimdrehen(a); }, 2500);
     zug = null;
     szene.classList.remove("v-zieht");
     starten();
@@ -234,32 +247,34 @@ function buehneStarten() {
   innen.addEventListener("pointercancel", loslassen);
 
   // ---------- 3D-Ansicht
+  // Solange sie offen ist, steht die Seite still und die Bühne füllt das Fenster. Gemessen wird darum immer das Sichtbare.
   function ausmessen() {
+    const tiefste = Math.max(0, held.offsetTop + held.offsetHeight - innerHeight);
+    if (scrollY > tiefste) scrollTo({ top: tiefste, behavior: "instant" });
+    steuerung.style.bottom = `${Math.max(0, innerHeight - held.getBoundingClientRect().bottom)}px`;
     const a = ansichten[aktiv], h = held.getBoundingClientRect(), s = szene.getBoundingClientRect();
     const platte = a.el.querySelector(".v-platte");
     const e = platte.offsetWidth / parseFloat(getComputedStyle(platte).getPropertyValue("--w")) / a.mitte.gross;
     // Frei ist der Platz zwischen der festen Leiste und den Knöpfen, soweit er gerade zu sehen ist
-    const oben = Math.max(h.top, 0) + 84, unten = steuerung.getBoundingClientRect().top;
+    const oben = Math.max(h.top, 0) + 88, unten = steuerung.getBoundingClientRect().top;
     const geraet = a.el.querySelector(".v-geraet");
-    const gross = begrenzt(Math.min((h.width * 0.94) / (a.breite * e), ((unten - oben) * 0.94) / (a.hoehe * e)), 0.8, 1.7);
+    const gross = begrenzt(Math.min((h.width * 0.94) / (a.breite * e), ((unten - oben) * 0.94) / (a.hoehe * e)), 0.2, 1.7);
     a.mitte = { x: h.left + h.width / 2 - (s.left + geraet.offsetLeft), y: (oben + unten) / 2 - (s.top + geraet.offsetTop), gross };
     a.el.style.setProperty("--gross", gross.toFixed(4));
   }
-  async function dreiD(an) {
-    if (an) await wechsel;
+  async function dreiD(an, fokus = true) {
+    for (let w; an && w !== wechsel;) { w = wechsel; await w; }   // auch auf einen Wechsel warten, der inzwischen dazukam
     if (an === ist3d) return;
     ist3d = an;
+    clearTimeout(heimkehr);
+    document.body.classList.toggle("v-fest", an);
     held.classList.toggle("v-ist-3d", an);
     steuerung.hidden = !an;
     if (an) { ausmessen(); schirmKnopf(); }
     for (const el of [text, auswahl, ansichten[aktiv].el.querySelector(".v-ansicht-text")]) el.inert = an;
-    const a = ansichten[aktiv];
-    if (!an) {                                       // auf kürzestem Weg zurück in die Ruhelage
-      a.gier.ziel = a.ruheGier + 360 * Math.round((a.gier.wert - a.ruheGier) / 360);
-      a.nick.ziel = a.ruheNick;
-    }
+    if (!an) heimdrehen(ansichten[aktiv]);
     drei.ziel = an ? 1 : 0;
-    $(an ? "#drei-d-schliessen" : "#drei-d-oeffnen").focus({ preventScroll: true });
+    if (fokus) $(an ? "#drei-d-schliessen" : "#drei-d-oeffnen").focus({ preventScroll: true });
     starten();
   }
   const drehen = (grad) => { ansichten[aktiv].gier.ziel += grad; starten(); };
@@ -275,11 +290,19 @@ function buehneStarten() {
     schirmKnopf();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && ist3d && !document.querySelector("#demo-dialog")?.open) dreiD(false);
+    if (!ist3d || e.altKey || e.ctrlKey || e.metaKey || document.querySelector("#demo-dialog")?.open) return;
+    if (e.key === "Escape") dreiD(false);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); drehen(e.key === "ArrowLeft" ? -15 : 15); }
   });
+  // Wer oben auf das Logo oder einen Abschnitt tippt, verlässt die 3D-Ansicht
+  document.querySelector(".v-leiste").addEventListener("click", (e) => { if (ist3d && e.target.closest("a:not([data-demo])")) dreiD(false, false); });
+  addEventListener("beforeprint", () => { if (ist3d) { dreiD(false, false); drei.sofort(); bild(performance.now()); } });
   addEventListener("resize", () => { if (ist3d) ausmessen(); ansichten.filter((a) => !a.el.hidden).forEach(zeichnen); });
 
-  new IntersectionObserver(([e]) => { sichtbar = e.isIntersecting; if (sichtbar) starten(); }).observe(held);
+  new IntersectionObserver((e) => {
+    sichtbar = e[e.length - 1].isIntersecting;
+    if (sichtbar) starten(); else if (ist3d) dreiD(false, false);
+  }).observe(held);
   ansichten[0].el.querySelector(".v-deckel").addEventListener("animationend", () => ansichten[0].el.classList.add("v-offen"));
   zeichnen(ansichten[0]);
 }

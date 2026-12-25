@@ -92,6 +92,8 @@ function filtern(zeilen, suche) {
 }
 
 // Neue Browser-Seite. optionen.rpc = { name: (body, seite) => antwort | { status, body } }
+// optionen.auth = { token|resend|recover|verify|user|logout: (body, seite, url) => { status?, body } | undefined }  (Supabase Auth)
+// optionen.profil = (seite) => Zeilen  (Standard: ein Profil mit der Rolle der angemeldeten Person)
 // optionen.funktionen = { name: (body, seite) => { status?, body } }  (Edge Functions)
 async function neueSeite(browser, daten, optionen = {}) {
   const page = await browser.newPage({ viewport: optionen.groesse || { width: 1280, height: 900 }, locale: "de-AT",
@@ -111,12 +113,14 @@ async function neueSeite(browser, daten, optionen = {}) {
     page.anfragen.push({ methode: req.method(), pfad: url.pathname, suche: url.search, body,
       kopf: req.headers() });
 
+    const auth = url.pathname.startsWith("/auth/v1/") && optionen.auth?.[url.pathname.slice("/auth/v1/".length)];
+    if (auth) { const a = await auth(body || {}, page, url); if (a) return json(a.body ?? {}, a.status || 200); }
     if (url.pathname === "/auth/v1/token") {
       page.rolle = ROLLEN[body.email] || "hr";
       return json({ access_token: "t", user: { id: "u1", email: body.email } });
     }
     if (url.pathname === "/auth/v1/logout") return json({});
-    if (url.pathname === "/rest/v1/profil") return json([{ user_id: "u1", organisation_id: "o", rolle: page.rolle }]);
+    if (url.pathname === "/rest/v1/profil") return json(optionen.profil ? optionen.profil(page) : [{ user_id: "u1", organisation_id: "o", rolle: page.rolle }]);
     const recht = daten.rollen_recht.find((r) => r.rolle === page.rolle);
     if (url.pathname === "/rest/v1/rollen_recht" && url.search.includes("rolle=eq.") && req.method() === "GET") {
       return json(daten.rollen_recht.filter((r) => url.search.includes(`rolle=eq.${r.rolle}`)));

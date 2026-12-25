@@ -45,6 +45,11 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 | `app/willkommen.css`, `app/willkommen.js` | Aussehen der öffentlichen Seiten, Demo-Dialog, Weiterleitung alter Links |
 | `app/buehne.css`, `app/buehne.js` | 3D-Bühne oben auf der Startseite und Effekte beim Scrollen (Abschnitt 11d) |
 | `app/app.html` | Das Programm: Anmeldung, Formular, Liste, Einstellungen |
+| `app/zugang.js` | Alles vor dem Programm: anmelden, Passwort vergessen, neues Passwort, E-Mail bestätigen (Abschnitt 11d) |
+| `app/passwort.js` | Passwort-Regeln, Liste unter dem Feld, Knopf mit dem Auge. Dieselben Regeln stehen in `supabase/functions/demo/ablauf.js` |
+| `app/anmeldehilfen.js` | Meldungen der Anmeldung auf Deutsch, Knopf „Mail erneut senden“ |
+| `supabase/templates/` | Die beiden Mails (E-Mail bestätigen, neues Passwort) zum Einfügen bei Supabase |
+| `docs/mail-versand-einrichten.md` | Anleitung: Mail-Versand einrichten, einschalten, testen, ausschalten |
 | `app/reiter.js` | Wischbare Reiter mit Verlauf am Rand (Akte) und Sprungleiste der Einstellungen |
 | `app/impressum.html`, `app/datenschutz.html` | Impressum und Datenschutzerklärung (Abschnitt 11d). Platzhalter in [eckigen Klammern] vor dem Start ausfüllen |
 | `app/style.css` | Aussehen: Farben, Schrift, Abstände. Alle Farben stehen oben als Variablen (Glas-Design in Blau) |
@@ -163,7 +168,9 @@ Büro-Funktionen kann nur das Personalbüro anlegen, und nur mit dem Büro als A
 Noch ohne eigene Seite in der App. So geht es über Supabase:
 
 1. Supabase → **Authentication → Users → Add user → Create new user**.
-   E-Mail und ein vorläufiges Passwort eingeben, **Auto Confirm User** anhaken.
+   E-Mail und ein vorläufiges Passwort eingeben (mindestens 10 Zeichen, Buchstaben und Ziffern),
+   **Auto Confirm User** anhaken. Ist der Mail-Versand eingeschaltet, legt die Person über
+   „Passwort vergessen?“ ihr eigenes fest.
 2. Die **User UID** des neuen Benutzers kopieren.
 3. Supabase → **SQL Editor**, diesen Text einfügen, die Werte ersetzen, **Run**:
 
@@ -226,6 +233,8 @@ Typische Meldungen:
 | Meldung | Bedeutung |
 |---|---|
 | „Dein Zugang ist noch keiner Firma zugeordnet“ | Benutzer existiert, aber es fehlt der Eintrag in `profil` (siehe 4.) |
+| „Bitte bestätige zuerst deine E-Mail-Adresse“ | Der Link in der Bestätigungs-Mail wurde noch nicht benutzt. Darunter steht „Mail erneut senden“ |
+| „Das Zurücksetzen per E-Mail ist noch nicht eingeschaltet“ | Der Schalter `MAIL_VERSAND` ist aus (siehe `docs/mail-versand-einrichten.md`) |
 | „Diese Änderung ist für deinen Zugang nicht erlaubt“ | Die Datenbank hat die Änderung abgelehnt, weil die Rolle das Recht nicht hat |
 | „Du bist für dieses Studio nicht zuständig“ | Bei Leitungen fehlt die Zuordnung in `zustaendigkeit` |
 | Brutto „nicht in der Tabelle“ | Für diesen Netto-Betrag und diese Tarifzone gibt es keine Zeile in `brutto_tabelle` |
@@ -236,7 +245,7 @@ Typische Meldungen:
 
 1. **Echte Mitarbeiterdaten gehören nie auf GitHub.** Nur in die Datenbank.
 2. **Den geheimen Schlüssel** (service_role) aus Supabase nie in den Code oder in eine Nachricht kopieren. Der Schlüssel in `app/config.js` ist der öffentliche, der darf dort stehen.
-3. **Vor dem echten Einsatz** in Supabase den Schutz vor gehackten Passwörtern einschalten (Authentication → Settings) und einen Vertrag zur Auftragsverarbeitung abschließen.
+3. **Vor dem echten Einsatz** in Supabase die Passwort-Regeln einstellen (mindestens 10 Zeichen, Buchstaben und Ziffern, siehe `docs/mail-versand-einrichten.md`), den Schutz vor gehackten Passwörtern einschalten (nur im Pro-Tarif) und einen Vertrag zur Auftragsverarbeitung abschließen.
 4. **Zum Testen nur erfundene Daten.**
 
 ## 7. Die Personalakte
@@ -689,7 +698,8 @@ Technisch: Migration 047, DB-Test 25, `app/organigramm.js`, Tests `tests/unit/or
 **Was Besucher sehen:** Die Adresse der App (`/`) zeigt jetzt eine Vorstellungsseite (`app/index.html`,
 `willkommen.css`, `willkommen.js`). Oben stehen „Anmelden“ (führt zu `app.html`, der bisherigen Anmeldung)
 und „7 Tage kostenlos testen“ (am Handy „Kostenlos testen“); alle Knöpfe zur Demo heißen so, der Knopf im
-Dialog heißt „Demo-Firma anlegen“. Alte Links wie `/#akte/…` leiten automatisch ins Programm weiter.
+Dialog heißt „Demo-Firma anlegen“. Das Demo-Fenster schließt nur mit X, „Abbrechen“ oder Esc, nie durch einen Klick
+daneben; die Eingaben bleiben stehen. Während die Demo angelegt wird, ist es gesperrt und lässt sich nicht schließen. Alte Links wie `/#akte/…` leiten automatisch ins Programm weiter.
 Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
 `NODE_PATH=$(npm root -g) node tests/ui/demo_vorstellung.js app app/bilder`. Das Skript macht aus jedem
 JPG zusätzlich ein kleineres WebP (braucht `python3` mit Pillow); die Startseite nimmt WebP und fällt sonst auf JPG
@@ -709,12 +719,46 @@ Besucher wechseln unten mit den Karten, den Pfeilen oder der Tastatur und drehen
 - Beim Scrollen kommen Abschnitte weich herein. Versteckt wird nur, was `buehne.js` selbst vorbereitet hat; ohne
   JavaScript, beim Drucken und im ruhigen Modus des Geräts (`prefers-reduced-motion`) ist alles sofort da.
 - Keine neuen `#…`-Links für Ansichten anlegen: `willkommen.js` leitet unbekannte Anker ins Programm weiter.
+- Solange die 3D-Ansicht offen ist, scrollt die Seite nicht. Ein Klick auf Logo oder Abschnitte in der Leiste oben schließt sie.
+  In der normalen Ansicht dreht sich ein verdrehtes Gerät nach kurzer Zeit von selbst zurück.
 - Test: `tests/ui/buehne.test.js`.
+
+**Schalter für den Mail-Versand:** Das Geheimnis `MAIL_VERSAND` der Edge Function `demo` (`an` = ein, alles andere
+oder fehlend = aus). Die App fragt mit `{"aktion":"status"}` nach. Einrichten und testen:
+`docs/mail-versand-einrichten.md`.
+
+| | Aus | An |
+|---|---|---|
+| Demo anlegen | Firma entsteht sofort, der Besucher ist gleich angemeldet | Zuerst „Schau in dein Postfach“; die Firma entsteht erst nach der Bestätigung |
+| „Passwort vergessen?“ | ehrlicher Hinweis, dass es noch nicht geht | Link per Mail |
+
+**E-Mail bestätigen (Schalter an):** `demo` legt den Zugang unbestätigt an und lässt Supabase die Mail schicken.
+Der Link führt zu `app.html#bestaetigen=…`. Erst der Knopf „E-Mail bestätigen“ löst ihn ein, denn manche
+Mail-Programme öffnen Links zur Prüfung von selbst. Danach ruft die App `demo` mit `{"aktion":"starten"}` und dem eigenen Token
+auf; die Funktion prüft bei Supabase, wem es gehört, ob die Adresse bestätigt und der Zugang vom Server als Demo markiert
+ist (`app_metadata.demo`), und legt die Firma an. Die 7 Tage zählen ab hier. Bricht das ab, klappt es bei der nächsten
+Anmeldung. Jeder Zugang bekommt nur eine Demo (`app_metadata.demo_gestartet`). Gibt es die Adresse schon bestätigt, ist die
+Antwort dieselbe, aber es geht keine Mail hinaus. Gibt es sie nur unbestätigt, löscht `demo_unbestaetigt_loeschen`
+(Migration 052) den alten Zugang und es geht von vorne los. Nie bestätigte Zugänge verschwinden nach einem Tag.
+
+**Passwort zurücksetzen (alle Zugänge):** Link `app.html#passwort=…`, Ansicht „Neues Passwort“. Der Link wird erst beim
+Speichern eingelöst, danach ist man auf allen Geräten abgemeldet. Der Schlüssel aus dem Link verschwindet sofort aus der
+Adresszeile und wird nirgends gespeichert. Links gelten 1 Stunde und einmal.
+
+**Passwort-Regeln** (nur für neue Passwörter): mindestens 10 Zeichen, höchstens 72 Bytes, Buchstaben (a bis z) und Ziffern,
+kein häufiges Passwort (auch nicht mit angehängten Ziffern), nicht der eigene Name oder die eigene E-Mail. Sie stehen zweimal
+im Code: `app/passwort.js` und `supabase/functions/demo/ablauf.js`. Ein Test vergleicht beide. Umlaute im Passwort werden vor
+dem Prüfen, Speichern und Anmelden vereinheitlicht (NFC), damit sie auf jedem Gerät gleich sind.
+
+**E-Mail-Prüfung:** `demo` fragt den DNS-Dienst Quad9 (Schweiz, `dns10.quad9.net`, ohne Sperrliste), ob die Domain Mails
+empfangen kann. Übermittelt wird nur der Teil nach dem @. Abgelehnt wird nur, wenn es sicher nicht geht; antwortet der Dienst
+nicht innerhalb von 3 Sekunden, geht es weiter. Umlaut-Domains wandeln Browser (`emailNormal`) und Funktion (`emailAscii`) gleich um:
+`müller.at` steht in Supabase als `xn--mller-kva.at`.
 
 **Wie die Demo funktioniert:**
 
 1. Der Besucher gibt Vorname, E-Mail, Passwort und freiwillig einen Firmennamen ein.
-2. Die Edge Function `demo` legt den Zugang an und ruft `demo_firma_anlegen` auf (Migration 048).
+2. Die Edge Function `demo` legt den Zugang an und (bei eingeschaltetem Mail-Versand erst nach der Bestätigung) ruft `demo_firma_anlegen` auf (Migration 048).
    Die Datenbank kopiert die Vorlage „Muster Gruppe“ aus `seed_demo.sql` (Filialen, GmbHs, Funktionen,
    Vorlagen, Texte, Begriffe wie „Filiale“ und „Filialleitung“) und legt 30 erfundene Mitarbeiter an.
    Der Besucher ist dort Admin. Bleibt das Feld für den Firmennamen leer, heißt die Demo „Muster Gruppe“.
@@ -797,8 +841,10 @@ bisher; eine neue ohne 050 auch, nur ohne fertige Akten). Migration `051_demo_sp
 (Speicher-Obergrenze) nach 050 einspielen und danach die Edge Function `mappe` neu hochladen (sie fragt die
 Grenze vor dem Ablegen der PDFs ab). `supabase/config.toml` hält fest, dass `demo` ohne Anmeldung laufen
 muss (für das Supabase-Werkzeug auf der Kommandozeile; beim Hochladen im Chat `verify_jwt` genauso setzen).
-Datenbank-Tests: `supabase/tests/26_demo_zugang.sql`, `27_demo_fertige_akten.sql` und `28_demo_grenzen.sql`
-(Speicher, 3 Demos pro Anschluss, 50 pro Tag).
+Migration `052_demo_bestaetigung` einspielen (ohne sie kann `demo` nach der Bestätigung keine Firma anlegen: `demo_hat_firma`), dann die Edge Function `demo` neu hochladen, dann die App veröffentlichen;
+`MAIL_VERSAND` bleibt dabei aus, bis `docs/mail-versand-einrichten.md` abgearbeitet ist.
+Datenbank-Tests: `supabase/tests/26_demo_zugang.sql`, `27_demo_fertige_akten.sql`, `28_demo_grenzen.sql`
+(Speicher, 3 Demos pro Anschluss, 50 pro Tag) und `29_demo_bestaetigung.sql`.
 
 ## 11b. Der Dienstvertrag (seit 19.12.2026)
 

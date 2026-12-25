@@ -5,7 +5,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 .v-seite { overflow-x: hidden; }
-.v-seite main { display: block; }
+.v-seite main { display: block; overflow-x: clip; }   /* schräg gestellte Bilder machen die Seite nicht breiter */
 
 .v-sprung { position: absolute; left: -999px; top: .5rem; z-index: 100; background: var(--feld); padding: .5rem 1rem; border-radius: 999px; }
 .v-sprung:focus { left: .5rem; }
@@ -40,17 +40,13 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 
 /* ---------- Gemeinsame Bausteine ---------- */
 .v-abschnitt { width: min(100% - 2.5rem, 76rem); margin: 0 auto; padding: clamp(3.5rem, 9vw, 6.5rem) 0 0; }
-.v-zeile { margin: 0 0 .75rem; font-size: .875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--warm-tinte); }
+.v-zeile { margin: 0 0 .75rem; font-size: .875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tinte-leise); }
 .v-abschnitt h2 { margin: 0; font-size: clamp(1.875rem, 4vw, 2.75rem); line-height: 1.1; font-weight: 800; letter-spacing: -.03em; max-width: 22ch; }
 .v-einleitung { margin: 1rem 0 0; max-width: 40rem; font-size: 1.125rem; color: var(--tinte-leise); }
 .v-klein { margin: 0; font-size: .9375rem; color: var(--tinte-leise); }
 .v-gross { min-height: 3.5rem; padding: .8rem 1.75rem; font-size: 1.0625rem; }
 
 /* ---------- Hauptbereich ---------- */
-.v-held {
-  width: min(100% - 2.5rem, 76rem); margin: 0 auto; padding: clamp(3rem, 8vw, 6rem) 0 0;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 4rem); align-items: center;
-}
 .v-held h1 { margin: 0; font-size: clamp(2.5rem, 5vw, 3.9rem); line-height: 1.02; font-weight: 800; letter-spacing: -.045em; }
 .v-held h1 span { display: block; color: var(--tanne); }
 .v-satz { margin: 1.5rem 0 0; font-size: 1.1875rem; line-height: 1.6; color: var(--tinte-leise); max-width: 34rem; }
@@ -63,9 +59,6 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-fenster-leiste { display: flex; gap: .4rem; padding: .7rem .9rem; background: var(--papier); border-bottom: 1px solid var(--linie); }
 .v-fenster-leiste i { width: .7rem; height: .7rem; border-radius: 50%; background: var(--linie); }
 .v-fenster img { display: block; width: 100%; height: auto; }
-@media (max-width: 900px) {
-  .v-held { grid-template-columns: 1fr; }
-}
 
 /* ---------- Band mit Vorteilen ---------- */
 .v-band {
@@ -169,7 +162,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 /* ---------- Demo-Dialog ---------- */
 .v-dialog {
   width: min(100% - 2rem, 30rem); max-height: calc(100% - 2rem); padding: 0; border: 1px solid var(--kante); border-radius: var(--radius-gross);
-  background: var(--feld); color: var(--tinte); box-shadow: 0 30px 80px rgba(0, 29, 57, .4);
+  background: linear-gradient(var(--feld), var(--feld)), var(--himmel-fuss);   /* deckend, die Seite scheint nicht durch */
+  color: var(--tinte); box-shadow: 0 30px 80px rgba(0, 29, 57, .4);
 }
 .v-dialog::backdrop { background: rgba(0, 29, 57, .45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .v-demo-formular { display: grid; gap: .85rem; padding: 1.75rem; }
@@ -181,6 +175,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
 }
 .v-schliessen:hover { border-color: var(--tinte-leise); }
+.v-dialog :is(.knopf-leise, .v-schliessen, .auge):disabled { opacity: .5; cursor: not-allowed; }
+.v-dialog .feld input { scroll-margin-top: 3rem; }   /* beim Springen ins Feld bleibt die Beschriftung sichtbar */
 .v-dialog .ankreuzen { align-items: flex-start; gap: .75rem; font-size: .9375rem; }
 .v-dialog .ankreuzen input { flex: none; margin-top: .1rem; }
 .v-falle { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -210,10 +206,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 /* Nummern im Ablauf: dunkel auf warmem Grund (Kontrast über 4,5 : 1) */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .v-nummer { background: var(--warm); } }
 :root[data-theme="dark"] .v-nummer { background: var(--warm); }
-/* Demo-Dialog: Meldung direkt unter dem Feld, nur wenn es eine gibt */
-.v-dialog .feld > .feld-fehler { position: static; display: block; margin-top: .25rem; font-weight: 600; }
-.v-dialog .feld > .feld-fehler:empty, .v-dialog .v-fehler-haken:empty { display: none; }
-.v-dialog .feld:has(> .feld-fehler) { margin-bottom: 0; }
+/* Demo-Dialog: Meldungen unter Feldern stehen in style.css (gleich wie bei der Anmeldung) */
+.v-dialog .v-fehler-haken:empty { display: none; }
+.v-dialog .v-links { text-align: left; }
 .v-dialog .v-fehler-haken { margin-top: -.5rem; font-weight: 600; }
-.v-dialog input[aria-invalid="true"] { border-color: var(--fehler); box-shadow: 0 0 0 1px var(--fehler); }
 .v-dialog .ankreuzen:has(input[aria-invalid="true"]) input { outline: 2px solid var(--fehler); outline-offset: 2px; }

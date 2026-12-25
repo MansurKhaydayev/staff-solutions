@@ -1,9 +1,15 @@
 // Ablauf der Edge Function „demo“ (ohne Deno, damit er mit Node getestet werden kann).
 // Alle Zugriffe nach außen (Auth, Datenbank, Speicher) kommen über „abh“ herein.
 
-export class Meldung extends Error {}
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Fehler, dessen Text der Besucher sehen darf. feld: Name des Formularfelds, unter dem er stehen soll.
+export class Meldung extends Error {
+  /** @param {string} text @param {{ status?: number, feld?: string | null }} [angaben] */
+  constructor(text, { status = 400, feld = null } = {}) {
+    super(text);
+    this.status = status;
+    this.feld = feld;
+  }
+}
 
 // Rechenaufgabe gegen Massen-Anmeldungen (ohne Drittanbieter): Der Browser sucht eine Zahl „nonce“,
 // sodass SHA-256 von „E-Mail|Zeitpunkt|nonce“ mit SCHWIERIGKEIT Null-Bits beginnt. Am PC dauert das
@@ -29,17 +35,175 @@ export async function aufgabePruefen(email, aufgabe, sha256, jetzt = Date.now())
   return nullBits(hash) >= SCHWIERIGKEIT;
 }
 
-// Prüft die Angaben aus dem Formular der Startseite. Gibt einen Fehlertext oder null zurück.
-export function eingabePruefen(d) {
+// ------------------------------------------------------------------ E-Mail-Adresse und Domain
+
+// Teil nach dem @, wie ihn das Internet kennt (Umlaut-Domains als xn--…), oder null, wenn die Adresse nicht stimmt.
+// Zahlen-Adressen (IP) und Namen ohne Punkt gelten nicht.
+export function emailDomain(email) {
+  const teile = String(email ?? "").split("@");
+  if (teile.length !== 2 || email.length > 200) return null;
+  const [lokal, roh] = teile;
+  if (lokal.length > 64 || !/^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/i.test(lokal)) return null;
+  if (!roh || /[\s/:?#\\[\]%]/.test(roh)) return null;
+  let domain;
+  try { domain = new URL(`http://${roh}`).hostname; } catch { return null; }
+  const namen = domain.split(".");
+  if (domain.length > 253 || namen.length < 2) return null;
+  if (!namen.every((n) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(n))) return null;
+  if (/^\d+$/.test(namen.at(-1))) return null;   // IP-Adresse
+  return domain;
+}
+
+// Adresse für Supabase und den Mail-Versand: Umlaut-Domain als xn--…. Gleich wie emailNormal in app/anmeldehilfen.js,
+// sonst passt die Adresse bei der Anmeldung nicht. Nur für Adressen, die emailDomain annimmt.
+export const emailAscii = (email) => `${email.split("@")[0]}@${emailDomain(email)}`;
+
+export const DNS_A = 1, DNS_MX = 15, DNS_AAAA = 28;
+
+// DNS-Frage im Internet-Format (RFC 1035): Kopf mit „bitte auflösen“, eine Frage
+export function dnsFrage(domain, typ) {
+  const bytes = [0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+  for (const name of domain.split(".")) bytes.push(name.length, ...[...name].map((z) => z.charCodeAt(0)));
+  bytes.push(0, typ >> 8, typ & 255, 0, 1);
+  return Uint8Array.from(bytes);
+}
+
+// DNS-Antwort lesen: { code, eintraege: [{ typ, daten }] }. Wirft bei unvollständigen Antworten.
+export function dnsAntwort(bytes) {
+  const zahl = (i) => {
+    if (i + 1 >= bytes.length) throw new Error("DNS-Antwort unvollständig");
+    return bytes[i] * 256 + bytes[i + 1];
+  };
+  if (bytes.length < 12 || !(bytes[2] & 0x80)) throw new Error("Keine DNS-Antwort");
+  // Ein Name endet mit 0 oder mit einem Verweis (zwei Bytes, beginnen mit den Bits 11)
+  const nachName = (i) => {
+    for (;;) {
+      if (i >= bytes.length) throw new Error("DNS-Antwort unvollständig");
+      if (bytes[i] === 0) return i + 1;
+      if ((bytes[i] & 0xc0) === 0xc0) return i + 2;
+      i += bytes[i] + 1;
+    }
+  };
+  let i = 12;
+  for (let n = zahl(4); n > 0; n--) i = nachName(i) + 4;
+  const eintraege = [];
+  for (let n = zahl(6); n > 0; n--) {
+    i = nachName(i);
+    const typ = zahl(i);
+    const laenge = zahl(i + 8);
+    const start = i + 10;
+    i = start + laenge;
+    if (i > bytes.length) throw new Error("DNS-Antwort unvollständig");
+    eintraege.push({ typ, daten: bytes.subarray(start, i) });
+  }
+  return { code: bytes[3] & 15, eintraege };
+}
+
+const NICHT_GEFUNDEN = 3;
+// „Null-MX“ (RFC 7505): ein einziger Eintrag, Vorrang 0, Ziel leer. Die Domain nimmt ausdrücklich keine Mails an.
+const istNullMx = (mx) => mx.length === 1 && mx[0].daten.length === 3 && mx[0].daten.every((b) => b === 0);
+
+// Kann die Domain Mails empfangen? Nein nur, wenn das sicher ist; bei jeder Störung ja.
+// fragen(bytes, frist) schickt die Frage an den DNS-Dienst und liefert die Antwort-Bytes; frist bricht nach
+// insgesamt 3 Sekunden ab.
+export async function domainNimmtMails(domain, fragen) {
+  const frist = AbortSignal.timeout(3000);
+  const frage = async (typ) => dnsAntwort(await fragen(dnsFrage(domain, typ), frist));
+  try {
+    const mx = await frage(DNS_MX);
+    if (mx.code === NICHT_GEFUNDEN) return false;
+    if (mx.code !== 0) return true;
+    const ziele = mx.eintraege.filter((e) => e.typ === DNS_MX);
+    if (ziele.length) return !istNullMx(ziele);
+    // Ohne MX gilt die Adresse der Domain selbst (RFC 5321)
+    const adressen = await Promise.all([DNS_A, DNS_AAAA].map(async (typ) => {
+      const a = await frage(typ);
+      return a.code !== 0 || a.eintraege.some((e) => e.typ === typ);
+    }));
+    return adressen.some(Boolean);
+  } catch {
+    return true;
+  }
+}
+
+// ------------------------------------------------------------------ Passwort-Regeln
+// Eigene Kopie von app/passwort.js. tests/unit/passwort.test.mjs vergleicht beide: immer an beiden Stellen ändern.
+
+export const PASSWORT_MIN = 10;
+export const PASSWORT_MAX_BYTES = 72;   // so viel wertet die Anmeldung aus (ä, ö, ü, ß zählen doppelt)
+
+// Häufige Passwörter, klein und ohne Akzente. Verglichen wird der Kern: ohne Ziffern und Zeichen am Anfang und Ende.
+const HAEUFIG = new Set(("passwort password passwd passwortpasswort kennwort geheim geheimnis secret schatz schatzi hallo hello " +
+  "willkommen welcome admin administrator benutzer user login anmelden anmeldung zugang test tester testtest demo gast " +
+  "master letmein iloveyou ichliebedich liebe sommer winter fruhling herbst urlaub sonne sonnenschein sunshine princess " +
+  "prinzessin dragon monkey football fussball baseball superman batman pokemon computer internet osterreich austria wien " +
+  "graz linz salzburg firma arbeit buro chef qwertzuiop qwertyuiop qwert qwertz qwerty asdf asdfgh asdfghjkl yxcvbnm " +
+  "zxcvbnm abc abcd abcdef staff staffsolutions solutions personal mitarbeiter").split(" "));
+const HAEUFIG_GANZ = new Set(["1q2w3e4r5t", "1q2w3e4r5t6z", "1q2w3e4r5t6y", "q1w2e3r4t5", "q1w2e3r4t5z6", "q1w2e3r4t5y6", "1qaz2wsx3edc",
+  "1qay2wsx3edc", "a1b2c3d4e5", "a1b2c3d4e5f6", "123qweasdzxc", "123qweasdyxc"]);
+const FOLGEN = ["abcdefghijklmnopqrstuvwxyz", "qwertzuiopasdfghjklyxcvbnm", "qwertyuiopasdfghjklzxcvbnm", "01234567890123456789"]
+  .flatMap((f) => [f, [...f].reverse().join("")]);
+
+const schlicht = (t) => String(t ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss");
+const nurBuchstaben = (t) => schlicht(t).replace(/[^\p{L}]/gu, "");
+const wiederholt = (t) => t.length > 1 && (t + t).indexOf(t, 1) < t.length;   // „abcabc“, „aaaa“
+const istFolge = (t) => t.length >= 3 && FOLGEN.some((f) => f.includes(t));
+
+function leichtZuErraten(passwort, person) {
+  const p = schlicht(passwort);
+  if (!p) return true;
+  if (HAEUFIG_GANZ.has(p) || wiederholt(p)) return true;
+  // Kern: Ziffern und Zeichen an den Enden weg, dann „p4ssw0rt“ wie „passwort“ lesen
+  const kern = p.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "");
+  const gelesen = kern.replace(/[0134578@$!]/g, (z) => ({ 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", 8: "b", "@": "a", $: "s", "!": "i" })[z]);
+  for (const k of new Set([nurBuchstaben(kern), nurBuchstaben(gelesen)])) {
+    if (HAEUFIG.has(k) || wiederholt(k) || istFolge(k)) return true;
+    const eigene = [person?.vorname, String(person?.email ?? "").split("@")[0], person?.email].map(nurBuchstaben);
+    if (eigene.some((e) => e.length >= 3 && e === k)) return true;
+  }
+  // Ein, zwei Buchstaben und sonst nur eine Zahlenreihe („a1234567890“)
+  const ziffern = p.replace(/\D/g, "");
+  return nurBuchstaben(p).length <= 3 && (istFolge(ziffern) || wiederholt(ziffern));
+}
+
+// Alle Regeln mit Ergebnis. „maximum“ kommt nur dazu, wenn das Passwort zu lang ist.
+export function passwortRegeln(passwort, person = {}) {
+  const p = String(passwort ?? "").normalize("NFC");   // so wird es auch gespeichert
+  const regeln = [
+    { id: "laenge", text: `Mindestens ${PASSWORT_MIN} Zeichen`, ok: [...p].length >= PASSWORT_MIN },
+    { id: "zeichen", text: "Buchstaben und Ziffern", ok: /[a-z]/i.test(p) && /[0-9]/.test(p) },
+    { id: "haeufig", text: "Kein häufiges Passwort, nicht dein Name oder deine E-Mail", ok: !leichtZuErraten(p, person) },
+  ];
+  if (new TextEncoder().encode(p).length > PASSWORT_MAX_BYTES) {
+    regeln.push({ id: "maximum", text: `Höchstens ${PASSWORT_MAX_BYTES} Zeichen (Umlaute zählen doppelt)`, ok: false });
+  }
+  return regeln;
+}
+
+// Erster Verstoß als Satz für die Meldung unter dem Feld, sonst null
+export function passwortProblem(passwort, person = {}) {
+  const r = passwortRegeln(passwort, person).find((x) => !x.ok);
+  if (!r) return null;
+  return {
+    laenge: `Das Passwort braucht mindestens ${PASSWORT_MIN} Zeichen.`,
+    zeichen: "Das Passwort braucht Buchstaben und Ziffern.",
+    haeufig: "Dieses Passwort ist leicht zu erraten. Nimm zum Beispiel mehrere Wörter und eine Zahl.",
+    maximum: `Das Passwort ist zu lang (höchstens ${PASSWORT_MAX_BYTES} Zeichen, Umlaute zählen doppelt).`,
+  }[r.id];
+}
+
+// ------------------------------------------------------------------ Formular
+
+// Prüft die Angaben aus dem Formular der Startseite. Gibt { feld, text } oder null zurück.
+export function eingabeProblem(d) {
   const vorname = String(d?.vorname ?? "").trim();
   const email = String(d?.email ?? "").trim().toLowerCase();
-  const passwort = String(d?.passwort ?? "");
   const firma = String(d?.firma ?? "").trim();
-  if (!vorname || vorname.length > 60) return "Bitte gib deinen Vornamen ein.";
-  if (!EMAIL.test(email) || email.length > 200) return "Bitte gib eine gültige E-Mail-Adresse ein.";
-  // Die Anmeldung begrenzt auf 72 Bytes (ä, ö, ü, ß zählen doppelt)
-  if (passwort.length < 8 || new TextEncoder().encode(passwort).length > 72) return "Das Passwort braucht 8 bis 72 Zeichen.";
-  if (firma.length > 80) return "Der Firmenname ist zu lang.";
+  if (!vorname || vorname.length > 60) return { feld: "vorname", text: "Bitte gib deinen Vornamen ein." };
+  if (!emailDomain(email)) return { feld: "email", text: "Bitte gib eine gültige E-Mail-Adresse ein." };
+  const passwort = passwortProblem(d?.passwort, { email, vorname });
+  if (passwort) return { feld: "passwort", text: passwort };
+  if (firma.length > 80) return { feld: "firma", text: "Der Firmenname ist zu lang." };
   return null;
 }
 
@@ -216,35 +380,95 @@ export async function aufraeumen(abh) {
   return geloescht;
 }
 
+const BESTAETIGUNG_NOETIG = { bestaetigung: true };
+
 // Neue Demo anlegen. daten: Formular, ip: Adresse des Anfragenden (nur als Hash gespeichert)
+// Mail-Versand an (abh.mailVersand): nur den unbestätigten Zugang anlegen und die Bestätigungs-Mail auslösen;
+// die Firma entsteht erst nach der Bestätigung (demoStarten). Aus: sofort alles anlegen.
 export async function demoAnlegen(daten, ip, abh) {
   if (String(daten?.website ?? "") !== "") throw new Meldung("Die Demo konnte nicht angelegt werden.");
-  const fehler = eingabePruefen(daten);
-  if (fehler) throw new Meldung(fehler);
-  if (!(await aufgabePruefen(String(daten.email).trim().toLowerCase(), daten.aufgabe, abh.sha256))) {
-    throw new Meldung("Die Sicherheitsprüfung ist abgelaufen. Bitte noch einmal auf „Demo starten“ tippen.");
+  const problem = eingabeProblem(daten);
+  if (problem) throw new Meldung(problem.text, { feld: problem.feld });
+  const gesendet = String(daten.email).trim().toLowerCase();
+  // Die Rechenaufgabe gehört zur Adresse, wie der Browser sie geschickt hat; ab dann gilt die umgewandelte
+  if (!(await aufgabePruefen(gesendet, daten.aufgabe, abh.sha256))) {
+    throw new Meldung("Die Sicherheitsprüfung ist abgelaufen. Bitte noch einmal auf „Demo-Firma anlegen“ tippen.");
+  }
+  const email = emailAscii(gesendet);
+  if (!(await domainNimmtMails(emailDomain(email), abh.dnsFragen))) {
+    throw new Meldung("An diese E-Mail-Adresse kann man keine Mails schicken. Bitte prüfe den Teil nach dem @.", { feld: "email" });
   }
 
-  const email = String(daten.email).trim().toLowerCase();
   const vorname = String(daten.vorname).trim();
   const firma = String(daten.firma ?? "").trim();
+  const mitMail = abh.mailVersand === true;
   // Erst den Platz prüfen und vormerken (Höchstzahlen), dann den Zugang anlegen: Ist das Tageslimit
   // erreicht, entsteht gar kein Zugang. Unbekannte Adresse: nur die Gesamtgrenze zählt.
   await abh.rpcAlsDienst("demo_platz_reservieren", { p_ip_hash: ip ? await abh.ipHash(ip) : null });
-  const nutzer = await abh.benutzerAnlegen(email, String(daten.passwort), vorname);
-  if (nutzer.vorhanden) throw new Meldung("Für diese E-Mail gibt es schon einen Zugang. Bitte melde dich mit „Anmelden“ an.");
+  const anlegen = () => abh.benutzerAnlegen({ email, passwort: String(daten.passwort).normalize("NFC"), vorname, firma, bestaetigt: !mitMail });
+  let nutzer = await anlegen();
+  if (nutzer.vorhanden && await unbestaetigtLoeschen(email, abh)) nutzer = await anlegen();
+  if (nutzer.vorhanden) {
+    // Mit Mail-Versand verrät die Antwort nicht, dass es die Adresse schon gibt
+    if (mitMail) return BESTAETIGUNG_NOETIG;
+    throw new Meldung("Für diese E-Mail gibt es schon einen Zugang. Bitte melde dich mit „Anmelden“ an.", { feld: "email" });
+  }
 
-  let demo;
   try {
-    const ergebnis = await abh.rpcAlsDienst("demo_firma_anlegen", {
-      p_user: nutzer.id, p_firma: firma,
-    });
-    demo = Array.isArray(ergebnis) ? ergebnis[0] : ergebnis;
+    if (!mitMail) return await firmaEinrichten(nutzer.id, firma, abh);
+    await abh.mailSenden(email);
+    return BESTAETIGUNG_NOETIG;
   } catch (e) {
     // Schlägt auch das fehl, löscht die Datenbank den Zugang ohne Firma nach einem Tag (demo_reste_loeschen)
     await abh.benutzerLoeschen(nutzer.id).catch((f) => abh.log?.(`Zugang ${nutzer.id} nicht gelöscht: ${f.message}`));
-    throw e instanceof Meldung ? e : new Meldung(e.message);
+    if (!mitMail) throw e instanceof Meldung ? e : new Meldung(e.message);
+    abh.log?.(`Bestätigungs-Mail: ${e.message}`);
+    throw new Meldung("Die Bestätigungs-Mail konnte gerade nicht verschickt werden. Bitte prüfe deine E-Mail-Adresse oder versuche es später noch einmal.");
   }
+}
+
+// Früherer Versuch mit derselben Adresse, der nie bestätigt wurde: weg damit (Migration 052).
+// Echte und bestätigte Zugänge fasst die Datenbank nicht an.
+async function unbestaetigtLoeschen(email, abh) {
+  try {
+    return (await abh.rpcAlsDienst("demo_unbestaetigt_loeschen", { p_email: email })) === true;
+  } catch (e) {
+    abh.log?.(`Unbestätigter Zugang nicht gelöscht: ${e.message}`);
+    return false;
+  }
+}
+
+// Erste Anmeldung nach der Bestätigung: Demo-Firma für den eigenen Zugang anlegen. Wer fragt, sagt allein das Token.
+export async function demoStarten(authorization, abh) {
+  const token = /^Bearer ([\w.-]+)$/i.exec(String(authorization ?? ""))?.[1];
+  const nutzer = token ? await abh.benutzerVonToken(token) : null;
+  if (!nutzer?.id) throw new Meldung("Bitte melde dich noch einmal an.", { status: 401 });
+  // app_metadata setzt nur der Server; user_metadata kann der Benutzer selbst ändern und zählt hier nicht
+  if (nutzer.app_metadata?.demo !== true) throw new Meldung("Dieser Zugang gehört nicht zu einer Demo.", { status: 403 });
+  if (!nutzer.email_confirmed_at) throw new Meldung("Bitte bestätige zuerst deine E-Mail-Adresse.", { status: 403 });
+  if (await abh.hatFirma(nutzer.id)) return {};
+  // Jeder Zugang bekommt nur eine Demo, auch wenn er sein Profil darin selbst löscht
+  if (nutzer.app_metadata.demo_gestartet) throw new Meldung("Deine Demo ist beendet.", { status: 403 });
+
+  const firma = typeof nutzer.user_metadata?.firma === "string"
+    ? nutzer.user_metadata.firma.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 80) : "";
+  try {
+    const r = await firmaEinrichten(nutzer.id, firma, abh);
+    await abh.alsGestartetMerken(nutzer.id).catch((e) => abh.log?.(`Demo-Start nicht vermerkt: ${e.message}`));
+    return r;
+  } catch (e) {
+    // Doppelklick oder zweiter Tab: Der andere Aufruf war schneller, dann ist alles gut.
+    // Sonst bleibt der bestätigte Zugang stehen, die nächste Anmeldung versucht es wieder.
+    if (await abh.hatFirma(nutzer.id).catch(() => false)) return {};
+    abh.log?.(`Demo-Start: ${e.message}`);
+    throw new Meldung("Deine Demo konnte gerade nicht vorbereitet werden. Bitte versuche es noch einmal.", { status: 500 });
+  }
+}
+
+// Firma mit erfundenen Daten, Anmeldebestätigungen und fertigen Akten für einen Zugang ohne Firma
+async function firmaEinrichten(userId, firma, abh) {
+  const ergebnis = await abh.rpcAlsDienst("demo_firma_anlegen", { p_user: userId, p_firma: firma });
+  const demo = Array.isArray(ergebnis) ? ergebnis[0] : ergebnis;
 
   // Anmeldebestätigungen: dieselbe kleine PDF für alle bereits angemeldeten Demo-Mitarbeiter
   const pdf = demoPdf();
@@ -259,10 +483,15 @@ export async function demoAnlegen(daten, ip, abh) {
     }
   }
   if (abgelegt.length) {
-    await abh.rpcAlsDienst("demo_anmeldungen_eintragen", {
-      p_org: demo.organisation_id, p_dienstverhaeltnisse: abgelegt, p_dateiname: "anmeldebestaetigung-demo.pdf",
-      p_hash: hash, p_groesse: pdf.length,
-    });
+    try {
+      await abh.rpcAlsDienst("demo_anmeldungen_eintragen", {
+        p_org: demo.organisation_id, p_dienstverhaeltnisse: abgelegt, p_dateiname: "anmeldebestaetigung-demo.pdf",
+        p_hash: hash, p_groesse: pdf.length,
+      });
+    } catch (e) {
+      // Die Firma steht schon: Die Demo läuft auch ohne diese Einträge
+      abh.log?.(`Demo-Anmeldungen nicht eingetragen: ${e.message}`);
+    }
   }
   // Wer schon arbeitet, bekommt eine fertige Akte (Dienstzettel, Onboarding). Ein Fehler hier hält die Demo nicht auf.
   try {
@@ -275,7 +504,8 @@ export async function demoAnlegen(daten, ip, abh) {
 
 // Einstieg: { status, body }. schluessel: Kopfzeile x-demo-aufraeumen (nur der Zeitplan der Datenbank kennt ihn,
 // die Datenbank prüft ihn gegen den Vault: demo_aufraeumen_erlaubt)
-export async function bearbeiten({ daten, ip, schluessel }, abh) {
+// authorization: Kopfzeile der angemeldeten Person, nur für „starten“
+export async function bearbeiten({ daten, ip, schluessel, authorization }, abh) {
   try {
     if (daten?.aktion === "aufraeumen") {
       // Nur die Form des Werts aus dem Vault (64 Hex-Zeichen) wird überhaupt der Datenbank vorgelegt
@@ -284,10 +514,11 @@ export async function bearbeiten({ daten, ip, schluessel }, abh) {
       }
       return { status: 200, body: { geloescht: await aufraeumen(abh) } };
     }
-    const r = await demoAnlegen(daten, ip, abh);
+    if (daten?.aktion === "status") return { status: 200, body: { mail: abh.mailVersand === true } };
+    const r = daten?.aktion === "starten" ? await demoStarten(authorization, abh) : await demoAnlegen(daten, ip, abh);
     return { status: 200, body: { ok: true, ...r } };
   } catch (e) {
-    if (e instanceof Meldung) return { status: 400, body: { meldung: e.message } };
+    if (e instanceof Meldung) return { status: e.status, body: { meldung: e.message, ...(e.feld ? { feld: e.feld } : {}) } };
     abh.log?.(`Demo: ${e.stack || e.message}`);
     return { status: 500, body: { meldung: "Die Demo konnte gerade nicht angelegt werden. Bitte später noch einmal versuchen." } };
   }

@@ -105,7 +105,7 @@ async function teilDrehen(browser) {
   await p.mouse.up();
   await ruhe(p);
   pruefe((await gier(p)) - vorher > 50, `Ziehen mit der Maus dreht das Gerät (${vorher} → ${await gier(p)})`);
-  pruefe(await p.$eval(".v-szene", (e) => getComputedStyle(e).touchAction === "pan-y"), "am Handy bleibt senkrechtes Wischen das Scrollen");
+  pruefe(await p.$eval(".v-szene", (e) => getComputedStyle(e).touchAction === "pan-y pinch-zoom"), "am Handy bleibt senkrechtes Wischen das Scrollen");
 
   await p.focus("#drei-d-oeffnen");
   await p.keyboard.press("Enter");
@@ -151,6 +151,71 @@ async function teilDrehen(browser) {
   pruefe(await p.$eval("#ansicht-akte", (e) => !e.style.getPropertyValue("--gross")) && await p.isVisible(".v-auswahl"), "3D und Wechsel durcheinander: endet sauber");
   pruefe(p.jsFehler.length === 0, `keine JS-Fehler (${p.jsFehler.join("; ")})`);
   await p.close();
+}
+
+// 3D-Ansicht auf kleinen, niedrigen und gedrehten Bildschirmen, dazu alles, was sie wieder verlässt
+async function teilDreiD(browser) {
+  console.log("\n# 3D-Ansicht: Platz, Drehen des Geräts, Verlassen");
+  const lage = (p) => p.evaluate(() => {
+    const plan = [...document.querySelectorAll(".v-ansicht:not([hidden]) .v-platte > .v-vorne")].map((e) => e.getBoundingClientRect());
+    const knoepfe = [...document.querySelectorAll(".v-steuerung button")].map((e) => e.getBoundingClientRect());
+    return { oben: Math.min(...plan.map((r) => r.top)), unten: Math.max(...plan.map((r) => r.bottom)),
+      leiste: document.querySelector(".v-leiste").getBoundingClientRect().bottom,
+      kOben: Math.min(...knoepfe.map((r) => r.top)), kUnten: Math.max(...knoepfe.map((r) => r.bottom)), hoehe: innerHeight };
+  });
+  const passt = (l) => l.oben > l.leiste - 12 && l.unten < l.kOben + 12 && l.kUnten <= l.hoehe;
+  const auf = async (p) => { await p.locator("#drei-d-oeffnen").scrollIntoViewIfNeeded(); await p.click("#drei-d-oeffnen"); await p.waitForSelector(".v-steuerung:not([hidden])"); await ruhe(p); };
+  for (const [wo, groesse] of [["Handy", { width: 390, height: 844 }], ["kleines Handy", { width: 375, height: 600 }], ["Handy quer", { width: 844, height: 390 }],
+    ["Zoom 200 %", { width: 720, height: 450 }], ["großer Schirm", { width: 1920, height: 1300 }]]) {
+    const p = await oeffnen(browser, { groesse, handy: groesse.width < 850 }, { reducedMotion: "reduce" });
+    for (const n of NAMEN) {
+      await p.evaluate((x) => document.querySelector(`#wahl-${x}`).click(), n);
+      await ruhe(p, n);
+      await auf(p);
+      const l = await lage(p);
+      pruefe(passt(l), `${wo}, ${n}: Gerät zwischen Leiste und Knöpfen (${JSON.stringify(l, (k, v) => (typeof v === "number" ? Math.round(v) : v))})`);
+      if (n === "start") {
+        await p.setViewportSize({ width: groesse.height, height: groesse.width });
+        await ruhe(p);
+        pruefe(passt(await lage(p)), `${wo}: passt auch nach dem Drehen des Bildschirms`);
+        await p.setViewportSize(groesse);
+        await ruhe(p);
+      }
+      await p.screenshot({ path: `${OUT}/buehne-3d-${wo.replace(/\W/g, "")}-${n}.png` });
+      await p.keyboard.press("Escape");
+      await ruhe(p);
+    }
+    pruefe(p.jsFehler.length === 0, `${wo}: keine JS-Fehler (${p.jsFehler.join("; ")})`);
+    await p.close();
+  }
+
+  const p = await oeffnen(browser, { groesse: { width: 390, height: 844 }, handy: true });
+  await ruhe(p, "start");
+  await auf(p);
+  await p.evaluate(() => document.querySelector(".v-leiste .v-marke").click());
+  await p.waitForFunction(() => scrollY === 0 && !document.body.classList.contains("v-fest"));
+  pruefe(await p.isVisible("h1") && !(await p.isVisible(".v-steuerung")), "Logo oben verlässt die 3D-Ansicht, Überschrift wieder da");
+  await p.close();
+
+  const q = await oeffnen(browser);
+  await ruhe(q, "start");
+  // Während das Bild noch lädt: erst 3D, dann noch eine andere Karte
+  await q.evaluate(() => { document.querySelector("#wahl-akte").click(); document.querySelector("#drei-d-oeffnen").click(); document.querySelector("#wahl-mappe").click(); });
+  await q.waitForSelector(".v-steuerung:not([hidden])");
+  await ruhe(q, "mappe");
+  pruefe(await q.$eval("#ansicht-mappe", (e) => e.style.getPropertyValue("--gross") !== ""), "Kartenwechsel beim Öffnen: das richtige Gerät steht groß in der Mitte");
+  const vor = await gier(q);
+  await q.keyboard.press("ArrowRight"); await ruhe(q);
+  pruefe((await gier(q)) - vor > 10, "Pfeiltaste dreht das Gerät");
+  await q.keyboard.press("Escape"); await ruhe(q);
+  pruefe((await q.$$(".v-ansicht-text[inert]")).length === 0, "danach nichts mehr gesperrt");
+  // Verdreht losgelassen: kommt von selbst zurück
+  const start = await gier(q);
+  const m = await q.$eval(".v-szene", (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await q.mouse.move(m.x, m.y); await q.mouse.down(); await q.mouse.move(m.x + 220, m.y, { steps: 6 }); await q.mouse.up();
+  await q.waitForTimeout(4500); await ruhe(q);
+  pruefe(Math.abs(((await gier(q)) - start) % 360) < 12, `nach dem Ziehen zurück in die Ruhelage (${start} → ${await gier(q)})`);
+  await q.close();
 }
 
 async function teilGroessen(browser) {
@@ -235,7 +300,7 @@ async function teilRuhig(browser) {
   const server = await starteServer(APP);
   const browser = await chromium.launch();
   try {
-    for (const teil of [teilWechsel, teilDrehen, teilGroessen, teilRuhig]) await teil(browser);
+    for (const teil of [teilWechsel, teilDrehen, teilDreiD, teilGroessen, teilRuhig]) await teil(browser);
   } catch (e) {
     pruefe(false, `Abbruch: ${e.message.split("\n").slice(0, 3).join(" | ")}`);
   } finally {

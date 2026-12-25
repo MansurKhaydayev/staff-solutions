@@ -4,7 +4,7 @@ const GEHEIM = "a".repeat(64); // Form wie der Vault-Wert: 64 Hex-Zeichen
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { inflateSync, crc32 } from "node:zlib";
-import { bearbeiten, eingabePruefen, demoPdf, aufgabePruefen, nullBits, SCHWIERIGKEIT, Meldung, demoPng, aktenPdf, pdfText,
+import { bearbeiten, eingabeProblem, emailDomain, dnsFrage, dnsAntwort, domainNimmtMails, demoPdf, aufgabePruefen, nullBits, SCHWIERIGKEIT, Meldung, demoPng, aktenPdf, pdfText,
   aktenFertigstellen } from "../../supabase/functions/demo/ablauf.js";
 
 const sha = async (b) => createHash("sha256").update(b).digest("hex");
@@ -15,12 +15,24 @@ function loesen(email, zeit = Date.now()) {
   }
 }
 
+// Nachgebaute DNS-Antwort: Kopf, wiederholte Frage, Einträge { typ, daten } mit Namens-Verweis (0xc00c)
+function antwort(frage, code, eintraege = []) {
+  return Uint8Array.from([0, 0, 0x81, 0x80 | code, 0, 1, 0, eintraege.length, 0, 0, 0, 0, ...frage.subarray(12),
+    ...eintraege.flatMap((e) => [0xc0, 0x0c, 0, e.typ, 0, 1, 0, 0, 1, 0, 0, e.daten.length, ...e.daten])]);
+}
+const typVon = (frage) => frage.at(-3);
+const MX = { typ: 15, daten: [0, 10, 4, 109, 97, 105, 108, 0xc0, 0x0c] };   // 10 mail.<Domain>
+const MIT_MX = (f) => antwort(f, 0, [MX]);
+
 // Nachgebaute Abhängigkeiten: merken sich jeden Aufruf
-function abhFuer({ vorhanden = false, dbFehler = null, platzFehler = null, abgelaufen = [], plan = null, planFehler = null } = {}) {
-  const a = { aufrufe: [], hochgeladen: [], typen: {}, geloeschteNutzer: [], geloeschteDateien: [] };
+function abhFuer({ vorhanden = false, dbFehler = null, platzFehler = null, abgelaufen = [], plan = null, planFehler = null,
+  mail = false, mailFehler = null, unbestaetigt = false, nutzer = null, firma = false, dns = MIT_MX } = {}) {
+  const a = { aufrufe: [], hochgeladen: [], typen: {}, geloeschteNutzer: [], geloeschteDateien: [], angelegt: [], mails: [], gestartet: [], reihenfolge: [], log: () => {} };
   Object.assign(a, {
     rpcAlsDienst: async (name, p) => {
       a.aufrufe.push([name, p]);
+      a.reihenfolge.push(name);
+      if (name === "demo_unbestaetigt_loeschen") { if (unbestaetigt) { vorhanden = false; } return unbestaetigt; }
       if (name === "demo_abgelaufen") return abgelaufen;
       if (name === "demo_akten_plan") { if (planFehler) throw new Meldung(planFehler); return plan; }
       if (name === "demo_akten_eintragen") return p.p_dateien.length;
@@ -31,7 +43,18 @@ function abhFuer({ vorhanden = false, dbFehler = null, platzFehler = null, abgel
       }
       return null;
     },
-    benutzerAnlegen: async (email) => (vorhanden ? { vorhanden: true } : { id: `u-${email}` }),
+    mailVersand: mail,
+    dnsFragen: async (bytes) => { a.reihenfolge.push("dns"); return dns(bytes); },
+    benutzerAnlegen: async (n) => {
+      a.reihenfolge.push("zugang");
+      if (vorhanden) return { vorhanden: true };
+      a.angelegt.push(n);
+      return { id: `u-${n.email}` };
+    },
+    mailSenden: async (email) => { if (mailFehler) throw new Error(mailFehler); a.mails.push(email); },
+    benutzerVonToken: async (t) => (t === "gut.es-token_1" ? nutzer : null),
+    hatFirma: async () => (typeof firma === "function" ? firma() : firma),
+    alsGestartetMerken: async (id) => { a.gestartet.push(id); },
     benutzerLoeschen: async (id) => { a.geloeschteNutzer.push(id); },
     hochladen: async (pfad, bytes, typ) => { a.hochgeladen.push(pfad); a.typen[pfad] = typ; },
     dateienLoeschen: async (p) => { a.geloeschteDateien.push(...p); },
@@ -41,18 +64,195 @@ function abhFuer({ vorhanden = false, dbFehler = null, platzFehler = null, abgel
   });
   return a;
 }
-const gut = { vorname: "Mia", email: "Mia@Example.com ", passwort: "geheim123", firma: "Muster Studios", website: "",
+const gut = { vorname: "Mia", email: "Mia@Example.com ", passwort: "Blaue-Lampe-47", firma: "Muster Studios", website: "",
   aufgabe: loesen("mia@example.com") };
 
 test("Eingaben werden geprüft", () => {
-  assert.equal(eingabePruefen(gut), null);
-  assert.match(eingabePruefen({ ...gut, vorname: " " }), /Vornamen/);
-  assert.match(eingabePruefen({ ...gut, email: "kein-at" }), /E-Mail/);
-  assert.match(eingabePruefen({ ...gut, passwort: "kurz" }), /8 bis 72 Zeichen/);
-  assert.match(eingabePruefen({ ...gut, passwort: "x".repeat(73) }), /8 bis 72 Zeichen/);
-  assert.match(eingabePruefen({ ...gut, passwort: "ä".repeat(40) }), /8 bis 72 Zeichen/, "72 Bytes, nicht Zeichen");
-  assert.equal(eingabePruefen({ ...gut, passwort: "x".repeat(72) }), null);
-  assert.match(eingabePruefen({ ...gut, firma: "x".repeat(81) }), /zu lang/);
+  const feld = (d) => eingabeProblem({ ...gut, ...d })?.feld ?? null;
+  assert.equal(feld({}), null);
+  assert.equal(feld({ vorname: " " }), "vorname");
+  assert.equal(feld({ email: "kein-at" }), "email");
+  assert.equal(feld({ passwort: "kurz" }), "passwort");
+  assert.equal(feld({ passwort: "passwort123" }), "passwort");
+  assert.equal(feld({ passwort: "mia1990-1990" }), "passwort", "Vorname als Kern");
+  assert.equal(feld({ passwort: "ab7" + "ä".repeat(35) }), "passwort", "72 Bytes, nicht Zeichen");
+  assert.equal(feld({ firma: "x".repeat(81) }), "firma");
+});
+
+test("E-Mail-Adresse: strenge Form, Umlaut-Domain, keine IP und kein Name ohne Punkt", () => {
+  for (const [email, domain] of [["mia@example.com", "example.com"], ["m.i+a@mail.example.at", "mail.example.at"],
+    ["mia@müller.at", "xn--mller-kva.at"], ["mia@BEISPIEL.AT", "beispiel.at"]]) assert.equal(emailDomain(email), domain, email);
+  for (const email of ["", "mia", "mia@", "@example.com", "a@b@example.com", "mia@localhost", "mia@127.0.0.1", "mia@1.2", "mia@0x7f.1", "mia@[::1]",
+    "mia@[127.0.0.1]", "mia@example.com/x", "mia@example.com:80", "mia@example.com?x", "mia@example..com", "mia@.example.com", "mia@example.com.",
+    "mia@-x.at", ".mia@example.com", "mia.@example.com", "mi..a@example.com", "mi a@example.com", "mia@exa mple.com", "mia@example.123",
+    `${"x".repeat(65)}@example.com`, `mia@${"x".repeat(64)}.at`, "mia@user:pw@example.com"]) assert.equal(emailDomain(email), null, email);
+});
+
+test("DNS-Frage: genau die Bytes nach RFC 1035", () => {
+  assert.deepEqual([...dnsFrage("ab.at", 15)], [0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 2, 97, 98, 2, 97, 116, 0, 0, 15, 0, 1]);
+  assert.deepEqual([...dnsFrage("ab.at", 28)].slice(-4), [0, 28, 0, 1]);
+});
+
+test("DNS-Antwort: Einträge lesen, Unvollständiges ablehnen", () => {
+  const f = dnsFrage("ab.at", 15);
+  const voll = antwort(f, 0, [MX, { typ: 5, daten: [0] }]);
+  const a = dnsAntwort(voll);
+  assert.equal(a.code, 0);
+  assert.deepEqual(a.eintraege.map((e) => [e.typ, [...e.daten]]), [[15, MX.daten], [5, [0]]]);
+  assert.equal(dnsAntwort(antwort(f, 3)).code, 3);
+  for (let n = 0; n < voll.length; n++) assert.throws(() => dnsAntwort(voll.subarray(0, n)), undefined, `nach ${n} Bytes abgeschnitten`);
+  assert.throws(() => dnsAntwort(f), /Keine DNS-Antwort/, "eine Frage ist keine Antwort");
+});
+
+test("Domain: abgelehnt nur, wenn sicher keine Mails ankommen", async () => {
+  const je = (mx, a, aaaa) => (f) => ({ 15: mx, 1: a, 28: aaaa })[typVon(f)](f);
+  const leer = (f) => antwort(f, 0);
+  const nichts = (f) => antwort(f, 3);
+  const kaputt = () => { throw new Error("weg"); };
+  const NULL_MX = { typ: 15, daten: [0, 0, 0] };
+  const faelle = [
+    ["MX", MIT_MX, true], ["Domain gibt es nicht", nichts, false],
+    ["Null-MX", (f) => antwort(f, 0, [NULL_MX]), false],
+    ["Null-MX neben echtem MX", (f) => antwort(f, 0, [NULL_MX, MX]), true],
+    ["kein MX, aber A", je(leer, (f) => antwort(f, 0, [{ typ: 1, daten: [1, 2, 3, 4] }]), leer), true],
+    ["kein MX, aber AAAA", je(leer, leer, (f) => antwort(f, 0, [{ typ: 28, daten: Array(16).fill(1) }])), true],
+    ["weder MX noch Adresse", leer, false],
+    ["nur Umleitung (CNAME) ohne Adresse", (f) => antwort(f, 0, [{ typ: 5, daten: [0] }]), false],
+    ["Dienst weg", kaputt, true], ["Dienst gestört (SERVFAIL)", (f) => antwort(f, 2), true],
+    ["Unsinn", () => new Uint8Array(5), true],
+    ["Adressfrage gestört", je(leer, leer, kaputt), true], ["Adressfrage SERVFAIL", je(leer, leer, (f) => antwort(f, 2)), true],
+  ];
+  for (const [name, dns, ok] of faelle) assert.equal(await domainNimmtMails("ab.at", async (f) => dns(f)), ok, name);
+});
+
+test("Domain: nach 3 Sekunden ohne Antwort geht es weiter", async () => {
+  const start = Date.now();
+  const wach = setTimeout(() => {}, 10000);
+  assert.equal(await domainNimmtMails("ab.at", (_f, frist) => new Promise((_, nein) => frist.addEventListener("abort", () => nein(frist.reason)))), true);
+  clearTimeout(wach);
+  assert.ok(Date.now() - start < 4500);
+});
+
+test("Demo anlegen: Reihenfolge der Prüfungen", async () => {
+  const a = abhFuer();
+  await bearbeiten({ daten: gut, ip: "x" }, a);
+  assert.deepEqual(a.reihenfolge.slice(0, 4), ["dns", "demo_platz_reservieren", "zugang", "demo_firma_anlegen"]);
+  const b = abhFuer({ dns: (f) => antwort(f, 3) });
+  const r = await bearbeiten({ daten: gut, ip: "x" }, b);
+  assert.equal(r.status, 400);
+  assert.equal(r.body.feld, "email");
+  assert.match(r.body.meldung, /nach dem @/);
+  assert.deepEqual(b.reihenfolge, ["dns"], "kein Platz verbraucht, kein Zugang");
+  const c = abhFuer();
+  await bearbeiten({ daten: { ...gut, aufgabe: undefined }, ip: "x" }, c);
+  assert.deepEqual(c.reihenfolge, [], "ohne Rechenaufgabe keine DNS-Frage");
+});
+
+test("Status sagt, ob der Mail-Versand an ist", async () => {
+  assert.deepEqual(await bearbeiten({ daten: { aktion: "status" } }, abhFuer()), { status: 200, body: { mail: false } });
+  assert.deepEqual(await bearbeiten({ daten: { aktion: "status" } }, abhFuer({ mail: true })), { status: 200, body: { mail: true } });
+});
+
+const ANTWORT_MAIL = { status: 200, body: { ok: true, bestaetigung: true } };
+
+test("Mail-Versand an: Zugang unbestätigt, Mail, noch keine Firma", async () => {
+  const a = abhFuer({ mail: true });
+  assert.deepEqual(await bearbeiten({ daten: gut, ip: "x" }, a), ANTWORT_MAIL);
+  assert.equal(a.angelegt[0].bestaetigt, false);
+  assert.equal(a.angelegt[0].firma, "Muster Studios");
+  assert.deepEqual(a.mails, ["mia@example.com"]);
+  assert.ok(!a.reihenfolge.includes("demo_firma_anlegen"));
+  const aus = abhFuer();
+  await bearbeiten({ daten: gut, ip: "x" }, aus);
+  assert.equal(aus.angelegt[0].bestaetigt, true);
+  assert.deepEqual(aus.mails, []);
+});
+
+test("Mail-Versand an, Adresse schon bestätigt: gleiche Antwort, keine Mail", async () => {
+  const a = abhFuer({ mail: true, vorhanden: true });
+  assert.deepEqual(await bearbeiten({ daten: gut, ip: "x" }, a), ANTWORT_MAIL);
+  assert.deepEqual([a.mails, a.angelegt, a.geloeschteNutzer], [[], [], []]);
+});
+
+test("Adresse nur unbestätigt vorhanden: alter Zugang weg, neu anlegen", async () => {
+  const a = abhFuer({ mail: true, vorhanden: true, unbestaetigt: true });
+  assert.deepEqual(await bearbeiten({ daten: gut, ip: "x" }, a), ANTWORT_MAIL);
+  assert.deepEqual(a.aufrufe.find(([n]) => n === "demo_unbestaetigt_loeschen")[1], { p_email: "mia@example.com" });
+  assert.equal(a.angelegt.length, 1);
+  assert.deepEqual(a.mails, ["mia@example.com"]);
+});
+
+test("Umlaut-Domain: Aufgabe zur gesendeten Adresse, Supabase bekommt die Form mit xn--; Passwort einheitlich", async () => {
+  for (const email of ["mia@müller.at", "mia@xn--mller-kva.at"]) {
+    const a = abhFuer({ mail: true, vorhanden: true, unbestaetigt: true });
+    const r = await bearbeiten({ daten: { ...gut, email, passwort: "Bla\u0308ue-Lampe-47", aufgabe: loesen(email) }, ip: "x" }, a);
+    assert.deepEqual(r, ANTWORT_MAIL);
+    assert.equal(a.angelegt[0].email, "mia@xn--mller-kva.at");
+    assert.equal(a.angelegt[0].passwort, "Bl\u00e4ue-Lampe-47");
+    assert.deepEqual(a.mails, ["mia@xn--mller-kva.at"]);
+    assert.deepEqual(a.aufrufe.find(([n]) => n === "demo_unbestaetigt_loeschen")[1], { p_email: "mia@xn--mller-kva.at" });
+  }
+});
+
+test("Mail lässt sich nicht verschicken: Zugang wieder weg, verständliche Meldung", async () => {
+  const a = abhFuer({ mail: true, mailFehler: "SMTP geheim.example" });
+  const r = await bearbeiten({ daten: gut, ip: "x" }, a);
+  assert.equal(r.status, 400);
+  assert.match(r.body.meldung, /Bestätigungs-Mail konnte gerade nicht/);
+  assert.ok(!r.body.meldung.includes("SMTP"));
+  assert.deepEqual(a.geloeschteNutzer, ["u-mia@example.com"]);
+});
+
+const NUTZER = { id: "u1", email_confirmed_at: "2026-12-23T10:00:00Z", app_metadata: { demo: true }, user_metadata: { firma: "Muster Studios" } };
+const starten = (a, authorization = "Bearer gut.es-token_1", daten = {}) => bearbeiten({ daten: { aktion: "starten", ...daten }, ip: "x", authorization }, a);
+
+test("Starten: bestätigter Demo-Zugang bekommt seine Firma", async () => {
+  const a = abhFuer({ mail: true, nutzer: NUTZER });
+  const r = await starten(a, undefined, { p_user: "fremd", id: "fremd", firma: "fremd" });
+  assert.deepEqual(r, { status: 200, body: { ok: true, organisation_id: "org1" } });
+  assert.deepEqual(a.aufrufe.find(([n]) => n === "demo_firma_anlegen")[1], { p_user: "u1", p_firma: "Muster Studios" }, "nur das Token zählt, nicht der Inhalt");
+  assert.deepEqual(a.gestartet, ["u1"]);
+});
+
+test("Starten: nur mit gültigem Token, bestätigter E-Mail und Demo-Merkmal vom Server", async () => {
+  for (const [nutzer, kopf, status] of [
+    [NUTZER, null, 401], [NUTZER, "", 401], [NUTZER, "Bearer falsch", 401], [NUTZER, "gut.es-token_1", 401],
+    [{ ...NUTZER, email_confirmed_at: null }, undefined, 403],
+    [{ ...NUTZER, app_metadata: {}, user_metadata: { demo: true } }, undefined, 403],
+    [{ ...NUTZER, app_metadata: { demo: "true" } }, undefined, 403],
+    [{ ...NUTZER, app_metadata: { demo: true, demo_gestartet: true } }, undefined, 403],
+  ]) {
+    const a = abhFuer({ nutzer });
+    const r = await bearbeiten({ daten: { aktion: "starten" }, authorization: kopf === undefined ? "Bearer gut.es-token_1" : kopf }, a);
+    assert.equal(r.status, status, `${kopf} ${JSON.stringify(nutzer.app_metadata)}`);
+    assert.equal(a.aufrufe.length, 0);
+  }
+});
+
+test("Starten: Firma gibt es schon oder entsteht gerade im anderen Tab → ok", async () => {
+  const a = abhFuer({ nutzer: { ...NUTZER, app_metadata: { demo: true, demo_gestartet: true } }, firma: true });
+  assert.deepEqual(await starten(a), { status: 200, body: { ok: true } });
+  assert.equal(a.aufrufe.length, 0);
+  let gefragt = 0;
+  const b = abhFuer({ nutzer: NUTZER, dbFehler: "Dieser Zugang gehört schon zu einer Firma.", firma: () => gefragt++ > 0 });
+  assert.deepEqual(await starten(b), { status: 200, body: { ok: true } });
+});
+
+test("Starten scheitert: bestätigter Zugang bleibt stehen", async () => {
+  const a = abhFuer({ nutzer: NUTZER, dbFehler: "interner Text" });
+  const r = await starten(a);
+  assert.equal(r.status, 500);
+  assert.match(r.body.meldung, /noch einmal/);
+  assert.ok(!r.body.meldung.includes("intern"));
+  assert.deepEqual([a.geloeschteNutzer, a.gestartet], [[], []]);
+});
+
+test("Starten: Firmenname aus user_metadata wird gekürzt und bereinigt", async () => {
+  for (const [firma, soll] of [["x".repeat(500), "x".repeat(80)], [{ a: 1 }, ""], [undefined, ""], [" A\n\u0000B ", "A  B"]]) {
+    const a = abhFuer({ nutzer: { ...NUTZER, user_metadata: { firma } } });
+    await starten(a);
+    assert.equal(a.aufrufe.find(([n]) => n === "demo_firma_anlegen")[1].p_firma, soll);
+  }
 });
 
 test("Demo anlegen: Zugang, Firma, Anmeldebestätigungen", async () => {

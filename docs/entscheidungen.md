@@ -12,6 +12,14 @@ Kunden zuerst, und der erste Eindruck zählt.
 **Vorschlag, von Mansur noch nicht freigegeben:** die Umsetzung als 3D-Bühne mit drehbaren Geräten, auf denen das
 Programm zu sehen ist (`docs/superpowers/specs/2026-12-25-startseite-3d-buehne-design.md`). Darüber entscheidet er im Pull Request.
 
+## 23.12.2026: Anmeldung und Demo-Zugang strenger und bequemer
+
+Mansur hat festgelegt: Das Demo-Fenster schließt nur, wenn man es selbst schließt, nicht beim Markieren mit der Maus.
+Es zählen nur echte E-Mail-Adressen, und sie müssen per Mail bestätigt werden. Passwörter brauchen mehr als nur Ziffern,
+lassen sich beim Eintippen ansehen und per Mail zurücksetzen. Grund: Das Programm soll nicht nur professionell wirken,
+sondern es auch sein. Umgesetzt mit mindestens 10 Zeichen, Buchstaben und Ziffern, ohne häufige Passwörter.
+Die Mails sind gebaut, aber ausgeschaltet, bis es einen Mail-Dienst gibt (`docs/mail-versand-einrichten.md`).
+
 ## 22.12.2026: Demo-Firma branchenneutral
 
 Die Demo-Firma war eine Fitnesskette („Demo Fitness Gruppe“, Studios, Mitglieder). Mansur fand die
