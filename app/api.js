@@ -123,8 +123,34 @@ export async function passwortLinkEinloesen(schluessel, gilt = immer) {
   return s;
 }
 export const passwortSetzen = (token, passwort) => authAnfrage("user", { password: passwortNormal(passwort) }, { methode: "PUT", token });
-// bereich: "global" = auf allen Geräten, "local" = nur diese Sitzung
+// bereich: "global" = auf allen Geräten, "local" = nur diese Sitzung, "others" = alle außer dieser
 export const sitzungBeenden = (token, bereich) => authAnfrage(`logout?scope=${bereich}`, null, { token });
+
+// Angemeldete Person ändert ihr eigenes Passwort. Das aktuelle wird geprüft, indem es eine frische Sitzung holt; nur mit
+// ihr wird das neue gesetzt. Supabase beendet beim Setzen alle anderen Sitzungen, auch die bisherige hier. Darum wird
+// danach die frische gemerkt. gilt(): Vor dem Setzen kann noch abgebrochen werden.
+// Rückgabe: { andereAbgemeldet } oder null, wenn abgebrochen wurde oder inzwischen jemand anderes (oder niemand)
+// angemeldet ist. Fehler tragen schritt = "pruefen" oder "setzen"; die bisherige Sitzung bleibt dann.
+export async function passwortAendern(aktuell, neu, gilt = immer) {
+  const vorher = sitzung;
+  const nochDieselbe = () => Boolean(vorher) && sitzung === vorher;
+  const amSchritt = (schritt) => (fehler) => { fehler.schritt = schritt; throw fehler; };
+  const frisch = await authAnfrage("token?grant_type=password", { email: emailNormal(vorher?.user?.email), password: passwortNormal(aktuell) })
+    .then((s) => { if (!s?.access_token) throw new ApiFehler(STOERUNG, 0); return s; })
+    .catch(amSchritt("pruefen"));
+  if (!gehoertNochDazu(frisch, () => nochDieselbe() && gilt())) return null;
+  try {
+    await passwortSetzen(frisch.access_token, neu);
+  } catch (fehler) {
+    sitzungBeenden(frisch.access_token, "local").catch(() => {});
+    amSchritt("setzen")(fehler);
+  }
+  // Das Setzen beendet die anderen Sitzungen schon; hier noch einmal ausdrücklich, damit wir es sicher sagen können
+  const andereAbgemeldet = await sitzungBeenden(frisch.access_token, "others").then(() => true, () => false);
+  if (!gehoertNochDazu(frisch, nochDieselbe)) return null;
+  merken(frisch);
+  return { andereAbgemeldet };
+}
 
 export async function abmelden() {
   try {

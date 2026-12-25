@@ -84,3 +84,80 @@ test("Abgebrochen: neue Sitzung still beenden, die alte bleibt", async () => {
   assert.ok(await api.emailBestaetigen("s", () => true));
   assert.equal(api.benutzer().id, "neu");
 });
+
+// Passwort ändern: Antwort je Schritt; davor() läuft, bevor die Antwort kommt (z. B. Abmelden mittendrin)
+async function aendernMit({ token, user, logout, davor = {}, gilt } = {}) {
+  antwort = json(200, { access_token: "alt", user: { id: "u", email: "Mia@Müller.at" } });
+  await api.anmelden("a@b.at", "x");
+  anfragen.length = 0;
+  const schritte = {
+    token: token || json(200, { access_token: "frisch", user: { id: "u", email: "mia@xn--mller-kva.at" } }),
+    user: user || json(200, { id: "u" }),
+    logout: logout || (() => new Response(null, { status: 204 })),
+  };
+  antwort = async () => {
+    const name = /v1\/(\w+)/.exec(anfragen.at(-1).pfad)[1];
+    const vorher = antwort;
+    if (davor[name]) { const tun = davor[name]; delete davor[name]; await tun(); }
+    antwort = vorher;
+    return schritte[name]();
+  };
+  try {
+    return { ergebnis: await api.passwortAendern("Alt-a\u0308-1", "Neu-a\u0308-2", gilt) };
+  } catch (fehler) { return { fehler }; }
+}
+const anfrageListe = () => anfragen.map((a) => `${a.pfad.replace("/auth/v1/", "")} ${a.kopf.Authorization || "-"}`);
+const angemeldetAls = async () => { antwort = json(200, []); await api.lesen("x"); return anfragen.at(-1).kopf.Authorization; };
+
+test("Passwort ändern: prüfen, setzen, andere abmelden, frische Sitzung merken", async () => {
+  const { ergebnis } = await aendernMit();
+  assert.deepEqual(ergebnis, { andereAbgemeldet: true });
+  assert.deepEqual(anfrageListe(), ["token?grant_type=password -", "user Bearer frisch", "logout?scope=others Bearer frisch"]);
+  assert.deepEqual(anfragen[0].body, { email: "mia@xn--mller-kva.at", password: "Alt-\u00e4-1" });
+  assert.deepEqual(anfragen[1].body, { password: "Neu-\u00e4-2" });
+  assert.equal(await angemeldetAls(), "Bearer frisch");
+});
+
+test("Passwort ändern: falsches aktuelles Passwort, die bisherige Sitzung bleibt", async () => {
+  const { fehler } = await aendernMit({ token: json(400, { error_code: "invalid_credentials", msg: "Invalid login credentials" }) });
+  assert.deepEqual([fehler.schritt, fehler.code, anfragen.length], ["pruefen", "invalid_credentials", 1]);
+  assert.equal(await angemeldetAls(), "Bearer alt");
+});
+
+test("Passwort ändern: unlesbare Antwort beim Prüfen ist eine Störung, kein Absturz", async () => {
+  const { fehler } = await aendernMit({ token: html(200) });
+  assert.deepEqual([fehler.schritt, fehler.status, anfragen.length], ["pruefen", 0, 1]);
+  assert.match(fehler.message, /^Das hat gerade nicht geklappt/);
+});
+
+test("Passwort ändern: Setzen scheitert, frische Sitzung endet, die alte bleibt", async () => {
+  for (const user of [json(422, { error_code: "weak_password" }), weg]) {
+    const { fehler } = await aendernMit({ user });
+    assert.equal(fehler.schritt, "setzen");
+    assert.equal(anfrageListe().at(-1), "logout?scope=local Bearer frisch");
+    assert.equal(await angemeldetAls(), "Bearer alt");
+  }
+});
+
+test("Passwort ändern: nur das Abmelden der anderen Geräte scheitert", async () => {
+  for (const logout of [json(500, {}), weg]) {
+    assert.deepEqual((await aendernMit({ logout })).ergebnis, { andereAbgemeldet: false });
+    assert.equal(await angemeldetAls(), "Bearer frisch");
+  }
+});
+
+test("Passwort ändern: inzwischen abgemeldet, andere Person oder abgebrochen: nichts merken", async () => {
+  const ab = async () => { antwort = json(200, {}); await api.abmelden(); };
+  const andere = async () => { antwort = json(200, { access_token: "andere", user: { id: "z" } }); await api.anmelden("z@b.at", "x"); };
+  for (const [wer, wann, soll] of [[ab, "token", undefined], [ab, "user", undefined], [ab, "logout", undefined],
+    [andere, "token", "Bearer andere"], [andere, "user", "Bearer andere"], [andere, "logout", "Bearer andere"]]) {
+    assert.equal((await aendernMit({ davor: { [wann]: wer } })).ergebnis, null);
+    assert.equal(anfrageListe().at(-1), "logout?scope=local Bearer frisch");
+    // Vor dem Setzen bemerkt: Das Passwort bleibt unverändert
+    if (wann === "token") assert.ok(!anfragen.some((a) => a.pfad.endsWith("/user")));
+    assert.equal(await angemeldetAls(), soll);
+  }
+  assert.equal((await aendernMit({ gilt: () => false })).ergebnis, null);
+  assert.ok(!anfragen.some((a) => a.pfad.endsWith("/user")));
+  assert.equal(await angemeldetAls(), "Bearer alt");
+});

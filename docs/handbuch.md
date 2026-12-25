@@ -45,6 +45,7 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 | `app/app.html` | Das Programm: Anmeldung, Formular, Liste, Einstellungen |
 | `app/zugang.js` | Alles vor dem Programm: anmelden, Passwort vergessen, neues Passwort, E-Mail bestätigen (Abschnitt 11d) |
 | `app/passwort.js` | Passwort-Regeln, Liste unter dem Feld, Knopf mit dem Auge. Dieselben Regeln stehen in `supabase/functions/demo/ablauf.js` |
+| `app/passwort_aendern.js` | Fenster „Passwort ändern“ in der Seitenleiste (Abschnitt 4) |
 | `app/anmeldehilfen.js` | Meldungen der Anmeldung auf Deutsch, Knopf „Mail erneut senden“ |
 | `supabase/templates/` | Die beiden Mails (E-Mail bestätigen, neues Passwort) zum Einfügen bei Supabase |
 | `docs/mail-versand-einrichten.md` | Anleitung: Mail-Versand einrichten, einschalten, testen, ausschalten |
@@ -193,6 +194,18 @@ where s.name in ('Leoben', 'Bruck an der Mur');
 ```sql
 delete from public.zustaendigkeit where user_id = 'USER-UID';
 ```
+
+### Das eigene Passwort ändern
+
+Jede angemeldete Person macht das selbst, auch in der Demo und ohne Mail-Versand:
+
+1. In der Seitenleiste unten auf **Passwort ändern** (am Handy zuerst auf **Menü**).
+2. Aktuelles und neues Passwort eingeben, dann **Passwort speichern**.
+
+Hier bleibt man angemeldet, alle anderen Geräte werden abgemeldet. Ein Gerät, auf dem das Programm gerade
+offen ist, kann noch bis zu eine Stunde weiterarbeiten (Standard-Laufzeit einer Anmeldung bei Supabase).
+Wer sein aktuelles Passwort nicht mehr weiß, nimmt „Passwort vergessen?“ auf der Anmeldeseite
+oder fragt das Personalbüro. Es gelten die Passwort-Regeln aus Abschnitt 11d.
 
 ### Ein Studio oder eine GmbH anlegen
 
