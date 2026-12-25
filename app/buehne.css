@@ -119,7 +119,7 @@
 .v-tastfeld { position: absolute; left: 33%; right: 33%; top: 61%; bottom: 5%; border-radius: calc(var(--e) * .8); background: linear-gradient(160deg, #a9b9c8, #c6d2dd); box-shadow: 0 0 calc(var(--e) * .25) rgba(35, 55, 75, .55); }
 
 /* iPad */
-[data-ansicht="akte"] { --bw: 58; --bh: 46; }
+[data-ansicht="akte"] { --bw: 60; --bh: 53; }
 .v-tablet { --boden: 24; --sw: 66; --sh: 22; }
 .v-tablet .v-tafel { --w: 55.4; --h: 39.1; --d: 1.15; --r: 2.7; --rand: 1.1; --re: 1.2; }
 .v-tablet .v-kamera { top: calc(var(--e) * .4); }
@@ -141,7 +141,7 @@
 }
 
 /* Bildschirm mit Fuß */
-[data-ansicht="team"] { --nick: -8deg; --bw: 66; --bh: 54; }
+[data-ansicht="team"] { --nick: -8deg; --bw: 68; --bh: 58; }
 .v-monitor { --boden: 23.6; --sw: 48; --sh: 34; --sz: -2; }
 .v-monitor .v-tafel { --w: 63.4; --h: 40.2; --d: 1.7; --r: 1.5; --rand: .7; --re: .5; margin-top: calc(var(--e) * -5); }
 .v-monitor .v-kamera { top: calc(var(--e) * .18); }
@@ -184,7 +184,7 @@
 .v-held button svg { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .v-held button svg .v-voll { fill: currentColor; stroke: none; }
 .v-wahl { position: relative; display: inline-flex; align-items: center; gap: .6rem; padding: .5rem 1.1rem .5rem .9rem; color: var(--b-leise); }
-.v-wahl:hover, .v-rund:hover, .v-drei-d:hover, .v-steuerung button:hover { background: rgba(150, 195, 235, .2); border-color: rgba(210, 232, 250, .6); }
+.v-wahl:hover, .v-rund:hover, .v-drei-d:hover { background: rgba(150, 195, 235, .2); border-color: rgba(210, 232, 250, .6); }
 .v-wahl[aria-selected="true"] { background: #fff; border-color: #fff; color: #001d39; }
 .v-wahl[aria-selected="true"]::after { content: ""; position: absolute; left: 50%; bottom: -.55rem; width: 1.5rem; height: .1875rem; margin-left: -.75rem; border-radius: 9px; background: #fff; }
 .v-rund { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 3.25rem; padding: 0; border-radius: 50%; }
@@ -192,7 +192,8 @@
 
 /* ---------- 3D-Ansicht ---------- */
 .v-steuerung { grid-area: leiste; position: relative; z-index: 3; display: flex; justify-content: center; gap: .5rem; padding-top: 1rem; }
-.v-steuerung button { display: inline-flex; align-items: center; gap: .55rem; padding: .5rem 1.25rem .5rem 1rem; border-radius: 999px; }
+.v-steuerung button { display: inline-flex; align-items: center; gap: .55rem; padding: .5rem 1.25rem .5rem 1rem; border-radius: 999px; background: #0d3a63; }
+.v-steuerung button:hover { background: #1a5080; border-color: rgba(210, 232, 250, .6); }
 .v-steuerung #drei-d-schliessen { background: #fff; border-color: #fff; color: #001d39; }
 /* visibility nur beim Ausblenden verzögert: beim Schließen muss der Knopf sofort den Fokus bekommen können */
 .v-ist-3d .v-held-text, .v-ist-3d .v-auswahl { transition: opacity .35s, transform .5s, visibility 0s .35s; }

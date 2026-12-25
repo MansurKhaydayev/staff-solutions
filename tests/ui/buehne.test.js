@@ -20,13 +20,16 @@ const oeffnen = async (browser, optionen = {}, medien = {}) => {
   return p;
 };
 // Warten, bis die Bühne ruht: genau eine Ansicht da, und das Gerät bewegt sich nicht mehr
-const ruhe = (p, name) => p.waitForFunction((n) => {
-  const da = [...document.querySelectorAll(".v-ansicht:not([hidden])")];
-  const lage = da.map((a) => a.querySelector(".v-dreh").style.transform + a.querySelector(".v-flug").style.transform + a.style.transform).join();
-  const w = (window.pruefLage ||= { lage: "", seit: 0 });
-  if (w.lage !== lage) { w.lage = lage; w.seit = performance.now(); return false; }
-  return da.length === 1 && (!n || da[0].dataset.ansicht === n) && performance.now() - w.seit > 400;
-}, name, { timeout: 20000 });
+const ruhe = async (p, name) => {
+  await p.evaluate(() => { window.pruefLage = { lage: "", seit: 0 }; });   // neu messen, nicht den Stand von vorhin nehmen
+  await p.waitForFunction((n) => {
+    const da = [...document.querySelectorAll(".v-ansicht:not([hidden])")];
+    const lage = da.map((a) => a.querySelector(".v-dreh").style.transform + a.querySelector(".v-flug").style.transform + a.style.transform).join();
+    const w = window.pruefLage;
+    if (w.lage !== lage) { w.lage = lage; w.seit = performance.now(); return false; }
+    return da.length === 1 && (!n || da[0].dataset.ansicht === n) && performance.now() - w.seit > 400;
+  }, name, { timeout: 20000 });
+};
 const stand = (p) => p.evaluate(() => ({
   gewaehlt: [...document.querySelectorAll('.v-wahl[aria-selected="true"]')].map((t) => t.id.replace("wahl-", "")).join(),
   da: [...document.querySelectorAll(".v-ansicht:not([hidden])")].map((a) => a.dataset.ansicht).join(),
@@ -110,7 +113,10 @@ async function teilDrehen(browser) {
   await ruhe(p);
   pruefe(await p.evaluate(() => document.activeElement.id) === "drei-d-schliessen", "3D-Ansicht: Fokus auf „Schließen“");
   pruefe(await p.$eval(".v-held-text", (e) => e.inert) && await p.$eval(".v-auswahl", (e) => e.inert), "3D-Ansicht: ausgeblendete Teile sind nicht erreichbar");
-  const g = await p.$eval("#ansicht-start .v-deckel", (e) => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; });
+  const g = await p.$$eval("#ansicht-start .v-platte > .v-vorne", (t) => {   // Deckel und Unterteil zusammen
+    const r = t.map((e) => e.getBoundingClientRect());
+    return (Math.min(...r.map((x) => x.left)) + Math.max(...r.map((x) => x.right))) / 2;
+  });
   pruefe(Math.abs(g - 720) < 130, `3D-Ansicht: Gerät in der Mitte (${Math.round(g)} von 720)`);
   const a = await gier(p);
   await p.click("#drehen-rechts"); await ruhe(p);
