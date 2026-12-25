@@ -135,6 +135,10 @@ async function teilDemo(browser) {
   await q.keyboard.press("Escape");
   pruefe(!(await q.$("#demo-dialog[open]")), "Escape schließt den Dialog");
   await q.goto("about:blank");
+  await q.goto(`${WURZEL}#demo=MUSTER%202345.`);
+  await q.waitForSelector("#demo-dialog[open]");
+  pruefe((await q.inputValue("#demo-code")) === "MUSTER 2345", "Link mit Leerzeichen und Punkt am Ende geht auch");
+  await q.goto("about:blank");
   await q.goto(`${WURZEL}#demo=MUSTER-2345`);
   await q.waitForSelector("#demo-dialog[open]");
   pruefe((await q.inputValue("#demo-code")) === "MUSTER-2345" && await q.evaluate(() => document.activeElement.name === "vorname"),

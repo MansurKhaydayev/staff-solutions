@@ -418,7 +418,7 @@ export async function demoAnlegen(daten, ip, abh) {
   if (!(await aufgabePruefen(gesendet, daten.aufgabe, abh.sha256))) {
     throw new Meldung("Die Sicherheitsprüfung ist abgelaufen. Bitte noch einmal auf „Demo-Firma anlegen“ tippen.");
   }
-  // Erst nach der Rechenaufgabe: So kostet jeder geratene Code Zeit
+  // Falsche Codes werden nicht gezählt: Der Code muss zufällig sein (Handbuch 11d)
   await codePruefen(daten.code, abh);
   const email = emailAscii(gesendet);
   if (!(await domainNimmtMails(emailDomain(email), abh.dnsFragen))) {

@@ -8,8 +8,8 @@ const ABSCHNITTE = new Set(["", "#oben", "#inhalt", "#funktionen", "#ablauf", "#
 
 // Frühere Links wie /#akte/… oder /#mitarbeiter gehören zum Programm
 // Link für Interessenten: /#demo=CODE öffnet das Fenster mit ausgefülltem Zugangscode
-const codeAusLink = /^#demo=([\w-]{1,40})$/.exec(location.hash)?.[1] || "";
-if (!codeAusLink && !ABSCHNITTE.has(location.hash)) location.replace(`app.html${location.hash}`);
+const codeAusLink = (/^#demo=(.+)$/.exec(location.hash)?.[1] || "").replace(/%20/g, " ").replace(/[^\w -]/g, "").trim().slice(0, 40);
+if (!location.hash.startsWith("#demo=") && !ABSCHNITTE.has(location.hash)) location.replace(`app.html${location.hash}`);
 
 document.addEventListener("DOMContentLoaded", () => {
   const jahr = $("#jahr");
@@ -55,7 +55,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#demo-andere-email").addEventListener("click", () => { dialogAnsicht("formular"); f.email.focus(); f.email.select(); });
 
   if (codeAusLink) f.code.value = codeAusLink;
-  if (codeAusLink || location.hash === "#demo") oeffnen();
+  if (/^#demo(=|$)/.test(location.hash)) oeffnen();
 });
 
 let mailErneut = null;

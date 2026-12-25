@@ -165,7 +165,7 @@ test("Zugangscode: ohne richtigen Code passiert nichts", async () => {
   assert.deepEqual([r.status, a.reihenfolge], [400, []], "kein Code hinterlegt: keine Demo");
   assert.match(r.body.meldung, /melde dich bei uns/);
   const ohneAufgabe = await bearbeiten({ daten: { ...gut, code: "FALSCH2345", aufgabe: undefined }, ip: "x" }, abhFuer());
-  assert.equal(ohneAufgabe.body.feld, undefined, "Rechenaufgabe vor dem Code: Raten kostet Zeit");
+  assert.equal(ohneAufgabe.body.feld, undefined, "Rechenaufgabe kommt vor dem Code");
   assert.deepEqual(codesLesen(" muster-2345 ,kurz,,"), ["MUSTER2345"]);
   assert.deepEqual(codesLesen(undefined), []);
 });

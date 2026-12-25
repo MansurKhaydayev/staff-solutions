@@ -741,6 +741,8 @@ Besucher wechseln unten mit den Karten, den Pfeilen oder der Tastatur und drehen
 Geheimnis `DEMO_ZUGANGSCODE` der Edge Function `demo` (Supabase → **Edge Functions** → **Secrets**), nie im Code auf GitHub.
 Mehrere Codes mit Komma trennen, jeder mindestens 8 Buchstaben (a bis z) oder Ziffern. Groß und klein, Leerzeichen und
 Bindestriche sind egal. Eine Änderung gilt sofort, laufende Demos bleiben. Fehlt das Geheimnis, kann niemand eine Demo anlegen.
+Nimm nur zufällige Codes (Claude erzeugt gern einen), keine Wörter wie „STAFF2026“: Falsche Versuche werden nicht gezählt.
+Einspielen: zuerst das Geheimnis setzen, dann `demo` mit dem neuen Commit hochladen. Bis dahin bleibt die Demo offen.
 
 - Am einfachsten einen Link schicken: `https://<Adresse der App>/#demo=CODE`. Das Fenster öffnet sich, der Code ist ausgefüllt.
 - Der Code gilt für alle, die ihn haben, und beliebig oft (Höchstzahlen siehe unten). Taucht er wo auf, wo er nicht soll: im Geheimnis ändern.
