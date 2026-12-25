@@ -111,7 +111,7 @@ async function speichern(ereignis) {
   if (!ergebnis) return;
   $("#passwort-status").textContent = ergebnis.andereAbgemeldet
     ? "Passwort geändert. Andere Geräte sind abgemeldet."
-    : "Passwort geändert. Bitte melde dich auf anderen Geräten selbst ab.";
+    : "Passwort geändert. Andere Geräte bitte selbst abmelden.";
 }
 
 function fehlerMelden(fehler, amFeld, aktuell, neu) {

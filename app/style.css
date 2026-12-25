@@ -1434,3 +1434,8 @@ input[list]::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
   .navigation { gap: 0; }
   .kopf-unten { gap: .25rem; margin-top: .5rem; }
 }
+@media (min-width: 1001px) and (max-height: 760px) {
+  .kopf { padding-top: 1rem; }
+  .kopf-oben { padding-bottom: .5rem; }
+  .kopf-unten { padding: .75rem 1rem; }
+}

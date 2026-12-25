@@ -149,7 +149,7 @@ async function teilErfolg(browser) {
   await speichern(q);
   await zu(q);
   await q.waitForFunction(() => document.querySelector("#passwort-status").textContent);
-  pruefe((await status(q)) === "Passwort geändert. Bitte melde dich auf anderen Geräten selbst ab.", "andere Geräte nicht abgemeldet: ehrlich gesagt");
+  pruefe((await status(q)) === "Passwort geändert. Andere Geräte bitte selbst abmelden.", "andere Geräte nicht abgemeldet: ehrlich gesagt");
   await q.click("#abmelden");
   await q.waitForSelector("#ansicht-anmeldung:not([hidden])");
   pruefe((await status(q)) === "", "Abmelden: Bestätigung ist für die nächste Person weg");
