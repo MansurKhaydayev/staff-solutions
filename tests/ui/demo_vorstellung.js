@@ -1,6 +1,6 @@
 // Erzeugt die Bilder für die öffentliche Startseite (app/bilder/*.jpg) aus erfundenen Demo-Daten, hell und dunkel.
 // Aufruf: NODE_PATH=$(npm root -g) node tests/ui/demo_vorstellung.js app app/bilder
-const { chromium, starteServer, neueSeite, anmelden, demoDaten, demoDaten: _d, ADRESSE } = require("./mock.js");
+const { chromium, starteServer, neueSeite, anmelden, demoDaten: testDaten, ADRESSE } = require("./mock.js");
 const { daten, rpcFuer } = require("./akte.test.js");
 const { startDaten, startRpc } = require("./demo_startseite.js");
 const { mappeStand } = require("./mappe.test.js");
@@ -10,6 +10,22 @@ const { execFileSync } = require("child_process");
 const [APP = "app", OUT = "app/bilder"] = process.argv.slice(2);
 const SKALA = 1.5;
 const jpg = (p, name, farbe) => p.screenshot({ path: `${OUT}/${name}-${farbe === "light" ? "hell" : "dunkel"}.jpg`, type: "jpeg", quality: 78 });
+
+// Branchenneutrale Namen nur für die Bilder (Entscheidung 22.12.2026). Die Testdaten in mock.js bleiben, wie sie sind.
+const NEUTRAL = [
+  [/DemoFit (Holding|Steiermark|Wien) GmbH/g, "Muster $1 GmbH"], [/DemoFit /g, "Filiale "], [/@demo\.invalid/g, ".berger@muster.example"],
+  [/Studioleitung/g, "Filialleitung"], [/Studios/g, "Filialen"], [/Studio/g, "Filiale"], [/Servicekraft/g, "Kundenservice"],
+  [/Einverständnis Stundenaufzeichnung/g, "Kenntnisnahme Arbeitszeitaufzeichnung"], [/^Demo$/, "Muster Gruppe"],
+];
+function neutral(w) {
+  if (typeof w === "string") return NEUTRAL.reduce((t, [alt, neu]) => t.replace(alt, neu), w);
+  if (Array.isArray(w)) return w.map(neutral);
+  if (w && typeof w === "object") return Object.fromEntries(Object.entries(w).map(([k, v]) => [k, neutral(v)]));
+  return w;
+}
+const demoDaten = () => neutral(testDaten());
+// Auch die simulierten Antworten der Datenbank neutral ausgeben
+const neutralRpc = (rpc) => Object.fromEntries(Object.entries(rpc).map(([k, f]) => [k, async (...a) => neutral(await f(...a))]));
 
 // Eine erfundene, handschriftlich wirkende Unterschrift ins Feld zeichnen
 async function unterschreiben(p) {
@@ -62,10 +78,10 @@ function alsWebp() {
       // Glaubwürdige, erfundene Kontakte (Domain .example ist für Beispiele reserviert)
       const klein = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z]/g, "");
       d.belegschaft.forEach((z, i) => {
-        z.email = `${klein(z.vorname)}.${klein(z.nachname)}@demofit.example`;
+        z.email = `${klein(z.vorname)}.${klein(z.nachname)}@muster.example`;
         z.telefon = `+43 6${60 + (i % 9)} ${String(1000000 + ((i * 7919) % 8999999)).replace(/(\d{3})(\d{4})/, "$1 $2")}`;
       });
-      const p = await neueSeite(browser, d, { rpc: startRpc(d), groesse: { width: 1280, height: 820 }, skala: SKALA });
+      const p = await neueSeite(browser, d, { rpc: neutralRpc(startRpc(d)), groesse: { width: 1280, height: 820 }, skala: SKALA });
       await p.emulateMedia({ colorScheme: farbe });
       await anmelden(p, "admin@demo.invalid");
       await vorzeigeName(p, "Petra Lang");
@@ -75,13 +91,15 @@ function alsWebp() {
       await jpg(p, "start", farbe);
       await p.setViewportSize({ width: 1440, height: 900 });   // Büro-Breite: Filter und Kontakte haben Platz
       await p.evaluate(() => { location.hash = "#mitarbeiter"; });
+      await p.waitForSelector("#liste tr");
+      await p.selectOption('#filter [name="sortierung"]', "befristung");   // zeigt oben die Verträge, die bald auslaufen
       await p.waitForTimeout(1000);
       await jpg(p, "team", farbe);
       await p.close();
 
       // Personalakte (Personalbüro)
-      const a = daten();
-      const q = await neueSeite(browser, a, { rpc: rpcFuer(a), groesse: { width: 1180, height: 820 }, skala: SKALA });
+      const a = neutral(daten());
+      const q = await neueSeite(browser, a, { rpc: neutralRpc(rpcFuer(a)), groesse: { width: 1180, height: 820 }, skala: SKALA });
       await q.emulateMedia({ colorScheme: farbe });
       await anmelden(q, "hr@demo.invalid");
       await vorzeigeName(q, "Sabine Gruber");
@@ -92,7 +110,7 @@ function alsWebp() {
 
       // Unterschriftsmappe am Handy
       const m = mappeStand();
-      const h = await neueSeite(browser, demoDaten(), { rpc: { mappe_inhalt: () => m.mappe(), mitarbeiter_verzeichnis: () => [] },
+      const h = await neueSeite(browser, demoDaten(), { rpc: neutralRpc({ mappe_inhalt: () => m.mappe(), mitarbeiter_verzeichnis: () => [] }),
         groesse: { width: 390, height: 844 }, skala: SKALA, handy: true });
       await h.emulateMedia({ colorScheme: farbe });
       await anmelden(h, "sl@demo.invalid");
@@ -100,6 +118,7 @@ function alsWebp() {
       await h.waitForSelector("#mappe-blatt h2");
       await h.check("#mappe-gelesen");
       await h.$eval("#unterschrift-feld", (el) => el.scrollIntoView({ block: "center" }));
+      await h.evaluate(() => { document.body.style.paddingBottom = "120px"; scrollBy({ top: 48, behavior: "instant" }); });   // oben am Handy keine halbe Zeile zeigen
       await h.waitForTimeout(300);
       await unterschreiben(h);
       await jpg(h, "mappe", farbe);

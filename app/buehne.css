@@ -1,0 +1,305 @@
+/* 3D-Bühne und Effekte der öffentlichen Startseite (nur index.html). Bewegung und Kanten der Geräte: buehne.js.
+   Maß der Geräte: --e ist die Länge einer Einheit, --w/--h/--d/--r (Breite, Höhe, Dicke, Rundung) sind Zahlen in Einheiten.
+   Wichtig für preserve-3d: opacity, overflow, filter und clip-path nie auf .v-flug, .v-dreh, .v-geraet oder .v-platte setzen,
+   sonst wird das Gerät flach. */
+
+/* ---------- Bühne: in hell und dunkel immer dunkel, darum eigene Farben ---------- */
+.v-held {
+  --b-text: #f4f9fd;
+  --b-leise: #c6d9ea;
+  --b-warm: #ffc3a3;
+  --b-blau: #9ed2fa;
+  --b-kante: rgba(190, 220, 245, .24);
+  --b-flaeche: rgba(150, 195, 235, .1);
+  --e0: min(.72vw, 1.12vh, 11px);
+  display: block; position: relative; isolation: isolate; overflow: hidden;
+  width: 100%; margin: -4.95rem 0 0; padding: 0;
+  color: var(--b-text); border-radius: 0 0 40px 40px;
+  background: linear-gradient(180deg, #001222 0%, #04223f 46%, #0a3a69 79%, #052443 100%);
+}
+/* Licht hinter dem Gerät und am Boden; wandert in der 3D-Ansicht mit in die Mitte */
+.v-held::before {
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; right: -40%; pointer-events: none; transition: transform .7s cubic-bezier(.3, .1, .2, 1);
+  background:
+    radial-gradient(ellipse 33% 11% at 49.3% 79%, rgba(150, 205, 250, .3), rgba(150, 205, 250, 0)),
+    radial-gradient(ellipse 32% 58% at 49.3% 43%, rgba(92, 160, 220, .5), rgba(60, 125, 190, .2) 48%, rgba(60, 125, 190, 0) 78%);
+}
+@media (min-width: 901px) { .v-held.v-ist-3d::before { transform: translateX(-13.6%); } }
+/* Die feste Leiste liegt hier über dunklem Grund: heller und deckender, damit sie sauber wirkt */
+.v-leiste { background: rgba(238, 246, 252, .9); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .v-leiste { background: rgba(16, 48, 82, .82); } }
+:root[data-theme="dark"] .v-leiste { background: rgba(16, 48, 82, .82); }
+.v-held-innen {
+  width: min(100% - 2.5rem, 82rem); min-height: min(100vh, 60rem); margin: 0 auto; padding: 6rem 0 1.5rem;
+  display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "text szene" "leiste leiste"; column-gap: clamp(1rem, 3vw, 3rem);
+}
+@supports (height: 100svh) { .v-held-innen { min-height: min(100svh, 60rem); } }
+
+.v-held-text { grid-area: text; align-self: center; position: relative; z-index: 2; transition: opacity .35s, transform .5s; }
+.v-held .v-zeile { color: var(--b-warm); }
+.v-held h1 { font-size: clamp(2.375rem, 4.1vw, 3.75rem); text-wrap: balance; }
+.v-held h1 span { color: var(--b-blau); }
+.v-held .v-satz, .v-held .v-klein { color: var(--b-leise); }
+.v-held .v-satz { font-size: 1.125rem; }
+.v-held .v-klein { text-wrap: balance; }
+.v-seite .v-held .knopf-haupt { background: #fff; color: #001d39; border-color: #fff; box-shadow: 0 10px 34px rgba(0, 0, 0, .3); }
+.v-seite .v-held .knopf-haupt:hover { background: #e3f1fc; filter: none; }
+.v-seite .v-held .knopf-leise { background: #0b3259; color: var(--b-text); border-color: rgba(200, 226, 248, .5); box-shadow: none; }
+.v-seite .v-held .knopf-leise:hover { border-color: #fff; }
+.v-held :focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 7px #0a4174; }
+
+/* ---------- Szene ---------- */
+.v-szene { grid-area: szene; position: relative; min-height: calc(var(--e0) * 50); touch-action: pan-y pinch-zoom; cursor: grab; -webkit-user-select: none; user-select: none; }
+.v-szene.v-zieht { cursor: grabbing; }
+.v-ansicht { --e: calc(var(--e0) * var(--faktor, 1) * var(--gross, 1)); position: absolute; inset: 0; perspective: 1800px; }
+.v-ansicht.v-geht { pointer-events: none; }
+.v-flug, .v-dreh, .v-geraet, .v-platte { position: absolute; transform-style: preserve-3d; }
+.v-flug, .v-dreh { left: 0; top: 0; width: 100%; height: 100%; }
+.v-geraet { left: var(--gx, 51%); top: 47%; width: 0; height: 0; }
+.v-dreh { transform-origin: var(--gx, 51%) 47%; transform: rotateX(var(--nick)) rotateY(var(--gier)); }
+.v-ansicht { --gier: -22deg; --nick: -7deg; }
+
+.v-platte {
+  width: calc(var(--w) * var(--e)); height: calc(var(--h) * var(--e));
+  left: calc(var(--w) * var(--e) / -2); top: calc(var(--h) * var(--e) / -2);
+}
+.v-vorne, .v-hinten, .v-fuellung { position: absolute; inset: 0; border-radius: calc(var(--r) * var(--e)); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.v-vorne { transform: translateZ(calc(var(--d) * var(--e) / 2)); background: linear-gradient(135deg, #c3d0dc, #6f8194 40%, #93a5b7 70%, #56687a); }
+.v-hinten {
+  transform: rotateY(180deg) translateZ(calc(var(--d) * var(--e) / 2)); overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(125deg, #66788b 0%, #3a4a5c 34%, #2a3848 62%, #44566a 100%);
+  box-shadow: inset 0 0 0 1px rgba(205, 225, 243, .28);
+}
+.v-hinten img { width: calc(var(--e) * 6.4); height: auto; opacity: .92; }
+.v-fuellung { -webkit-backface-visibility: visible; backface-visibility: visible; inset: calc(var(--e) * .06); background: #75869a; }
+/* Seitenwände (vom Skript erzeugt): gerade Stücke und Rundungen */
+.v-wand { position: absolute; left: 50%; top: 50%; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+
+/* Bildschirm: schmaler dunkler Rand, Kamera, Bild, Glasreflex */
+.v-glas { position: absolute; inset: calc(var(--e) * .2); border-radius: calc((var(--r) - .2) * var(--e)); background: #04080e; box-shadow: inset 0 0 0 1px #1c2733; }
+.v-schirm { position: absolute; inset: calc(var(--rand, .75) * var(--e)); overflow: hidden; border-radius: calc(var(--re, .5) * var(--e)); background: #0a2b50; }
+.v-schirm picture, .v-schirm img { display: block; width: 100%; height: 100%; }
+.v-schirm img { object-fit: cover; object-position: top; pointer-events: none; }
+.v-kamera {
+  position: absolute; z-index: 1; left: 50%; top: calc(var(--e) * .22); width: calc(var(--e) * .36); height: calc(var(--e) * .36); margin-left: calc(var(--e) * -.18);
+  border-radius: 50%; background: radial-gradient(circle at 40% 35%, #4d7196, #14222f 60%, #0a1118);
+}
+.v-reflex {
+  position: absolute; left: -60%; top: -20%; width: 220%; height: 140%; pointer-events: none;
+  background: linear-gradient(112deg, rgba(255, 255, 255, 0) 37%, rgba(255, 255, 255, .17) 43%, rgba(255, 255, 255, .06) 51%, rgba(255, 255, 255, .11) 51.4%, rgba(255, 255, 255, 0) 57%);
+}
+.v-hinten .v-reflex { background: linear-gradient(112deg, rgba(220, 236, 250, 0) 34%, rgba(220, 236, 250, .26) 47%, rgba(220, 236, 250, 0) 60%); }
+
+/* Schatten am Boden: liegt flach unter dem Gerät und dreht sich mit */
+.v-bodenschatten {
+  position: absolute; width: calc(var(--sw) * var(--e)); height: calc(var(--sh) * var(--e));
+  left: calc(var(--sw) * var(--e) / -2); top: calc(var(--sh) * var(--e) / -2);
+  transform: translate3d(0, calc(var(--boden) * var(--e)), calc(var(--sz, 0) * var(--e))) rotateX(90deg); -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  background: radial-gradient(closest-side, rgba(0, 8, 20, .85), rgba(0, 8, 20, .62) 45%, rgba(0, 8, 20, .2) 76%, rgba(0, 8, 20, 0));
+}
+
+/* Laptop */
+[data-ansicht="start"] { --nick: -13deg; --gier: -24deg; --faktor: .95; --bw: 80; --bh: 64; }
+.v-laptop { --boden: 20.6; --sw: 86; --sh: 62; --sz: 6; }
+.v-deckel {
+  --w: 62; --h: 40.6; --d: .9; --r: 1.7; --rand: .85; --re: .5;
+  transform-origin: 50% 100%; top: calc(var(--e) * -21.5);
+  transform: translateZ(calc(var(--e) * -15)) rotateX(13deg); animation: v-aufklappen 2.2s cubic-bezier(.4, .02, .15, 1) .35s backwards;
+}
+.v-offen .v-deckel { animation: none; }
+@keyframes v-aufklappen { from { transform: translateZ(calc(var(--e) * -15)) rotateX(-89deg); } }
+.v-deckel .v-schirm { bottom: calc(var(--e) * 1.05); }
+.v-unterteil { --w: 62; --h: 42; --d: 1.3; --r: 1.9; --licht: 200; transform: translate3d(0, calc(var(--e) * 19.7), calc(var(--e) * 6)) rotateX(90deg); }
+.v-unterteil .v-vorne { background: linear-gradient(170deg, #6d7f92 0%, #97a8b9 45%, #b4c3d1 100%); }
+.v-tasten {
+  position: absolute; left: 6.5%; right: 6.5%; top: 9%; height: 47%; border-radius: calc(var(--e) * .7);
+  background: #1b2632 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 197' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='k' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23192129'/%3E%3Cstop offset='1' stop-color='%2305090e'/%3E%3C/linearGradient%3E%3Cpattern id='a' width='38' height='31.5' patternUnits='userSpaceOnUse' x='5' y='27'%3E%3Crect x='1.5' y='1.5' width='34' height='28' rx='5' fill='url(%23k)'/%3E%3C/pattern%3E%3Cpattern id='f' width='38' height='22' patternUnits='userSpaceOnUse' x='5' y='5'%3E%3Crect x='1.5' y='1.5' width='34' height='18' rx='4' fill='url(%23k)'/%3E%3C/pattern%3E%3C/defs%3E%3Crect x='5' y='5' width='530' height='22' fill='url(%23f)'/%3E%3Crect x='5' y='27' width='530' height='126' fill='url(%23a)' /%3E%3Cg fill='url(%23k)'%3E%3Crect x='6.500' y='154' width='34' height='36' rx='5'/%3E%3Crect x='44.500' y='154' width='34' height='36' rx='5'/%3E%3Crect x='82.500' y='154' width='34' height='36' rx='5'/%3E%3Crect x='120.500' y='154' width='44' height='36' rx='5'/%3E%3Crect x='168.500' y='154' width='200' height='36' rx='5'/%3E%3Crect x='372.500' y='154' width='44' height='36' rx='5'/%3E%3Crect x='420.500' y='154' width='34' height='36' rx='5'/%3E%3Crect x='458.500' y='154' width='34' height='36' rx='5'/%3E%3Crect x='496.500' y='154' width='34' height='36' rx='5'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.v-tastfeld { position: absolute; left: 33%; right: 33%; top: 61%; bottom: 5%; border-radius: calc(var(--e) * .8); background: linear-gradient(160deg, #a9b9c8, #c6d2dd); box-shadow: 0 0 calc(var(--e) * .25) rgba(35, 55, 75, .55); }
+
+/* iPad */
+[data-ansicht="akte"] { --bw: 60; --bh: 53; }
+.v-tablet { --boden: 24; --sw: 66; --sh: 22; }
+.v-tablet .v-tafel { --w: 55.4; --h: 39.1; --d: 1.15; --r: 2.7; --rand: 1.1; --re: 1.2; }
+.v-tablet .v-kamera { top: calc(var(--e) * .4); }
+
+/* Handy */
+[data-ansicht="mappe"] { --faktor: 1.12; --gier: -26deg; --bw: 24; --bh: 48; }
+.v-telefon { --boden: 23.4; --sw: 32; --sh: 15; }
+.v-telefon .v-tafel { --w: 20.1; --h: 42.2; --d: 1.75; --r: 3.4; --rand: .45; --re: 2.75; }
+.v-telefon .v-kamera { top: calc(var(--e) * 1); width: calc(var(--e) * .95); height: calc(var(--e) * .95); margin-left: calc(var(--e) * -.475); }
+
+/* Kamera auf der Rückseite von iPad und Handy */
+.v-tablet .v-hinten::before, .v-telefon .v-hinten::before {
+  content: ""; position: absolute; left: calc(var(--e) * 1.4); top: calc(var(--e) * 1.4); width: calc(var(--e) * 4.4); height: calc(var(--e) * 4.4); border-radius: calc(var(--e) * 1.3);
+  background:
+    radial-gradient(circle at 32% 30%, #6f9cc6 0, #132231 calc(var(--e) * .35), #05090e calc(var(--e) * .8), #8597a9 calc(var(--e) * .82), #8597a9 calc(var(--e) * .95), rgba(0, 0, 0, 0) calc(var(--e) * 1)),
+    radial-gradient(circle at 68% 70%, #6f9cc6 0, #132231 calc(var(--e) * .35), #05090e calc(var(--e) * .8), #8597a9 calc(var(--e) * .82), #8597a9 calc(var(--e) * .95), rgba(0, 0, 0, 0) calc(var(--e) * 1)),
+    linear-gradient(135deg, #5a6c7f, #2c3a4a);
+  box-shadow: inset 0 0 0 1px rgba(205, 225, 243, .35);
+}
+
+/* Bildschirm mit Fuß */
+[data-ansicht="team"] { --nick: -8deg; --bw: 68; --bh: 58; }
+.v-monitor { --boden: 23.6; --sw: 48; --sh: 34; --sz: -2; }
+.v-monitor .v-tafel { --w: 63.4; --h: 40.2; --d: 1.7; --r: 1.5; --rand: .7; --re: .5; margin-top: calc(var(--e) * -5); }
+.v-monitor .v-kamera { top: calc(var(--e) * .18); }
+.v-hals { --w: 9; --h: 18; --d: 1.2; --r: .5; transform: translate3d(0, calc(var(--e) * 14), calc(var(--e) * -3.1)) rotateX(-10deg); }
+.v-fussplatte { --w: 24; --h: 17; --d: .8; --r: 1.6; --licht: 200; transform: translate3d(0, calc(var(--e) * 23), calc(var(--e) * -1)) rotateX(90deg); }
+.v-fussplatte .v-vorne { background: linear-gradient(170deg, #59697a 0%, #93a4b5 55%, #b7c5d2 100%); }
+
+/* Titel und schwebende Hinweise */
+.v-ansicht-text { position: absolute; inset: 0; pointer-events: none; }
+.v-ansicht-titel { position: absolute; left: 0; right: 0; bottom: -.25rem; margin: 0; text-align: center; font-size: 1.0625rem; color: var(--b-leise); }
+.v-ansicht-titel strong { color: var(--b-text); font-weight: 800; }
+.v-hinweise { list-style: none; margin: 0; padding: 0; }
+.v-hinweise li { position: absolute; }
+.v-hinweise li > span {
+  display: block; padding: .6rem 1rem .6rem 2.1rem; border-radius: 999px; font-size: .9375rem; font-weight: 700; white-space: nowrap; color: var(--b-text);
+  background: linear-gradient(180deg, rgba(24, 72, 118, .95), rgba(8, 40, 74, .95)); border: 1px solid rgba(190, 222, 248, .42);
+  box-shadow: 0 18px 40px rgba(0, 10, 25, .45), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+.v-hinweise li > span::before { content: ""; position: absolute; left: 1rem; top: 50%; width: .5rem; height: .5rem; margin-top: -.25rem; border-radius: 50%; background: var(--b-warm); box-shadow: 0 0 0 .22rem rgba(255, 195, 163, .22); }
+.v-hinweise li:nth-child(1) { right: -1%; top: 7%; }
+.v-hinweise li:nth-child(2) { left: 0; bottom: 17%; }
+[data-ansicht="mappe"] .v-hinweise li:nth-child(1) { right: 3%; top: 20%; }
+[data-ansicht="mappe"] .v-hinweise li:nth-child(2) { left: 5%; bottom: 26%; }
+[data-ansicht="team"] .v-hinweise li:nth-child(1) { top: -1%; }
+/* gestaffelt: erst Titel, dann die Hinweise */
+.v-ansicht-titel span, .v-hinweise li > span { transition: opacity .4s, transform .6s cubic-bezier(.2, .8, .2, 1); }
+.v-ansicht-titel span { display: inline-block; transition-delay: .12s; }
+.v-hinweise li:nth-child(1) > span { transition-delay: .26s; }
+.v-hinweise li:nth-child(2) > span { transition-delay: .38s; }
+.v-geht .v-ansicht-titel span, .v-geht .v-hinweise li > span,
+.v-ist-3d .v-ansicht-titel span, .v-ist-3d .v-hinweise li > span { opacity: 0; transform: translateY(14px); transition-delay: 0s; transition-duration: .2s; }
+
+/* ---------- Auswahl unten ---------- */
+.v-auswahl { grid-area: leiste; display: flex; align-items: center; gap: .75rem; padding-top: 1rem; position: relative; z-index: 2; transition: opacity .35s; }
+.v-wahlen { display: flex; gap: .5rem; }
+.v-wahl, .v-rund, .v-drei-d, .v-steuerung button {
+  font: inherit; font-weight: 700; font-size: .9375rem; color: var(--b-text); cursor: pointer; min-height: 3.25rem;
+  background: var(--b-flaeche); border: 1px solid var(--b-kante); border-radius: 16px; transition: background-color .2s, border-color .2s;
+}
+.v-held button svg { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.v-held button svg .v-voll { fill: currentColor; stroke: none; }
+.v-wahl { position: relative; display: inline-flex; align-items: center; gap: .6rem; padding: .5rem 1.1rem .5rem .9rem; color: var(--b-leise); }
+.v-wahl:hover, .v-rund:hover, .v-drei-d:hover { background: rgba(150, 195, 235, .2); border-color: rgba(210, 232, 250, .6); }
+.v-wahl[aria-selected="true"] { background: #fff; border-color: #fff; color: #001d39; }
+.v-wahl[aria-selected="true"]::after { content: ""; position: absolute; left: 50%; bottom: -.55rem; width: 1.5rem; height: .1875rem; margin-left: -.75rem; border-radius: 9px; background: #fff; }
+.v-rund { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 3.25rem; padding: 0; border-radius: 50%; }
+.v-drei-d { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: .6rem; padding: .5rem 1.4rem .5rem 1.1rem; border-radius: 999px; border-color: rgba(200, 226, 248, .5); }
+
+/* ---------- 3D-Ansicht ---------- */
+/* Die Seite steht still, die Knöpfe bleiben immer im Bild (Abstand unten setzt das Skript) */
+.v-seite.v-fest { overflow: hidden; }
+.v-steuerung { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; padding: .5rem 1rem calc(1.25rem + env(safe-area-inset-bottom)); }
+.v-steuerung[hidden] { display: none; }
+.v-dreh-hinweis { flex: 1 0 100%; margin: 0 0 .25rem; text-align: center; font-size: .9375rem; color: var(--b-text); }
+@media (max-height: 520px) { .v-dreh-hinweis { display: none; } .v-steuerung { padding-bottom: .5rem; } }
+.v-steuerung button { display: inline-flex; align-items: center; gap: .55rem; padding: .5rem 1.25rem .5rem 1rem; border-radius: 999px; background: #0d3a63; }
+.v-steuerung button:hover { background: #1a5080; border-color: rgba(210, 232, 250, .6); }
+.v-steuerung #drei-d-schliessen { background: #fff; border-color: #fff; color: #001d39; }
+/* visibility nur beim Ausblenden verzögert: beim Schließen muss der Knopf sofort den Fokus bekommen können */
+.v-ist-3d .v-held-text, .v-ist-3d .v-auswahl { transition: opacity .35s, transform .5s, visibility 0s .35s; }
+.v-ist-3d .v-held-text { opacity: 0; visibility: hidden; transform: translateX(-24px); }
+.v-ist-3d .v-auswahl { opacity: 0; visibility: hidden; }
+.v-ist-3d .v-held-innen { cursor: grab; touch-action: pinch-zoom; }
+
+/* Ohne Skript kann man nichts auswählen: dann keine Knöpfe zeigen, die nichts tun */
+@media (scripting: none) { .v-auswahl { display: none; } .v-held-innen { padding-bottom: 3rem; } }
+
+/* ---------- iPad hoch und Handy: untereinander ---------- */
+@media (max-width: 900px) {
+  .v-held { --e0: min(1.33vw, 11px); border-radius: 0 0 30px 30px;
+  }
+  .v-held::before {
+    right: 0;
+    background:
+      radial-gradient(ellipse 80% 9% at 50% 80%, rgba(150, 205, 250, .28), rgba(150, 205, 250, 0)),
+      radial-gradient(ellipse 85% 34% at 50% 66%, rgba(92, 160, 220, .48), rgba(60, 125, 190, .18) 50%, rgba(60, 125, 190, 0) 80%);
+  }
+  .v-held-innen { min-height: 0; padding-top: 7.5rem; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "text" "szene" "leiste"; row-gap: 1.5rem; }
+  .v-szene { min-height: calc(var(--e0) * 54 + 2rem); }
+  [data-ansicht="start"] { --faktor: .87; }
+  .v-auswahl { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "zurueck dreid weiter" "wahlen wahlen wahlen"; padding-top: 0; }
+  #ansicht-zurueck { grid-area: zurueck; }
+  #ansicht-weiter { grid-area: weiter; }
+  .v-drei-d { grid-area: dreid; margin: 0 auto; }
+  .v-wahlen { grid-area: wahlen; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .v-wahl { justify-content: center; }
+}
+@media (max-width: 620px) {
+  .v-held-innen { padding-top: 5.75rem; row-gap: .5rem; }
+  .v-held h1 { font-size: 2.25rem; }
+  .v-held .v-zeile { font-size: .8125rem; }
+  .v-held .v-satz { margin-top: .75rem; font-size: 1rem; line-height: 1.5; }
+  .v-held .v-klein { margin-top: .6rem; }
+  .v-ansicht-titel { color: var(--b-text); }
+  .v-held .v-held-knoepfe { margin: 1rem 0 0; }
+  .v-held .v-held-knoepfe .knopf { flex: 1 1 100%; }
+  .v-held .v-held-knoepfe .knopf-leise { display: none; }   /* die Funktionen kommen hier gleich beim Weiterscrollen */
+  .v-wahlen { grid-template-columns: 1fr 1fr; }
+  .v-wahl { justify-content: flex-start; gap: .5rem; padding-left: .75rem; }
+  .v-wahl[aria-selected="true"]::after { left: auto; right: .9rem; bottom: 50%; width: .5rem; height: .5rem; margin: 0 0 -.25rem; background: #b8471d; }
+  .v-hinweise li > span { padding: .4rem .75rem .4rem 1.6rem; font-size: .8125rem; }
+  .v-hinweise li > span::before { left: .7rem; }
+  .v-szene { min-height: calc(var(--e0) * 62 + 3rem); }
+  [data-ansicht="mappe"] { --faktor: 1.3; --gx: 28%; }
+  [data-ansicht="mappe"] .v-hinweise li:nth-child(1) { right: -2%; top: 24%; }
+  [data-ansicht="mappe"] .v-hinweise li:nth-child(2) { left: auto; right: -2%; bottom: 34%; }
+  .v-steuerung button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .v-steuerung button { width: 3.25rem; padding: 0; justify-content: center; }
+}
+
+/* ---------- Beim Scrollen: das Skript setzt „v-kommt“ (noch versteckt) und nimmt es wieder weg ---------- */
+.v-bewegt { transition: opacity .7s, transform .9s cubic-bezier(.2, .75, .2, 1); transition-delay: calc(var(--nr, 0) * 70ms); }
+.v-kommt { opacity: 0; transform: translateY(28px); }
+.v-zeigen-bild.v-kommt { transform: perspective(1400px) rotateX(14deg) rotateY(-9deg) translateY(36px) scale(.96); }
+.v-zeigen-andersrum .v-zeigen-bild.v-kommt { transform: perspective(1400px) rotateX(14deg) rotateY(9deg) translateY(36px) scale(.96); }
+
+/* Karten: Lichtschein folgt der Maus, leichte Neigung (Skript, nur mit Maus) */
+.v-karte { position: relative; overflow: hidden; }
+.v-karte > :not(.v-schein) { position: relative; }
+.v-neigt { transition: transform .18s ease-out; }
+.v-schein {
+  position: absolute; left: -11rem; top: -11rem; width: 22rem; height: 22rem; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0));
+}
+.v-neigt .v-schein { opacity: 1; }
+@media (prefers-color-scheme: dark) { .v-schein { background: radial-gradient(closest-side, rgba(150, 205, 250, .22), rgba(150, 205, 250, 0)); } }
+
+/* Ablauf: Linie zwischen den Nummern */
+.v-schritte li { position: relative; }
+.v-nummer { position: relative; z-index: 1; }
+.v-schritte li:not(:last-child)::after {
+  content: ""; position: absolute; z-index: 1; left: 4.4rem; top: 2.7rem; width: calc(100% - 2.3rem); height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--warm), var(--tanne)); transform-origin: 0 0; transition: transform .7s ease-in-out .35s;
+}
+.v-schritte li:nth-child(2)::after { transition-delay: .95s; }
+.v-schritte li.v-strich-kommt::after { transform: scaleX(0); }
+@media (min-width: 841px) { .v-schritte { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 840px) {
+  .v-schritte { grid-template-columns: minmax(0, 1fr); }
+  .v-schritte li { padding-left: 5.25rem; }
+  .v-schritte .v-nummer { position: absolute; left: 1.5rem; top: 1.35rem; }
+  .v-schritte h3 { margin-top: 0; }
+  .v-schritte li:not(:last-child)::after { left: calc(2.75rem - 1px); top: 4.25rem; width: 2px; height: calc(100% - 2.2rem); background: linear-gradient(180deg, var(--warm), var(--tanne)); }
+  .v-schritte li.v-strich-kommt::after { transform: scaleY(0); }
+}
+
+/* ---------- Ruhiger Modus und Druck ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .v-held *, .v-held *::before, .v-held *::after, .v-bewegt, .v-neigt, .v-schein, .v-schritte li::after { animation: none !important; transition: none !important; }
+  .v-kommt { opacity: 1; transform: none !important; }
+  .v-schritte li.v-strich-kommt::after { transform: none; }
+}
+@media print {
+  .v-zeigen-bild, .v-karte { break-inside: avoid; }
+  .v-ist-3d .v-held-text { opacity: 1 !important; visibility: visible !important; transform: none !important; }
+  .v-bewegt, .v-schritte li::after { transition: none !important; }
+  .v-kommt { opacity: 1 !important; transform: none !important; }
+  .v-schritte li::after { transform: none !important; }
+  .v-held { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

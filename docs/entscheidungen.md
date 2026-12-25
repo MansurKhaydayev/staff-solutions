@@ -4,6 +4,14 @@ Hier steht jede Entscheidung, die Mansur getroffen hat, mit Datum und Grund,
 die neueste oben. Gepflegt von der `projektleitung`. So geht nichts verloren, auch
 wenn ein Gespräch mit Claude endet. Jede Rolle liest diese Seite, bevor sie arbeitet.
 
+## 25.12.2026: Öffentliche Startseite mit modernen Effekten
+
+Mansur möchte, dass die öffentliche Startseite moderne Effekte bekommt, nach dem Vorbild der Animation, die er
+geschickt hat (drehbares 3D-Auto auf dunkler Bühne). Die Anmeldung bleibt schlicht. Grund: Die Startseite sehen mögliche
+Kunden zuerst, und der erste Eindruck zählt.
+**Vorschlag, von Mansur noch nicht freigegeben:** die Umsetzung als 3D-Bühne mit drehbaren Geräten, auf denen das
+Programm zu sehen ist (`docs/superpowers/specs/2026-12-25-startseite-3d-buehne-design.md`). Darüber entscheidet er im Pull Request.
+
 ## 23.12.2026: Anmeldung und Demo-Zugang strenger und bequemer
 
 Mansur hat festgelegt: Das Demo-Fenster schließt nur, wenn man es selbst schließt, nicht beim Markieren mit der Maus.

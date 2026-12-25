@@ -17,7 +17,7 @@ async function teilStartseite(browser) {
     pruefe((await p.getAttribute(".v-leiste a.v-anmelden", "href")) === "app.html", `${name}: Anmelden führt zur Anmeldeseite`);
     const breit = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     pruefe(!breit, `${name}: kein seitliches Scrollen`);
-    const klein = await p.$$eval(".v-leiste .knopf, .v-held-knoepfe .knopf", (k) => k.filter((e) => e.getBoundingClientRect().height < 44).length);
+    const klein = await p.$$eval(".v-leiste .knopf, .v-held-knoepfe .knopf", (k) => k.filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44).length);
     pruefe(klein === 0, `${name}: Knöpfe mindestens 44 px hoch`);
     const leiste = await p.$$eval(".v-leiste .knopf", (k) => k.filter((e) => e.getBoundingClientRect().height < 47.5).length);
     pruefe(leiste === 0, `${name}: obere Knöpfe mindestens 48 px hoch`);

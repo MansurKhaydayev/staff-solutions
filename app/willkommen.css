@@ -5,7 +5,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 .v-seite { overflow-x: hidden; }
-.v-seite main { display: block; }
+.v-seite main { display: block; overflow-x: clip; }   /* schräg gestellte Bilder machen die Seite nicht breiter */
 
 .v-sprung { position: absolute; left: -999px; top: .5rem; z-index: 100; background: var(--feld); padding: .5rem 1rem; border-radius: 999px; }
 .v-sprung:focus { left: .5rem; }
@@ -47,32 +47,18 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-gross { min-height: 3.5rem; padding: .8rem 1.75rem; font-size: 1.0625rem; }
 
 /* ---------- Hauptbereich ---------- */
-.v-held {
-  width: min(100% - 2.5rem, 76rem); margin: 0 auto; padding: clamp(3rem, 8vw, 6rem) 0 0;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 4rem); align-items: center;
-}
 .v-held h1 { margin: 0; font-size: clamp(2.5rem, 5vw, 3.9rem); line-height: 1.02; font-weight: 800; letter-spacing: -.045em; }
 .v-held h1 span { display: block; color: var(--tanne); }
 .v-satz { margin: 1.5rem 0 0; font-size: 1.1875rem; line-height: 1.6; color: var(--tinte-leise); max-width: 34rem; }
 .v-held-knoepfe { display: flex; flex-wrap: wrap; gap: .75rem; margin: 2rem 0 1rem; }
 
-.v-held-bild { position: relative; margin: 0; padding: 0 0 2.5rem; }
 .v-fenster {
   margin: 0; border-radius: 22px; overflow: hidden; background: var(--papier);
   border: 1px solid var(--kante); box-shadow: 0 30px 80px var(--schatten), 0 2px 0 rgba(255, 255, 255, .5) inset;
 }
 .v-fenster-leiste { display: flex; gap: .4rem; padding: .7rem .9rem; background: var(--papier); border-bottom: 1px solid var(--linie); }
 .v-fenster-leiste i { width: .7rem; height: .7rem; border-radius: 50%; background: var(--linie); }
-.v-fenster img, .v-handy img { display: block; width: 100%; height: auto; }
-.v-handy {
-  position: absolute; right: -1rem; bottom: 0; width: 28%; min-width: 7.5rem;
-  border-radius: 26px; overflow: hidden; border: 6px solid #0b1a2c;
-  box-shadow: 0 24px 60px rgba(0, 29, 57, .45);
-}
-@media (max-width: 900px) {
-  .v-held { grid-template-columns: 1fr; }
-  .v-handy { right: .5rem; }
-}
+.v-fenster img { display: block; width: 100%; height: auto; }
 
 /* ---------- Band mit Vorteilen ---------- */
 .v-band {

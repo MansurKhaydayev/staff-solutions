@@ -42,6 +42,8 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 | Ordner / Datei | Inhalt |
 |---|---|
 | `app/index.html` | Öffentliche Startseite: stellt das Programm vor, mit „Anmelden“ und „7 Tage kostenlos testen“ (Abschnitt 11d) |
+| `app/willkommen.css`, `app/willkommen.js` | Aussehen der öffentlichen Seiten, Demo-Dialog, Weiterleitung alter Links |
+| `app/buehne.css`, `app/buehne.js` | 3D-Bühne oben auf der Startseite und Effekte beim Scrollen (Abschnitt 11d) |
 | `app/app.html` | Das Programm: Anmeldung, Formular, Liste, Einstellungen |
 | `app/zugang.js` | Alles vor dem Programm: anmelden, Passwort vergessen, neues Passwort, E-Mail bestätigen (Abschnitt 11d) |
 | `app/passwort.js` | Passwort-Regeln, Liste unter dem Feld, Knopf mit dem Auge. Dieselben Regeln stehen in `supabase/functions/demo/ablauf.js` |
@@ -701,7 +703,25 @@ daneben; die Eingaben bleiben stehen. Während die Demo angelegt wird, ist es ge
 Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
 `NODE_PATH=$(npm root -g) node tests/ui/demo_vorstellung.js app app/bilder`. Das Skript macht aus jedem
 JPG zusätzlich ein kleineres WebP (braucht `python3` mit Pillow); die Startseite nimmt WebP und fällt sonst auf JPG
-zurück. Fehlt ein Feld im Demo-Dialog, steht die Meldung direkt unter diesem Feld (roter Rahmen).
+zurück. Die neutralen Namen auf den Bildern („Muster Gruppe“, „Filialleitung“) setzt nur dieses Skript (Liste `NEUTRAL`),
+die Testdaten bleiben unverändert. Fehlt ein Feld im Demo-Dialog, steht die Meldung direkt unter diesem Feld (roter Rahmen).
+
+**3D-Bühne (seit 25.12.2026):** Oben auf der Startseite steht das Programm auf vier drehbaren Geräten: Kennzahlen am
+Laptop, Personalakte am iPad, Unterschrift am Handy, Team am Bildschirm. Die Bühne ist in hell und dunkel immer dunkel.
+Besucher wechseln unten mit den Karten, den Pfeilen oder der Tastatur und drehen das Gerät mit Maus oder Finger.
+„In 3D ansehen“ stellt es groß in die Mitte: nach links und rechts drehen, Bildschirm hell oder dunkel, schließen (auch mit Esc).
+
+- Der Aufbau der Geräte steht in `index.html` (`.v-ansicht`), Maße und Aussehen in `buehne.css`. Jedes Teil ist eine
+  `.v-platte` mit `--w`, `--h`, `--d`, `--r` (Breite, Höhe, Dicke, Rundung in Einheiten). Die Kanten ringsum baut
+  `buehne.js` aus diesen Zahlen. Größer oder kleiner wird eine Ansicht mit `--faktor`, die Ruhelage steht in `--gier` und `--nick`.
+- `opacity`, `overflow`, `filter` und `clip-path` nie auf `.v-flug`, `.v-dreh`, `.v-geraet` oder `.v-platte` setzen, sonst wird das Gerät flach.
+- Nur das erste Bild lädt sofort. Die anderen lädt das Skript kurz vor dem Wechsel und wartet höchstens 1,2 Sekunden.
+- Beim Scrollen kommen Abschnitte weich herein. Versteckt wird nur, was `buehne.js` selbst vorbereitet hat; ohne
+  JavaScript, beim Drucken und im ruhigen Modus des Geräts (`prefers-reduced-motion`) ist alles sofort da.
+- Keine neuen `#…`-Links für Ansichten anlegen: `willkommen.js` leitet unbekannte Anker ins Programm weiter.
+- Solange die 3D-Ansicht offen ist, scrollt die Seite nicht. Ein Klick auf Logo oder Abschnitte in der Leiste oben schließt sie.
+  In der normalen Ansicht dreht sich ein verdrehtes Gerät nach kurzer Zeit von selbst zurück.
+- Test: `tests/ui/buehne.test.js`.
 
 **Schalter für den Mail-Versand:** Das Geheimnis `MAIL_VERSAND` der Edge Function `demo` (`an` = ein, alles andere
 oder fehlend = aus). Die App fragt mit `{"aktion":"status"}` nach. Einrichten und testen:

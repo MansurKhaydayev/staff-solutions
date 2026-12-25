@@ -9,7 +9,9 @@
   <link rel="preload" href="schrift/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="willkommen.css">
+  <link rel="stylesheet" href="buehne.css">
   <script type="module" src="willkommen.js"></script>
+  <script type="module" src="buehne.js"></script>
 </head>
 <body class="v-seite">
 
@@ -37,37 +39,183 @@
 
     <!-- Hauptbereich -->
     <section class="v-held" id="oben" aria-labelledby="held-titel">
-      <div class="v-held-text">
-        <p class="v-zeile">Personalverwaltung für Betriebe mit vielen Standorten</p>
-        <h1 id="held-titel">Neue Leute im Team. <span>Ohne Zettelchaos.</span></h1>
-        <p class="v-satz">Dienstzettel, Dienstverträge, Unterschriften und Personalakten an einem Ort.
-          Die Leitung vor Ort erfasst am Handy, das Büro prüft, der neue Mitarbeiter unterschreibt am iPad.
-          Und nichts geht mehr verloren.</p>
-        <div class="v-held-knoepfe">
-          <a class="knopf knopf-haupt v-gross" href="#demo" data-demo>7 Tage kostenlos testen</a>
-          <a class="knopf knopf-leise v-gross" href="#funktionen">Funktionen ansehen</a>
+      <div class="v-held-innen">
+        <div class="v-held-text">
+          <p class="v-zeile">Personalverwaltung für Betriebe mit vielen Standorten</p>
+          <h1 id="held-titel">Neue Leute im Team. <span>Ohne Zettelchaos.</span></h1>
+          <p class="v-satz">Dienstzettel, Dienstverträge, Unterschriften und Personalakten an einem Ort.
+            Die Leitung vor Ort erfasst am Handy, das Büro prüft, der neue Mitarbeiter unterschreibt am iPad.
+            Und nichts geht mehr verloren.</p>
+          <div class="v-held-knoepfe">
+            <a class="knopf knopf-haupt v-gross" href="#demo" data-demo>7 Tage kostenlos testen</a>
+            <a class="knopf knopf-leise v-gross" href="#funktionen">Funktionen ansehen</a>
+          </div>
+          <p class="v-klein">Mit einer erfundenen Demo-Firma. Keine Kreditkarte, kein Abo, endet von selbst.</p>
         </div>
-        <p class="v-klein">Mit einer erfundenen Demo-Firma. Keine Kreditkarte, kein Abo, endet von selbst.</p>
+
+        <!-- 3D-Bühne: vier Ansichten, jede auf einem eigenen Gerät (buehne.js dreht und wechselt sie) -->
+        <div class="v-szene">
+          <div class="v-ansicht" id="ansicht-start" data-ansicht="start" role="tabpanel" aria-labelledby="wahl-start">
+            <div class="v-flug">
+              <div class="v-dreh">
+                <div class="v-geraet v-laptop">
+                  <i class="v-bodenschatten" aria-hidden="true"></i>
+                  <div class="v-platte v-deckel">
+                    <div class="v-hinten" aria-hidden="true"><img src="logo.svg" alt="" width="48" height="58" draggable="false"></div>
+                    <div class="v-vorne">
+                      <div class="v-glas"><i class="v-kamera"></i>
+                        <div class="v-schirm"><picture>
+                          <source srcset="bilder/start-dunkel.webp" type="image/webp" media="(prefers-color-scheme: dark)">
+                          <source srcset="bilder/start-dunkel.jpg" media="(prefers-color-scheme: dark)">
+                          <source srcset="bilder/start-hell.webp" type="image/webp">
+                          <img src="bilder/start-hell.jpg" width="1280" height="820" draggable="false" alt="Auswertung in Staff-Solutions mit Personalstand, Eintritten, Austritten und Fluktuation des Monats">
+                        </picture><i class="v-reflex"></i></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="v-platte v-unterteil">
+                    <div class="v-hinten" aria-hidden="true"></div>
+                    <div class="v-vorne">
+                      <i class="v-tasten"></i><i class="v-tastfeld"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="v-ansicht-text">
+              <p class="v-ansicht-titel"><span><strong>Kennzahlen</strong> am Laptop</span></p>
+              <ul class="v-hinweise">
+                <li><span>Fluktuation je Standort</span></li>
+                <li><span>Auf Knopfdruck als PDF</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="v-ansicht" id="ansicht-akte" data-ansicht="akte" role="tabpanel" aria-labelledby="wahl-akte" hidden>
+            <div class="v-flug">
+              <div class="v-dreh">
+                <div class="v-geraet v-tablet">
+                  <i class="v-bodenschatten" aria-hidden="true"></i>
+                  <div class="v-platte v-tafel">
+                    <div class="v-hinten" aria-hidden="true"><img src="logo.svg" alt="" width="48" height="58" draggable="false"></div>
+                    <div class="v-vorne">
+                      <div class="v-glas"><i class="v-kamera"></i>
+                        <div class="v-schirm"><picture>
+                          <source srcset="bilder/akte-dunkel.webp" type="image/webp" media="(prefers-color-scheme: dark)">
+                          <source srcset="bilder/akte-dunkel.jpg" media="(prefers-color-scheme: dark)">
+                          <source srcset="bilder/akte-hell.webp" type="image/webp">
+                          <img src="bilder/akte-hell.jpg" width="1180" height="820" loading="lazy" draggable="false" alt="Personalakte einer erfundenen Mitarbeiterin mit Übersicht und offenen Punkten">
+                        </picture><i class="v-reflex"></i></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="v-ansicht-text">
+              <p class="v-ansicht-titel"><span><strong>Personalakte</strong> am iPad</span></p>
+              <ul class="v-hinweise">
+                <li><span>Verlauf und Dokumente</span></li>
+                <li><span>Jede Änderung im Protokoll</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="v-ansicht" id="ansicht-mappe" data-ansicht="mappe" role="tabpanel" aria-labelledby="wahl-mappe" hidden>
+            <div class="v-flug">
+              <div class="v-dreh">
+                <div class="v-geraet v-telefon">
+                  <i class="v-bodenschatten" aria-hidden="true"></i>
+                  <div class="v-platte v-tafel">
+                    <div class="v-hinten" aria-hidden="true"><img src="logo.svg" alt="" width="48" height="58" draggable="false"></div>
+                    <div class="v-vorne">
+                      <div class="v-glas"><i class="v-kamera"></i>
+                        <div class="v-schirm"><picture>
+                          <source srcset="bilder/mappe-dunkel.webp" type="image/webp" media="(prefers-color-scheme: dark)">
+                          <source srcset="bilder/mappe-dunkel.jpg" media="(prefers-color-scheme: dark)">
+                          <source srcset="bilder/mappe-hell.webp" type="image/webp">
+                          <img src="bilder/mappe-hell.jpg" width="390" height="844" loading="lazy" draggable="false" alt="Unterschriftsmappe am Handy mit einer erfundenen Unterschrift">
+                        </picture><i class="v-reflex"></i></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="v-ansicht-text">
+              <p class="v-ansicht-titel"><span><strong>Unterschrift</strong> am Handy</span></p>
+              <ul class="v-hinweise">
+                <li><span>Unterschreiben am Gerät</span></li>
+                <li><span>Danach unveränderbar</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="v-ansicht" id="ansicht-team" data-ansicht="team" role="tabpanel" aria-labelledby="wahl-team" hidden>
+            <div class="v-flug">
+              <div class="v-dreh">
+                <div class="v-geraet v-monitor">
+                  <i class="v-bodenschatten" aria-hidden="true"></i>
+                  <div class="v-platte v-tafel">
+                    <div class="v-hinten" aria-hidden="true"><img src="logo.svg" alt="" width="48" height="58" draggable="false"></div>
+                    <div class="v-vorne">
+                      <div class="v-glas"><i class="v-kamera"></i>
+                        <div class="v-schirm"><picture>
+                          <source srcset="bilder/team-dunkel.webp" type="image/webp" media="(prefers-color-scheme: dark)">
+                          <source srcset="bilder/team-dunkel.jpg" media="(prefers-color-scheme: dark)">
+                          <source srcset="bilder/team-hell.webp" type="image/webp">
+                          <img src="bilder/team-hell.jpg" width="1440" height="900" loading="lazy" draggable="false" alt="Mitarbeiterliste einer erfundenen Firma mit Standorten und auslaufenden Befristungen">
+                        </picture><i class="v-reflex"></i></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="v-platte v-hals">
+                    <div class="v-hinten" aria-hidden="true"></div>
+                    <div class="v-vorne">
+                      
+                    </div>
+                  </div>
+                  <div class="v-platte v-fussplatte">
+                    <div class="v-hinten" aria-hidden="true"></div>
+                    <div class="v-vorne">
+                      
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="v-ansicht-text">
+              <p class="v-ansicht-titel"><span><strong>Team</strong> am Bildschirm</span></p>
+              <ul class="v-hinweise">
+                <li><span>Nach Standort filtern</span></li>
+                <li><span>Befristung im Blick</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="v-auswahl">
+          <button type="button" class="v-rund" id="ansicht-zurueck" aria-label="Vorige Ansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button>
+          <div class="v-wahlen" role="tablist" aria-label="Ansichten des Programms">
+            <button type="button" class="v-wahl" id="wahl-start" role="tab" aria-controls="ansicht-start" aria-selected="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 18.5h19"/></svg><span>Kennzahlen</span></button>
+            <button type="button" class="v-wahl" id="wahl-akte" role="tab" aria-controls="ansicht-akte" aria-selected="false" tabindex="-1">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="M18 11.2v1.6"/></svg><span>Personalakte</span></button>
+            <button type="button" class="v-wahl" id="wahl-mappe" role="tab" aria-controls="ansicht-mappe" aria-selected="false" tabindex="-1">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M11 18.7h2"/></svg><span>Unterschrift</span></button>
+            <button type="button" class="v-wahl" id="wahl-team" role="tab" aria-controls="ansicht-team" aria-selected="false" tabindex="-1">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20.5h8"/></svg><span>Team</span></button>
+          </div>
+          <button type="button" class="v-rund" id="ansicht-weiter" aria-label="Nächste Ansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>
+          <button type="button" class="v-drei-d" id="drei-d-oeffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>In 3D ansehen</span></button>
+        </div>
+
+        <!-- Knöpfe der 3D-Ansicht, erst nach „In 3D ansehen“ sichtbar -->
+        <div class="v-steuerung" role="group" aria-label="3D-Ansicht" hidden>
+          <p class="v-dreh-hinweis">Zum Drehen ziehen</p>
+          <button type="button" id="drehen-links"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 4 13.5"/></svg><span>Nach links<span class="nur-vorlesen"> drehen</span></span></button>
+          <button type="button" id="drehen-rechts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v5h-5"/><path d="M19.4 10a8 8 0 1 0 .6 3.5"/></svg><span>Nach rechts<span class="nur-vorlesen"> drehen</span></span></button>
+          <button type="button" id="schirm-farbe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="v-voll" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg><span>Bildschirm dunkel</span></button>
+          <button type="button" id="drei-d-schliessen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Schließen</span></button>
+        </div>
       </div>
-      <figure class="v-held-bild">
-        <div class="v-fenster">
-          <div class="v-fenster-leiste" aria-hidden="true"><i></i><i></i><i></i></div>
-          <picture>
-            <source srcset="bilder/start-dunkel.webp" type="image/webp" media="(prefers-color-scheme: dark)">
-            <source srcset="bilder/start-dunkel.jpg" media="(prefers-color-scheme: dark)">
-            <source srcset="bilder/start-hell.webp" type="image/webp">
-            <img src="bilder/start-hell.jpg" width="1280" height="820" alt="Startseite von Staff-Solutions mit Personalstand, Eintritten, Austritten und Fluktuation des Monats">
-          </picture>
-        </div>
-        <div class="v-handy" aria-hidden="true">
-          <picture>
-            <source srcset="bilder/mappe-dunkel.webp" type="image/webp" media="(prefers-color-scheme: dark)">
-            <source srcset="bilder/mappe-dunkel.jpg" media="(prefers-color-scheme: dark)">
-            <source srcset="bilder/mappe-hell.webp" type="image/webp">
-            <img src="bilder/mappe-hell.jpg" width="390" height="844" alt="">
-          </picture>
-        </div>
-      </figure>
     </section>
 
     <!-- Kurze Vorteile -->
@@ -117,12 +265,12 @@
         <article class="v-karte">
           <span class="v-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="2.5" y="16" width="6" height="5" rx="1.2"/><rect x="15.5" y="16" width="6" height="5" rx="1.2"/><path d="M12 8v4M5.5 16v-2.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5V16"/></svg></span>
           <h3>Organigramm</h3>
-          <p>Wer leitet welches Studio, welche Region hat noch keine Leitung, wer ist wem zugeordnet. Immer aktuell, ohne extra Pflege.</p>
+          <p>Wer leitet welchen Standort, welche Region hat noch keine Leitung, wer ist wem zugeordnet. Immer aktuell, ohne extra Pflege.</p>
         </article>
         <article class="v-karte">
           <span class="v-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M17 11l2 2 3.5-4"/></svg></span>
           <h3>Rollen und Rechte</h3>
-          <p>Büro, Regionalleitung, Studioleitung, Mitarbeiter: Jede Rolle sieht nur ihren Bereich. Welche Rolle was darf, stellst du selbst ein.</p>
+          <p>Büro, Regionalleitung, Standortleitung, Mitarbeiter: Jede Rolle sieht nur ihren Bereich. Welche Rolle was darf, stellst du selbst ein.</p>
         </article>
       </div>
     </section>
@@ -154,12 +302,12 @@
     <section class="v-abschnitt v-zeigen v-zeigen-andersrum" aria-labelledby="zeigen-2">
       <div class="v-zeigen-text">
         <p class="v-zeile">Team</p>
-        <h2 id="zeigen-2">Das ganze Team, sortiert nach Standort.</h2>
-        <p>Die Mitarbeiterliste zeigt, wer wo arbeitet, wer neu ist und wo eine Frist naht.
+        <h2 id="zeigen-2">Das ganze Team auf einen Blick.</h2>
+        <p>Die Mitarbeiterliste zeigt, wer wo arbeitet, wer neu ist und welcher Vertrag bald ausläuft.
           Filtern, suchen und als Excel herunterladen, so wie es die eigene Rolle erlaubt.</p>
         <ul class="v-haken">
-          <li>Filter nach Standort, Funktion und Beschäftigungsart</li>
-          <li>Hinweise auf Probezeit und Befristung direkt in der Liste</li>
+          <li>Filter nach Standort, neuen Mitarbeitern und Ein- und Austritten</li>
+          <li>Hinweis direkt in der Liste, wenn eine Befristung endet</li>
           <li>Funktioniert am PC, am iPad und am Handy</li>
         </ul>
       </div>
@@ -169,7 +317,7 @@
           <source srcset="bilder/team-dunkel.webp" type="image/webp" media="(prefers-color-scheme: dark)">
           <source srcset="bilder/team-dunkel.jpg" media="(prefers-color-scheme: dark)">
           <source srcset="bilder/team-hell.webp" type="image/webp">
-          <img src="bilder/team-hell.jpg" width="1440" height="900" loading="lazy" alt="Mitarbeiterliste einer erfundenen Firma mit Standorten, Funktionen und Fristen">
+          <img src="bilder/team-hell.jpg" width="1440" height="900" loading="lazy" alt="Mitarbeiterliste einer erfundenen Firma">
         </picture>
       </figure>
     </section>
@@ -182,7 +330,7 @@
         <li>
           <span class="v-nummer" aria-hidden="true">1</span>
           <h3>Erfassen</h3>
-          <p>Die Studioleitung trägt die Angaben aus dem Gespräch ein. Fehlt etwas, sagt das Formular es sofort.</p>
+          <p>Die Leitung vor Ort trägt die Angaben aus dem Gespräch ein. Fehlt etwas, sagt das Formular es sofort.</p>
         </li>
         <li>
           <span class="v-nummer" aria-hidden="true">2</span>
