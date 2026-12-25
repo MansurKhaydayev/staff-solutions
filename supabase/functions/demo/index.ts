@@ -4,6 +4,7 @@
 // Höchstzahl pro Tag und pro Anschluss (in der Datenbank).
 // Aktionen: {} = Demo anlegen, "status" = ist der Mail-Versand an?, "starten" = Demo-Firma nach der bestätigten
 // E-Mail anlegen (nur mit dem Token der angemeldeten Person), "aufraeumen" = abgelaufene Demos löschen.
+// Neue Demos nur mit Zugangscode: Geheimnis DEMO_ZUGANGSCODE (mehrere mit Komma). Fehlt es, entsteht keine Demo.
 // Schalter: Geheimnis MAIL_VERSAND = an → erst E-Mail bestätigen, dann entsteht die Firma. Alles andere = aus.
 // Das Aufräumen braucht den geheimen Wert aus dem Vault „demo_aufraeumen“ (Kopfzeile x-demo-aufraeumen),
 // geprüft von der Datenbank (Migration 049).
@@ -11,7 +12,7 @@
 // demo_akten_eintragen; Dateien legt diese Funktion im Speicher ab). Fehlt 050 noch, läuft die Demo wie vorher.
 // Beim Hochladen verify_jwt = false setzen (Besucher haben noch keinen Zugang), siehe Handbuch 11d.
 // Die Schlüssel kommen nur aus Deno.env – nie aus dem Code.
-import { bearbeiten, Meldung } from "./ablauf.js";
+import { bearbeiten, codesLesen, Meldung } from "./ablauf.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const DIENST = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -47,6 +48,7 @@ const abh = {
     catch (e) { console.error(`Aufräum-Prüfung: ${(e as Error).message}`); return false; }
   },
   mailVersand: MAIL_VERSAND,
+  zugangscodes: codesLesen(Deno.env.get("DEMO_ZUGANGSCODE")),
   dnsFragen: async (bytes: Uint8Array, frist: AbortSignal) => {
     const r = await fetch(DNS_DIENST, {
       method: "POST", headers: { "Content-Type": "application/dns-message", Accept: "application/dns-message" }, body: bytes, signal: frist,

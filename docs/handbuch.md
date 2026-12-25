@@ -737,6 +737,15 @@ Besucher wechseln unten mit den Karten, den Pfeilen oder der Tastatur und drehen
   In der normalen Ansicht dreht sich ein verdrehtes Gerät nach kurzer Zeit von selbst zurück.
 - Test: `tests/ui/buehne.test.js`.
 
+**Zugangscode (seit 25.12.2026):** Eine Demo entsteht nur mit einem Code, den Mansur persönlich verschickt. Er steht im
+Geheimnis `DEMO_ZUGANGSCODE` der Edge Function `demo` (Supabase → **Edge Functions** → **Secrets**), nie im Code auf GitHub.
+Mehrere Codes mit Komma trennen, jeder mindestens 8 Buchstaben (a bis z) oder Ziffern. Groß und klein, Leerzeichen und
+Bindestriche sind egal. Eine Änderung gilt sofort, laufende Demos bleiben. Fehlt das Geheimnis, kann niemand eine Demo anlegen.
+
+- Am einfachsten einen Link schicken: `https://<Adresse der App>/#demo=CODE`. Das Fenster öffnet sich, der Code ist ausgefüllt.
+- Der Code gilt für alle, die ihn haben, und beliebig oft (Höchstzahlen siehe unten). Taucht er wo auf, wo er nicht soll: im Geheimnis ändern.
+- Der Code gilt unabhängig vom Mail-Versand. Soll die Demo später wieder für alle offen sein, muss Claude das Feld und die Prüfung ausbauen.
+
 **Schalter für den Mail-Versand:** Das Geheimnis `MAIL_VERSAND` der Edge Function `demo` (`an` = ein, alles andere
 oder fehlend = aus). Die App fragt mit `{"aktion":"status"}` nach. Einrichten und testen:
 `docs/mail-versand-einrichten.md`.
@@ -771,7 +780,7 @@ nicht innerhalb von 3 Sekunden, geht es weiter. Umlaut-Domains wandeln Browser (
 
 **Wie die Demo funktioniert:**
 
-1. Der Besucher gibt Vorname, E-Mail, Passwort und freiwillig einen Firmennamen ein.
+1. Der Besucher gibt Zugangscode, Vorname, E-Mail, Passwort und freiwillig einen Firmennamen ein.
 2. Die Edge Function `demo` legt den Zugang an und (bei eingeschaltetem Mail-Versand erst nach der Bestätigung) ruft `demo_firma_anlegen` auf (Migration 048).
    Die Datenbank kopiert die Vorlage „Muster Gruppe“ aus `seed_demo.sql` (Filialen, GmbHs, Funktionen,
    Vorlagen, Texte, Begriffe wie „Filiale“ und „Filialleitung“) und legt 30 erfundene Mitarbeiter an.

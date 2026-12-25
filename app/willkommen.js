@@ -7,7 +7,9 @@ const $ = (sel) => document.querySelector(sel);
 const ABSCHNITTE = new Set(["", "#oben", "#inhalt", "#funktionen", "#ablauf", "#sicherheit", "#fragen", "#demo"]);
 
 // Frühere Links wie /#akte/… oder /#mitarbeiter gehören zum Programm
-if (!ABSCHNITTE.has(location.hash)) location.replace(`app.html${location.hash}`);
+// Link für Interessenten: /#demo=CODE öffnet das Fenster mit ausgefülltem Zugangscode
+const codeAusLink = /^#demo=([\w-]{1,40})$/.exec(location.hash)?.[1] || "";
+if (!codeAusLink && !ABSCHNITTE.has(location.hash)) location.replace(`app.html${location.hash}`);
 
 document.addEventListener("DOMContentLoaded", () => {
   const jahr = $("#jahr");
@@ -24,7 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const oeffnen = (e) => {
     e?.preventDefault();
     if (!dialog.open) dialog.showModal();
-    if (!form.hidden) form.elements.vorname.focus();
+    if (!form.hidden) form.elements[form.elements.code.value ? "vorname" : "code"].focus();
   };
   document.querySelectorAll("[data-demo]").forEach((a) => a.addEventListener("click", oeffnen));
   // Das Fenster schließt nur mit X, „Abbrechen“ oder Esc, nie durch einen Klick daneben: Beim Markieren mit der
@@ -37,7 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("pageshow", (e) => { if (e.persisted) sperren(form, false); });
   dialog.addEventListener("close", () => {
     passwortVerbergen(form);
-    if (location.hash === "#demo") history.replaceState(null, "", location.pathname);
+    if (/^#demo(=|$)/.test(location.hash)) history.replaceState(null, "", location.pathname);
   });
 
   const f = form.elements;
@@ -52,7 +54,8 @@ document.addEventListener("DOMContentLoaded", () => {
   mailErneut = mailKnopfEinrichten($("#demo-mail-erneut"), () => api.bestaetigungErneutSenden(gesendetAn));
   $("#demo-andere-email").addEventListener("click", () => { dialogAnsicht("formular"); f.email.focus(); f.email.select(); });
 
-  if (location.hash === "#demo") oeffnen();
+  if (codeAusLink) f.code.value = codeAusLink;
+  if (codeAusLink || location.hash === "#demo") oeffnen();
 });
 
 let mailErneut = null;
@@ -97,6 +100,7 @@ export async function aufgabeLoesen(email, zeit = Date.now()) {
 }
 
 export function demoPruefen(d) {
+  if (!d.code) return ["code", "Bitte gib deinen Zugangscode ein."];
   if (!d.vorname) return ["vorname", "Bitte gib deinen Vornamen ein."];
   if (!emailGueltig(d.email)) return ["email", "Bitte gib eine gültige E-Mail-Adresse ein."];
   const passwort = passwortProblem(d.passwort, d);
@@ -106,7 +110,7 @@ export function demoPruefen(d) {
 }
 
 // Fehlermeldung direkt unter dem betroffenen Feld, wie im Programm. problem: [Feldname, Text] oder null
-const FELDER = ["vorname", "email", "passwort", "firma", "einverstanden"];
+const FELDER = ["code", "vorname", "email", "passwort", "firma", "einverstanden"];
 function feldFehler(form, problem) {
   for (const name of FELDER) feldMeldung(form.elements[name], problem?.[0] === name ? problem[1] : "");
   if (problem) form.elements[problem[0]].focus();
@@ -117,7 +121,7 @@ async function demoStarten(e) {
   const form = e.target;
   const f = form.elements;
   const d = {
-    vorname: f.vorname.value.trim(), email: emailNormal(f.email.value), passwort: f.passwort.value,
+    code: f.code.value.trim(), vorname: f.vorname.value.trim(), email: emailNormal(f.email.value), passwort: f.passwort.value,
     firma: f.firma.value.trim(), einverstanden: f.einverstanden.checked, website: f.website.value,
   };
   const fehler = $("#demo-fehler");
@@ -131,7 +135,7 @@ async function demoStarten(e) {
   let antwort;
   try {
     const aufgabe = await aufgabeLoesen(d.email);
-    antwort = await api.demoAnlegen({ vorname: d.vorname, email: d.email, passwort: d.passwort, firma: d.firma, website: d.website, aufgabe });
+    antwort = await api.demoAnlegen({ code: d.code, vorname: d.vorname, email: d.email, passwort: d.passwort, firma: d.firma, website: d.website, aufgabe });
   } catch (err) {
     bereit();
     if (FELDER.includes(err.feld)) feldFehler(form, [err.feld, err.message]);
