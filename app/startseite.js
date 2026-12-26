@@ -9,22 +9,24 @@ import { punktText, ueberfaellig } from "./offene_punkte.js";
 import { fruehesterDienstantritt } from "./frist.js";
 import { MONATE, zahl, prozent, kachel, hinweisOhneAustritte } from "./auswertung.js";
 
-let geladen = null;     // { zeilen, offen, unterschreiben }
+let geladen = null;     // { zeilen, offen, unterschreiben, fehlt }
 
 export async function startseiteZeigen(stand, { offenePunkte = false } = {}) {
   const heute = k.heuteWien();
   $("#start-untertitel").textContent = `${stand.organisation?.name || ""} · Stand ${datum(heute)}`.replace(/^ · /, "");
   $("#start-inhalt").innerHTML = '<p class="start-laden">Wird geladen …</p>';
+  const fehlt = [];       // was nicht geladen werden konnte (dann nicht behaupten, es gäbe nichts zu tun)
+  const merken = (was) => () => { fehlt.push(was); return null; };
   try {
     const [verzeichnis, status, offen, unterschreiben] = await Promise.all([
       api.funktion("mitarbeiter_verzeichnis"),
       // Status (z. B. „nicht angetreten“) aus dem Austritt-Modul; fehlt er, zählt alles wie bisher
       api.funktion("mitarbeiter_status").catch(() => null),
-      offenePunkte ? api.funktion("offene_punkte").catch(() => null) : Promise.resolve(null),
+      offenePunkte ? api.funktion("offene_punkte").catch(merken("Offene Punkte")) : Promise.resolve(null),
       stand.recht.darf_arbeitgeber_unterschreiben
-        ? api.funktion("arbeitgeber_offen_liste").catch(() => null) : Promise.resolve(null),
+        ? api.funktion("arbeitgeber_offen_liste").catch(merken("Zu unterschreiben")) : Promise.resolve(null),
     ]);
-    geladen = { zeilen: k.mitStatus(verzeichnis, status), offen, unterschreiben };
+    geladen = { zeilen: k.mitStatus(verzeichnis, status), offen, unterschreiben, fehlt };
   } catch (fehler) {
     $("#start-inhalt").innerHTML = `<p class="fehler" role="alert">Die Zahlen konnten nicht geladen werden: ${text(fehler.message)}</p>`;
     return;
@@ -147,7 +149,9 @@ function teilAchtung(stand, zeilen, heute, probezeit) {
   return `<section class="start-teil" aria-labelledby="t-achtung">
     <h2 id="t-achtung">Was ansteht <small>nächste 30 Tage</small></h2>
     ${zuTun.length ? `<div class="zu-tun-raster">${zuTun.join("")}</div>` : ""}
+    ${geladen.fehlt.length ? `<p class="karte start-ruhig" role="status">Gerade nicht geladen: ${text(geladen.fehlt.sort().join(" und "))}.
+      Bitte lade die Seite noch einmal.</p>` : ""}
     ${kaesten ? `<div class="achtung-raster">${kaesten}</div>`
-      : '<p class="karte start-ruhig">Nichts Dringendes in den nächsten 30 Tagen.</p>'}
+      : zuTun.length || geladen.fehlt.length ? "" : '<p class="karte start-ruhig">Nichts Dringendes in den nächsten 30 Tagen.</p>'}
   </section>`;
 }
