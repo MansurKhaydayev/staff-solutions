@@ -57,18 +57,22 @@ export function untaetigEinrichten({ aktiv, person, beenden }) {
     return false;
   };
 
+  const nochDa = () => {
+    aktivMerken();
+    const jetzt = Date.now();
+    if (kanal && person() && Math.abs(jetzt - gesendet) >= MERKEN_MS) { gesendet = jetzt; kanal.postMessage(person()); }
+  };
+
   for (const art of ["pointerdown", "click", "keydown", "input", "wheel", "touchmove"]) {
     document.addEventListener(art, (e) => {
       if (!aktiv()) return;
       // Die erste Eingabe nach der Pause (z. B. nach dem Aufklappen des Laptops) erreicht das Programm nicht mehr
       if (pruefen()) { if (art === "keydown") e.preventDefault(); e.stopImmediatePropagation(); return; }
-      aktivMerken();
-      const jetzt = Date.now();
-      if (kanal && person() && Math.abs(jetzt - gesendet) >= MERKEN_MS) { gesendet = jetzt; kanal.postMessage(person()); }
+      nochDa();
     }, { capture: true, passive: art !== "keydown" });
   }
   // Escape oder die Zurück-Geste am Handy schließen die Nachfrage: auch das heißt „noch da“
-  dialog.addEventListener("cancel", () => { if (!pruefen()) aktivMerken(); });
+  dialog.addEventListener("cancel", () => { if (!pruefen()) nochDa(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pruefen(); });
   window.addEventListener("focus", pruefen);
   setInterval(pruefen, 1000);

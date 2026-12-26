@@ -45,7 +45,9 @@ const MINUTE = 60 * 1000;
 
     const eingabe = await p.evaluate(() => { const f = document.querySelector("#dienstzettel").elements; f.vorname.value = "Geheim"; return f.vorname.value; });
     const vorher = p.anfragen.length;
+    const frisch = p.waitForEvent("load");
     await p.clock.fastForward(61 * MINUTE);
+    await frisch;
     await p.waitForSelector("#anmelde-info:not([hidden])");
     pruefe(eingabe === "Geheim" && await p.evaluate(() => location.hash === "" && document.querySelector("#dienstzettel").elements.vorname.value === ""),
       "Formular der vorigen Person ist leer, Adresse auf Anfang");
@@ -116,17 +118,39 @@ const MINUTE = 60 * 1000;
       "in einem Tab abgemeldet: der zweite Tab derselben Person ist es auch, Formular leer");
     await gemeinsam.close();
 
-    // Ohne Internet abmelden: keine Fehlerseite, leere Anmeldung, neu laden sobald es wieder geht
+    // Ohne Internet abmelden: keine Fehlerseite, neu laden sobald es wieder geht
     const o = await neu();
     await o.context().setOffline(true);
     await o.click("#abmelden");
-    await o.waitForFunction(() => document.querySelector("#ansicht-programm").childElementCount === 0);
-    pruefe(await o.isVisible("#anmelde-formular") && await o.evaluate(() => !document.querySelector(".anmelde-karte").inert), "ohne Internet: leere Anmeldung statt Fehlerseite");
+    await o.clock.runFor(12 * 1000);
+    pruefe(await o.isVisible("#anmelde-formular") && await o.isHidden("#ansicht-programm") && await o.evaluate(() => !document.querySelector(".anmelde-karte").inert),
+      "ohne Internet: Anmeldung statt Fehlerseite");
     const wiederDa = o.waitForEvent("load");
     await o.context().setOffline(false);
+    await o.clock.runFor(6 * 1000);
     await wiederDa;
     pruefe(await o.isVisible("#anmelde-formular"), "Internet wieder da: Seite frisch geladen");
     await o.close();
+
+    // Link aus einer Mail öffnet sich während des Abmeldens oder danach ohne Internet: Er bleibt
+    for (const [wann, ohneNetz] of [["während des Abmeldens", false], ["ohne Internet", true]]) {
+      const l = await neu();
+      let weiter;
+      if (!ohneNetz) await l.route("**/auth/v1/logout*", async (w) => { await new Promise((r) => { weiter = r; }); await w.fulfill({ status: 204 }); });
+      await l.context().setOffline(ohneNetz);
+      await l.click("#abmelden");
+      if (ohneNetz) await l.clock.runFor(6 * 1000);
+      else pruefe(await l.evaluate(() => document.querySelector(".anmelde-karte").inert), "während des Abmeldens ist die Anmeldung gesperrt");
+      await l.evaluate(() => { location.hash = "#passwort=" + "pkce_" + "a".repeat(56); });
+      await l.waitForSelector("#neu-formular:not([hidden])");
+      await l.context().setOffline(false);
+      weiter?.();
+      await l.clock.runFor(12 * 1000);
+      await new Promise((r) => setTimeout(r, 300));
+      pruefe(await l.isVisible("#neu-formular") && await l.evaluate(() => !document.querySelector(".anmelde-karte").inert), `Link ${wann}: „Neues Passwort“ bleibt offen`);
+      pruefe(l.jsFehler.length === 0, `Link ${wann}: keine JS-Fehler (${l.jsFehler.join("; ")})`);
+      await l.close();
+    }
 
     // Normales Abmelden: nichts bleibt im Formular
     const s = await neu();

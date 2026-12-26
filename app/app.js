@@ -82,7 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   // Auch wenn die Sitzung schon anders geendet hat: Solange Daten zu sehen sind, zählt die Zeit
   untaetigEinrichten({ aktiv: () => api.angemeldet() || !$("#ansicht-programm").hidden, person: () => api.benutzer()?.id, beenden: wegenPauseAbmelden });
-  api.beiAbmeldungWoanders(() => allesLeeren(async () => {}));
+  api.beiAbmeldungWoanders(() => (linkOffen() ? personVergessen() : allesLeeren(async () => {})));
   pausenHinweis();
   // „Zurück“ nach dem Abmelden: Der Browser könnte die alte Seite samt Daten aus dem Zwischenspeicher zeigen
   window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
@@ -191,14 +191,24 @@ async function allesLeeren(beimServer, pause = false) {
   // Höchstens 4 Sekunden warten: Hier im Browser ist man schon abgemeldet
   await Promise.race([beimServer().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
   karte.inert = false;
-  // Inzwischen kam ein Link aus einer Mail: Sein Schlüssel ginge beim Neuladen verloren
-  if ($("#anmelde-formular").hidden) return;
-  if (pause) try { sessionStorage.setItem(PAUSE, "1"); } catch { /* dann ohne Hinweis */ }
-  if (navigator.onLine) return neuLaden();
-  // Ohne Internet käme die Fehlerseite des Browsers. Bis es zurück ist, bleibt nur die leere Anmeldung.
-  $("#ansicht-programm").replaceChildren();
-  window.addEventListener("online", neuLaden, { once: true });
+  if (linkOffen()) $("#neu-formular").hidden ? $("#bestaetigen-knopf").focus() : $("#neu-passwort").focus();
+  neuLadenSobaldErreichbar(pause);
 }
+
+// Ohne Internet käme beim Neuladen die Fehlerseite des Browsers. Darum zuerst nachsehen und sonst alle 5 Sekunden wieder.
+// Kommt inzwischen ein Link aus einer Mail (sein Schlüssel ginge verloren) oder meldet sich jemand an, entfällt es:
+// Bei einer anderen Person lädt start() die Seite neu.
+async function neuLadenSobaldErreichbar(pause) {
+  const erreichbar = await fetch(location.pathname, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(3000) })
+    .then(() => true, () => false);
+  if ($("#anmelde-formular").hidden || api.angemeldet()) return;
+  if (!erreichbar) return setTimeout(neuLadenSobaldErreichbar, 5000, pause);
+  if (pause) try { sessionStorage.setItem(PAUSE, "1"); } catch { /* dann ohne Hinweis */ }
+  neuLaden();
+}
+
+// Ist gerade ein Link aus einer Mail offen (neues Passwort oder E-Mail bestätigen)?
+const linkOffen = () => !$("#ansicht-anmeldung").hidden && !($("#neu-formular").hidden && $('[data-zugang="bestaetigen"]').hidden);
 
 function neuLaden() {
   location.replace(location.pathname);

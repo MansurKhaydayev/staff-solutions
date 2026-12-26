@@ -103,8 +103,7 @@ export function zugangEinrichten(haken) {
   $("#vorbereiten-abmelden").addEventListener("click", async () => {
     vorgang++;
     anmeldungLeeren();
-    await programm.abmelden();
-    zugangZeigen("anmelden");
+    await programm.abmelden();   // zeigt danach die Anmeldung
   });
 
   $("#ansicht-anmeldung").addEventListener("input", (e) => {
