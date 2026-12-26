@@ -4,6 +4,11 @@ Hier steht jede Entscheidung, die Mansur getroffen hat, mit Datum und Grund,
 die neueste oben. Gepflegt von der `projektleitung`. So geht nichts verloren, auch
 wenn ein Gespräch mit Claude endet. Jede Rolle liest diese Seite, bevor sie arbeitet.
 
+## 26.12.2026: Zugangscode bleibt, Mail-Versand später über Proton
+
+Der Zugangscode für die Demo bleibt vorerst: Er ist einfacher zu handhaben, und Bestätigungs-Mails sind gerade nicht
+dringend. Mansur möchte Ende Dezember oder Anfang Jänner einen bezahlten Tarif bei Proton Mail kaufen. Danach kommt der Mail-Versand an die Reihe.
+
 ## 25.12.2026: Demo vorerst nur mit Zugangscode
 
 Eine neue Demo braucht einen Code, den Mansur Interessenten selbst schickt (Proton Mail oder Gmail). Grund: Ohne
@@ -16,8 +21,9 @@ Interessenten. Bei mehr Reichweite übernimmt das die automatische Bestätigung 
 Mansur möchte, dass die öffentliche Startseite moderne Effekte bekommt, nach dem Vorbild der Animation, die er
 geschickt hat (drehbares 3D-Auto auf dunkler Bühne). Die Anmeldung bleibt schlicht. Grund: Die Startseite sehen mögliche
 Kunden zuerst, und der erste Eindruck zählt.
-**Vorschlag, von Mansur noch nicht freigegeben:** die Umsetzung als 3D-Bühne mit drehbaren Geräten, auf denen das
-Programm zu sehen ist (`docs/superpowers/specs/2026-12-25-startseite-3d-buehne-design.md`). Darüber entscheidet er im Pull Request.
+Umgesetzt als 3D-Bühne mit drehbaren Geräten, auf denen das Programm zu sehen ist
+(`docs/superpowers/specs/2026-12-25-startseite-3d-buehne-design.md`). **Freigegeben:** Mansur hat sie am 25.12.2026
+übernommen und am 26.12.2026 am iPhone geprüft.
 
 ## 23.12.2026: Anmeldung und Demo-Zugang strenger und bequemer
 

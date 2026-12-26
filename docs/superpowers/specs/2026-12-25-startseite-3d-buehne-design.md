@@ -1,6 +1,6 @@
 # Öffentliche Startseite: 3D-Bühne und Effekte
 
-Status: Vorschlag. Entschieden hat Mansur nur: moderne Effekte auf der Startseite nach seinem Vorbild, Anmeldung schlicht
+Status: umgesetzt und am 26.12.2026 von Mansur freigegeben. Stand beim Schreiben: Vorschlag. Entschieden hat Mansur nur: moderne Effekte auf der Startseite nach seinem Vorbild, Anmeldung schlicht
 (`docs/entscheidungen.md`, 25.12.2026). Die 3D-Bühne gibt er im Pull Request frei.
 
 ## Worum es geht

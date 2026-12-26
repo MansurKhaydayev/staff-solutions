@@ -11,6 +11,9 @@ nicht geht.
 Die Programme sind auf Englisch. Die Namen der Menüs stehen darum hier so, wie du sie dort siehst. Sie können sich
 mit der Zeit leicht ändern.
 
+**Stand 26.12.2026:** Der Versand soll später voraussichtlich über Proton Mail laufen statt über Brevo. Diese Anleitung und die
+Datenschutz-Texte beschreiben noch Brevo. Vor dem Einrichten muss Claude beides auf Proton umstellen.
+
 ## 1. Das brauchst du vorher
 
 1. **Gewerbe und Geschäftsadresse.** Der Mail-Dienst nimmt nur Unternehmen.
