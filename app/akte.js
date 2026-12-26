@@ -100,7 +100,7 @@ function hinweiseZeichnen(k) {
   const heute = heuteIso();
   const h = [];
   if (k.angemeldet === false && k.dringend_grund) {
-    h.push(`Dringende Anmeldung: ${k.dringend_grund}. Erst arbeiten lassen, wenn „angemeldet“ angezeigt wird.`);
+    h.push(`Dringende Anmeldung: ${k.dringend_grund}. Erst arbeiten lassen, wenn in der Akte nicht mehr „noch nicht angemeldet“ steht.`);
   }
   for (const tag of k.nachweis_fehlt || []) h.push(`Nachweis fehlt: Stundenanpassung ab ${datum(tag)}`);
   if (k.sv_nachreichen) h.push("Versicherungsnummer wird nachgereicht");

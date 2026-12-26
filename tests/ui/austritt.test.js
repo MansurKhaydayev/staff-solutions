@@ -319,6 +319,7 @@ async function teilUebermittlung(browser) {
   const offen = await inhalt(p, "#offen-liste");
   pruefe(offen.includes(`Abmeldung übermitteln bis ${at(plus(-1))}`) && offen.includes("Austritt bestätigen"), "neue offene Punkte");
   pruefe(Boolean(await p.$("#offen-liste .punkt-ueberfaellig")), "abgelaufene Abmeldefrist rot");
+  pruefe((await inhalt(p, "#offen-liste .punkt-ueberfaellig")).startsWith("überfällig "), "überfällig steht auch als Wort da (nicht nur Farbe)");
   pruefe(p.jsFehler.length === 0, `keine JS-Fehler (${p.jsFehler.join("; ")})`);
   await p.close();
 
@@ -395,15 +396,19 @@ async function teilEinstellungen(browser) {
   pruefe(await p.inputValue("#austritt-regeln [name=buero_email]") === "personal@demo.invalid", "Büro-Adresse geladen");
   await p.fill("#austritt-regeln [name=abmeldefrist_tage]", "0");
   await p.click("#austritt-regeln button[type=submit]");
-  pruefe((await inhalt(p, "#einstellungen-status")) === "Bitte 1 bis 30 Tage eingeben.", "Abmeldefrist 0 abgelehnt");
-  await p.fill("#austritt-regeln [name=abmeldefrist_tage]", "10");
+  pruefe((await inhalt(p, "#einstellungen-status")) === "Bitte 1 bis 7 Tage eingeben.", "Abmeldefrist 0 abgelehnt");
+  await p.fill("#austritt-regeln [name=abmeldefrist_tage]", "8");
+  await p.click("#austritt-regeln button[type=submit]");
+  await p.waitForTimeout(200);
+  pruefe((await inhalt(p, "#einstellungen-status")) === "Bitte 1 bis 7 Tage eingeben." && d.organisation[0].abmeldefrist_tage === 7, "Abmeldefrist über 7 Tage abgelehnt (§ 33 ASVG)");
+  await p.fill("#austritt-regeln [name=abmeldefrist_tage]", "5");
   await p.fill("#austritt-regeln [name=buero_email]", "kein-at-zeichen");
   await p.click("#austritt-regeln button[type=submit]");
   pruefe((await inhalt(p, "#einstellungen-status")) === "Bitte eine gültige E-Mail-Adresse eingeben.", "ungültige Adresse abgelehnt");
   await p.fill("#austritt-regeln [name=buero_email]", "buero@demo.invalid");
   await p.click("#austritt-regeln button[type=submit]");
   await p.waitForSelector("#einstellungen-status >> text=gespeichert");
-  pruefe(d.organisation[0].abmeldefrist_tage === 10 && d.organisation[0].buero_email === "buero@demo.invalid", "Organisation gespeichert");
+  pruefe(d.organisation[0].abmeldefrist_tage === 5 && d.organisation[0].buero_email === "buero@demo.invalid", "Organisation gespeichert");
 
   await p.fill('#lohnverrechner-einstellungen [data-id="c2"]', "falsch");
   await p.dispatchEvent('#lohnverrechner-einstellungen [data-id="c2"]', "change");

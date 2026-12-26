@@ -238,7 +238,7 @@ async function teilAkte(browser) {
   const kopfText = (await p.textContent("#akte-kopf")).replace(/\s+/g, " ");
   pruefe(kopfText.includes("noch nicht angemeldet"), "Akte-Kopf: „noch nicht angemeldet“");
   const hinweise = (await p.textContent("#akte-hinweise")).replace(/\s+/g, " ");
-  pruefe(hinweise.includes("Dringende Anmeldung: Krankheitsausfall im Studio. Erst arbeiten lassen, wenn „angemeldet“ angezeigt wird."),
+  pruefe(hinweise.includes("Dringende Anmeldung: Krankheitsausfall im Studio. Erst arbeiten lassen, wenn in der Akte nicht mehr „noch nicht angemeldet“ steht."),
     `Hinweis dringende Anmeldung (${hinweise})`);
   pruefe(await p.$('#akte-kopf a[href="#mappe/d1"]'), "Leitung: Knopf „Unterschriftsmappe“");
   await p.screenshot({ path: `${OUT}/m-akte-dringend.png`, fullPage: true });
