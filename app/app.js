@@ -82,6 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   // Auch wenn die Sitzung schon anders geendet hat: Solange Daten zu sehen sind, zählt die Zeit
   untaetigEinrichten({ aktiv: () => api.angemeldet() || !$("#ansicht-programm").hidden, person: () => api.benutzer()?.id, beenden: wegenPauseAbmelden });
+  api.beiAbmeldungWoanders(() => allesLeeren(async () => {}));
   pausenHinweis();
   // „Zurück“ nach dem Abmelden: Der Browser könnte die alte Seite samt Daten aus dem Zwischenspeicher zeigen
   window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
@@ -165,32 +166,40 @@ function personVergessen() {
   document.querySelectorAll("#ansicht-programm form").forEach((f) => f.reset());
 }
 
-async function abmelden() {
-  startLauf++;
-  personVergessen();
-  passwoerterLeeren();
-  ansicht("anmeldung");
-  await beimServerAbmelden("global");
-  neuLaden();
+// Auf Wunsch abmelden: auf allen Geräten
+function abmelden() {
+  return allesLeeren(() => api.abmelden());
 }
 
-// Eine Stunde ohne Eingabe (untaetig.js): zuerst die Daten vom Bildschirm, dann beim Server abmelden, nur dieses Gerät
+// Eine Stunde ohne Eingabe (untaetig.js): nur dieses Gerät abmelden und nach dem Neuladen sagen, warum
 const PAUSE = "staff-solutions-pause";
-async function wegenPauseAbmelden() {
+const PAUSE_TEXT = "Du warst eine Stunde nicht aktiv, darum haben wir dich abgemeldet. Nicht Gespeichertes gib bitte noch einmal ein.";
+function wegenPauseAbmelden() {
+  return allesLeeren(() => api.abmelden("local"), true);
+}
+
+// Zuerst die Daten vom Bildschirm, dann beim Server abmelden, dann die Seite frisch laden: So bleibt nichts von der
+// vorigen Person in einem Formular oder im Speicher.
+async function allesLeeren(beimServer, pause = false) {
   startLauf++;
   personVergessen();
   passwoerterLeeren();
   ansicht("anmeldung");
-  await beimServerAbmelden("local");
-  try { sessionStorage.setItem(PAUSE, "1"); } catch { /* dann ohne Hinweis */ }
-  neuLaden();
+  if (pause) anmeldeInfo(PAUSE_TEXT);
+  const karte = $(".anmelde-karte");
+  karte.inert = true;   // was man jetzt eintippt, ginge beim Neuladen verloren
+  // Höchstens 4 Sekunden warten: Hier im Browser ist man schon abgemeldet
+  await Promise.race([beimServer().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+  karte.inert = false;
+  // Inzwischen kam ein Link aus einer Mail: Sein Schlüssel ginge beim Neuladen verloren
+  if ($("#anmelde-formular").hidden) return;
+  if (pause) try { sessionStorage.setItem(PAUSE, "1"); } catch { /* dann ohne Hinweis */ }
+  if (navigator.onLine) return neuLaden();
+  // Ohne Internet käme die Fehlerseite des Browsers. Bis es zurück ist, bleibt nur die leere Anmeldung.
+  $("#ansicht-programm").replaceChildren();
+  window.addEventListener("online", neuLaden, { once: true });
 }
 
-// Höchstens 4 Sekunden warten: Ohne Verbindung geht es trotzdem weiter, hier im Browser ist man schon abgemeldet
-const beimServerAbmelden = (bereich) =>
-  Promise.race([api.abmelden(bereich).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
-
-// Seite frisch laden: So bleibt nichts von der vorigen Person im Speicher oder in einem Formular
 function neuLaden() {
   location.replace(location.pathname);
 }
@@ -200,7 +209,7 @@ function pausenHinweis() {
     if (!sessionStorage.getItem(PAUSE)) return;
     sessionStorage.removeItem(PAUSE);
   } catch { return; }
-  anmeldeInfo("Du warst eine Stunde nicht aktiv. Zur Sicherheit haben wir dich abgemeldet. Was nicht gespeichert war, gib bitte noch einmal ein.");
+  setTimeout(() => anmeldeInfo(PAUSE_TEXT), 100);   // erst wenn die Anmeldung zu sehen ist, sonst wird es nicht vorgelesen
 }
 
 // ------------------------------------------------------------------ Stammdaten

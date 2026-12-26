@@ -60,7 +60,16 @@ const kanal = typeof BroadcastChannel === "function" ? new BroadcastChannel("sta
 kanal?.unref?.();   // nur in Node: hält die Tests nicht offen
 kanal?.addEventListener("message", ({ data }) => {
   if (data?.alt && sitzung?.refresh_token === data.alt) merken(Object.assign(sitzung, data.neu));
+  if (data?.abgemeldet && sitzung?.user?.id === data.abgemeldet) {
+    merken(null);
+    aktivVergessen();
+    woandersAbgemeldet();
+  }
 });
+
+// Dieselbe Person hat sich in einem anderen Tab abgemeldet: Dann gilt das auch hier (app.js)
+let woandersAbgemeldet = () => {};
+export const beiAbmeldungWoanders = (fn) => { woandersAbgemeldet = fn; };
 
 let erneuerung = null;   // { fuer, lauf }: Gleichzeitige Anfragen warten auf dieselbe Erneuerung
 
@@ -118,6 +127,14 @@ async function mitSitzung(senden) {
   return zweite;
 }
 
+// 401 nach mitSitzung: Entweder ist die Sitzung vorbei, oder das Erneuern war gerade gestört. Der Text vom Server
+// („JWT expired“) hilft niemandem.
+function text401(antwort) {
+  if (antwort.status !== 401) return null;
+  if (!sitzung) return ABGELAUFEN;
+  return sitzung.refresh_token ? STOERUNG : null;
+}
+
 async function anfrage(pfad, { methode = "GET", koerper, kopf = {} } = {}) {
   const antwort = await mitSitzung((token) => holen(SUPABASE_URL + pfad, {
     method: methode,
@@ -138,10 +155,8 @@ async function anfrage(pfad, { methode = "GET", koerper, kopf = {} } = {}) {
   try { daten = text ? JSON.parse(text) : null; } catch { lesbar = false; }   // z. B. Fehlerseite eines Zwischen-Servers
   if (antwort.ok && !lesbar) throw new ApiFehler(STOERUNG, 0);
   if (!antwort.ok) {
-    if (antwort.status === 401 && !sitzung) throw new ApiFehler(ABGELAUFEN, 401, daten?.error_code || daten?.code);
-    if (antwort.status === 401 && sitzung?.refresh_token) throw new ApiFehler(STOERUNG, 401, daten?.error_code || daten?.code);
     // Unter 500 kommt der Text aus unserer Datenbank und ist für Menschen geschrieben, ab 500 ist es Technik
-    const meldung = (antwort.status < 500 && (daten?.message || daten?.msg || daten?.error_description)) || STOERUNG;
+    const meldung = text401(antwort) || (antwort.status < 500 && (daten?.message || daten?.msg || daten?.error_description)) || STOERUNG;
     throw new ApiFehler(meldung, antwort.status, daten?.error_code || daten?.code);
   }
   return daten;
@@ -240,6 +255,8 @@ export async function abmelden(bereich = "global") {
   merken(null);
   aktivVergessen();
   if (!s) return;
+  // Nach einer Pause („local“) nicht: Im anderen Tab kann noch gearbeitet werden
+  if (bereich === "global" && s.user?.id) kanal?.postMessage({ abgemeldet: s.user.id });
   // Mit abgelaufenem Token nimmt Supabase das Abmelden nicht an: vorher erneuern
   const token = baldAbgelaufen(s) ? (await tokenHolen(s)).access_token : s.access_token;
   await sitzungBeenden(token, bereich);
@@ -288,7 +305,7 @@ export async function hochladen(pfad, datei) {
     if ([400, 403].includes(antwort.status) && await funktion("demo_speicher_voll").catch(() => false) === true) {
       meldung = "In der Demo ist der Speicher voll (höchstens 50 Dateien oder 100 MB). Weitere Dateien sind nicht möglich.";
     }
-    throw new ApiFehler(meldung, antwort.status);
+    throw new ApiFehler(text401(antwort) || meldung, antwort.status);
   }
 }
 
@@ -319,7 +336,7 @@ export async function mappe(aktion, daten) {
   let d = null;
   try { d = await antwort.json(); } catch { /* leer */ }
   if (!antwort.ok) {
-    const f = new ApiFehler(d?.meldung || d?.message || "Das Ablegen hat nicht geklappt.", antwort.status);
+    const f = new ApiFehler(text401(antwort) || d?.meldung || d?.message || "Das Ablegen hat nicht geklappt.", antwort.status);
     f.frist = Boolean(d?.frist);
     throw f;
   }
@@ -342,7 +359,7 @@ export async function analysePdf(daten) {
   if (!antwort.ok) {
     let d = null;
     try { d = await antwort.json(); } catch { /* leer */ }
-    throw new ApiFehler(d?.meldung || d?.message || "Das PDF konnte nicht erstellt werden.", antwort.status);
+    throw new ApiFehler(text401(antwort) || d?.meldung || d?.message || "Das PDF konnte nicht erstellt werden.", antwort.status);
   }
   const name = /filename="([^"]+)"/.exec(antwort.headers.get("content-disposition") || "")?.[1] || "Personalanalyse.pdf";
   return { datei: await antwort.blob(), name };

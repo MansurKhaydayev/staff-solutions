@@ -33,6 +33,16 @@ const MINUTE = 60 * 1000;
     await p.click("text=Angemeldet bleiben");
     pruefe(await p.isHidden("#pause-dialog") && await drin(p), "nach 55 Minuten Nachfrage, „Angemeldet bleiben“ schließt sie");
 
+    // Bedienhilfen lösen oft nur „click“ aus, die Zurück-Geste nur „cancel“
+    for (const [wie, tun] of [["Klick ohne Berührung", (d) => d.querySelector("button").click()], ["Zurück-Geste", (d) => d.requestClose()]]) {
+      await p.clock.fastForward(56 * MINUTE);
+      await p.waitForSelector("#pause-dialog[open]");
+      await p.$eval("#pause-dialog", tun);
+      await p.clock.fastForward(10 * MINUTE);
+      pruefe(await p.isHidden("#pause-dialog") && await drin(p), `${wie}: bleibt angemeldet`);
+      await p.keyboard.press("Shift");
+    }
+
     const eingabe = await p.evaluate(() => { const f = document.querySelector("#dienstzettel").elements; f.vorname.value = "Geheim"; return f.vorname.value; });
     const vorher = p.anfragen.length;
     await p.clock.fastForward(61 * MINUTE);
@@ -91,6 +101,32 @@ const MINUTE = 60 * 1000;
     await geladen;
     pruefe(await t.evaluate(() => document.querySelector("#dienstzettel").elements.vorname.value === ""), "andere Person auf derselben Seite: Formular leer");
     await t.close();
+
+    // Kopierter Tab: Wer sich in einem abmeldet, ist auch im anderen abgemeldet
+    const gemeinsam = await browser.newContext();
+    const tab = () => neueSeite(gemeinsam, demoDaten(), { auth: { token: TOKEN } });
+    const a = await tab(), b = await tab();
+    await anmelden(a, "hr@demo.invalid");
+    await anmelden(b, "hr@demo.invalid");
+    await b.evaluate(() => { document.querySelector("#dienstzettel").elements.vorname.value = "Geheim"; });
+    const bLaedt = b.waitForEvent("load");
+    await a.click("#abmelden");
+    await bLaedt;
+    pruefe(!(await drin(b)) && await b.evaluate(() => !sessionStorage.getItem("staff-solutions-sitzung") && document.querySelector("#dienstzettel").elements.vorname.value === ""),
+      "in einem Tab abgemeldet: der zweite Tab derselben Person ist es auch, Formular leer");
+    await gemeinsam.close();
+
+    // Ohne Internet abmelden: keine Fehlerseite, leere Anmeldung, neu laden sobald es wieder geht
+    const o = await neu();
+    await o.context().setOffline(true);
+    await o.click("#abmelden");
+    await o.waitForFunction(() => document.querySelector("#ansicht-programm").childElementCount === 0);
+    pruefe(await o.isVisible("#anmelde-formular") && await o.evaluate(() => !document.querySelector(".anmelde-karte").inert), "ohne Internet: leere Anmeldung statt Fehlerseite");
+    const wiederDa = o.waitForEvent("load");
+    await o.context().setOffline(false);
+    await wiederDa;
+    pruefe(await o.isVisible("#anmelde-formular"), "Internet wieder da: Seite frisch geladen");
+    await o.close();
 
     // Normales Abmelden: nichts bleibt im Formular
     const s = await neu();

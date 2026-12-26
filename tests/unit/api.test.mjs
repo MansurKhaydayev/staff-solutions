@@ -264,6 +264,19 @@ test("Erneuern abgelehnt: Sitzung vorbei. Störung oder zu viele Anfragen: Sitzu
   }
 });
 
+test("401 vom Server: auf allen Wegen ein verständlicher Text statt „JWT expired“", async () => {
+  const wege = [() => api.lesen("x"), () => api.hochladen("a/b", { type: "text/plain" }), () => api.mappe("z", {}), () => api.analysePdf({})];
+  for (const [status, text] of [[503, /^Das hat gerade nicht geklappt/], [400, /^Deine Anmeldung ist abgelaufen/]]) {
+    for (const weg of wege) {
+      const srv = server({ erneuern: json(status, {}) });
+      await mitServer(srv, async () => {
+        srv.gueltig = "anders";
+        assert.match((await fehlerVon(weg())).message, text);
+      });
+    }
+  }
+});
+
 test("Während des Erneuerns abgemeldet: niemand wird wieder angemeldet, die Anfrage geht nicht ohne Anmeldung hinaus", async () => {
   await mitServer(server(), async (nach) => {
     nach(56);
