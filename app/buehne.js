@@ -325,10 +325,10 @@ function scrollEffekte() {
     setTimeout(() => { el.classList.remove("v-bewegt"); el.style.removeProperty("--nr"); }, 1800);
   };
   const blick = new IntersectionObserver((e) => e.forEach((x) => {
-    if (!x.isIntersecting && x.boundingClientRect.top > 0) return;  // auch zeigen, was beim Springen übersprungen wurde
+    if (!x.isIntersecting) return;
     blick.unobserve(x.target);
     zeigen(x.target);
-  }), { rootMargin: "0px 0px -8% 0px" });
+  }), { rootMargin: "100000px 0px -8% 0px" });   // alles oberhalb zählt mit: Ein Sprung meldet Übersprungenes sonst nie
   for (const el of teile) {
     if (el.matches(".v-raster > *, .v-schritte > li")) el.style.setProperty("--nr", String([...el.parentElement.children].indexOf(el) % 4));
     el.classList.add("v-kommt");

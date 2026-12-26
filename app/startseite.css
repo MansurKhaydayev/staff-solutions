@@ -99,7 +99,7 @@
 .start-erklaerung summary { cursor: pointer; font-weight: 600; color: var(--sz-akzent); min-height: 32px; }
 .start-erklaerung p { margin: 6px 0; max-width: 75ch; }
 
-.diagramme { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 14px; }
+.diagramme { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 14px; margin-top: 14px; }
 .diagramm { margin: 0; padding: 16px 18px 8px; }
 .diagramm figcaption, .verteilung figcaption { font-weight: 600; margin-bottom: 4px; }
 .diagramm svg { width: 100%; height: auto; display: block; }
@@ -129,7 +129,7 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 .startseite .leise { color: var(--sz-leise); }
 .start-tabelle td.leise { text-align: left; }
 
-.verteilungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
+.verteilungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px; margin-top: 14px; }
 .verteilung { margin: 0; padding: 16px 18px; }
 /* Alle Zeilen teilen sich dieselben Spalten (subgrid), damit die Balken gleich beginnen und vergleichbar sind.
    Ältere Browser ohne subgrid nehmen die erste Angabe. */
@@ -199,6 +199,12 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
   .start-tabelle thead th { font-size: 13px; }
   .start-tabelle .lang { display: none; }
   .start-tabelle .kurz { display: inline; }
+}
+
+/* Sehr schmale Handys: lange Beträge bleiben in ihrer Kachel */
+@media (max-width: 360px) {
+  .kachel { padding: 16px 14px; }
+  .kachel-wert { font-size: 22px; }
 }
 
 .start-steuerung .knopf-pdf:disabled { opacity: .7; cursor: wait; }

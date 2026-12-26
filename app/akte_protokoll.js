@@ -5,12 +5,13 @@ import { text, datum } from "./hilfen.js";
 const TABELLEN = {
   mitarbeiter: "Person", mitarbeiter_sensibel: "Lohnverrechnungsdaten", dienstverhaeltnis: "Dienstverhältnis",
   vertragsstand: "Arbeitszeit", entgelt: "Entgelt", zulage: "Zulage", dokument: "Dokument",
-  onboarding_klaerung: "Klärung", unterschrift: "Unterschrift",
+  onboarding_klaerung: "Klärung", unterschrift: "Unterschrift", profil: "Zugang",
+  austritt_meldung: "Austritt", unterlagen_uebergabe: "Übergabe der Unterlagen",
 };
 const AKTIONEN = { INSERT: "angelegt", UPDATE: "geändert", DELETE: "gelöscht" };
 const UNWICHTIG = new Set(["id", "organisation_id", "created_at", "created_by"]);
 
-const zeit = (ts) => `${datum(ts)} ${new Date(ts).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })}`;
+const zeit = (ts) => `${datum(ts)} ${new Date(ts).toLocaleTimeString("de-AT", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" })}`;
 
 function details(z) {
   if (z.aktion !== "UPDATE" || !z.alt || !z.neu) return "";

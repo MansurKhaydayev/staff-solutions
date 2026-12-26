@@ -3,7 +3,7 @@
 import * as api from "./api.js";
 import { dateiPruefen, dateiPfad, sha256 } from "./datei.js";
 import { checklistenZeile } from "./akte.js";
-import { $, text, datum } from "./hilfen.js";
+import { $, text, datum, einmal } from "./hilfen.js";
 
 export const KATEGORIEN = [
   { wert: "anmeldung", titel: "Anmeldung" },
@@ -41,6 +41,7 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
     r.zentrale ? api.lesen("unterlagen_uebergabe", `select=art&dienstverhaeltnis_id=eq.${dv}&order=erfasst_am.desc&limit=1`)
       .then((x) => x[0]?.art || null).catch(() => null) : Promise.resolve(null),
   ]);
+  if (!ziel.isConnected) return;  // inzwischen eine andere Akte oder ein anderer Reiter
   const erlaubt = erlaubteKategorien(r);
 
   ziel.innerHTML = `
@@ -351,17 +352,19 @@ function vermerkZeigen(form, unterlageId, kopf, bereich, fertig) {
     <input type="text" name="vermerk" maxlength="200"></label>
     <button type="button" class="knopf knopf-haupt" data-aktion="vermerk-speichern">Ablehnung vermerken</button>`;
   form.querySelector("[data-aktion=vermerk]").closest("p").replaceWith(box);
-  box.querySelector("[data-aktion=vermerk-speichern]").addEventListener("click", async () => {
+  box.querySelector("[data-aktion=vermerk-speichern]").addEventListener("click", async (ev) => {
     const vermerk = box.querySelector("[name=vermerk]").value.trim();
     if (!vermerk) { form.querySelector(".fehler").textContent = "Bitte einen Vermerk angeben."; return; }
-    try {
-      await api.funktion("onboarding_vermerken", { p_dienstverhaeltnis_id: kopf.dienstverhaeltnis_id,
-        p_unterlage_id: unterlageId, p_vermerk: vermerk });
-      bereich.innerHTML = "";
-      await fertig();
-    } catch (fehler) {
-      form.querySelector(".fehler").textContent = fehler.message;
-    }
+    await einmal(ev.target, async () => {
+      try {
+        await api.funktion("onboarding_vermerken", { p_dienstverhaeltnis_id: kopf.dienstverhaeltnis_id,
+          p_unterlage_id: unterlageId, p_vermerk: vermerk });
+        bereich.innerHTML = "";
+        await fertig();
+      } catch (fehler) {
+        form.querySelector(".fehler").textContent = fehler.message;
+      }
+    });
   });
 }
 
@@ -374,6 +377,7 @@ async function klaerungZeigen(knopf, bereich, dv, unterlageId, fertig) {
   } catch (f) {
     return alertText(knopf, `Klärung konnte nicht geladen werden: ${f.message}`);
   }
+  if (!bereich.isConnected) return;
   if (!kl) return alertText(knopf, "Diese Klärung ist schon geschlossen. Bitte die Seite neu laden.");
   bereich.innerHTML = `
     <form class="dialog" id="klaerung-form" novalidate>
@@ -391,13 +395,15 @@ async function klaerungZeigen(knopf, bereich, dv, unterlageId, fertig) {
     e.preventDefault();
     const vermerk = form.elements.vermerk.value.trim();
     if (!vermerk) { form.querySelector(".fehler").textContent = "Bitte einen Vermerk angeben."; return; }
-    try {
-      await api.funktion("klaerung_schliessen", { p_klaerung_id: kl.id, p_vermerk: vermerk });
-      bereich.innerHTML = "";
-      await fertig();
-    } catch (f) {
-      form.querySelector(".fehler").textContent = f.message;
-    }
+    await einmal(form.querySelector("button[type=submit]"), async () => {
+      try {
+        await api.funktion("klaerung_schliessen", { p_klaerung_id: kl.id, p_vermerk: vermerk });
+        bereich.innerHTML = "";
+        await fertig();
+      } catch (f) {
+        form.querySelector(".fehler").textContent = f.message;
+      }
+    });
   });
   form.elements.vermerk.focus();
 }

@@ -240,6 +240,10 @@ async function teilEinstellungen(browser) {
   // Handy: Editor ohne seitliches Scrollen
   await p.setViewportSize({ width: 390, height: 844 });
   await p.click("[data-vorlage-bearbeiten='v1']");
+  // Seite verlassen und zurück: Im Feld steht, was auch gespeichert würde
+  await p.fill("#vorlage-abschnitte textarea[data-i='0']", "Neuer Text im Entwurf");
+  for (const h of ["#mitarbeiter", "#einstellungen"]) { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForSelector(`#seite-${h.slice(1)}:not([hidden])`); }
+  pruefe(await p.inputValue("#vorlage-abschnitte textarea[data-i='0']") === "Neuer Text im Entwurf", "Vorlage: angefangener Text steht nach einem Seitenwechsel noch im Feld");
   pruefe(await ohneQuerscrollen(p) || await p.evaluate(() => {
     // Tabellen dürfen in ihrem Rahmen scrollen; der Editor selbst nicht
     const e = document.querySelector("#vorlage-editor"); return e.scrollWidth <= e.clientWidth + 1;

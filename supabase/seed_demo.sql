@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Staff-Solutions - DEMO-Daten (alles erfunden, nur für die Vorführung)
--- Kann gefahrlos erneut ausgeführt werden: löscht zuerst die alte Demo-Firma.
+-- Nur einmal in eine leere Datenbank einspielen: Ein zweiter Lauf bricht ab, sobald die Demo-Firma verwendet wird.
 -- ACHTUNG: Diese Firma ist die Vorlage für den Demo-Zugang (Migration 048) und wird an JEDEN
 -- Demo-Besucher der Startseite kopiert. Hier dürfen nie echte Firmen, Personen oder Verträge stehen.
 -- =====================================================================

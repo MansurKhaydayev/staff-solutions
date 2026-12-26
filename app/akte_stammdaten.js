@@ -1,10 +1,10 @@
 // Stammdaten in der Akte: Reiter „Lohnverrechnung“ und „Änderung eintragen“ (auch für Personendaten).
 // Es gibt kein freies Bearbeiten: Jede Änderung wird mit altem Wert, Grund und Nachweis gespeichert.
 import * as api from "./api.js";
-import { stammdatenFeldPruefen, heuteIso } from "./pruefungen.js";
+import { stammdatenFeldPruefen, heuteIso, normalisiert } from "./pruefungen.js";
 import { hochladenDialog } from "./akte_dokumente.js";
 import { fehlerzeilenBeobachten, feldMeldungSetzen } from "./feldfehler.js";
-import { $, text, datum } from "./hilfen.js";
+import { $, text, datum, einmal } from "./hilfen.js";
 
 const FELDER = {
   personendaten: [
@@ -16,16 +16,6 @@ const FELDER = {
   ],
 };
 const NAME = Object.fromEntries([...FELDER.personendaten, ...FELDER.lohnverrechnung].map(([f, n]) => [f, n]));
-
-// Gleiche Schreibweise wie in der Datenbank (für den Vergleich alt/neu und zum Senden)
-export function normalisiert(feld, wert) {
-  const w = String(wert ?? "").trim();
-  if (feld === "iban") return w.replace(/\s+/g, "").toUpperCase();
-  if (feld === "bic") return w.toUpperCase();
-  if (feld === "sv_nummer") return w.replace(/\s+/g, "");
-  if (feld === "email") return w.toLowerCase();
-  return w;
-}
 
 const ibanText = (i) => (i ? i.replace(/(.{4})/g, "$1 ").trim() : "–");
 const svText = (s) => (s ? `${s.slice(0, 4)} ${s.slice(4)}` : "–");
@@ -48,6 +38,7 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
     api.lesen("mitarbeiter_sensibel", `select=*&mitarbeiter_id=eq.${ma}`),
     api.lesen("stammdaten_aenderung", `select=*&mitarbeiter_id=eq.${ma}&stufe=eq.lohnverrechnung&order=created_at.desc`),
   ]);
+  if (!ziel.isConnected) return;  // inzwischen eine andere Akte oder ein anderer Reiter
   const sv = sens.sv_nummer ? text(svText(sens.sv_nummer))
     : `wird nachgereicht${r.zentrale ? ' <button type="button" class="knopf knopf-leise" id="sv-oeffnen">Nummer eintragen</button>' : ""}`;
   ziel.innerHTML = `
@@ -190,12 +181,14 @@ function svDialog(bereich, kopf, fertig) {
     const nr = normalisiert("sv_nummer", form.elements.sv_nummer.value);
     const m = stammdatenFeldPruefen("sv_nummer", nr);
     if (m) { form.querySelector(".fehler").textContent = m; return; }
-    try {
-      await api.funktion("sv_nummer_nachtragen", { p_mitarbeiter_id: kopf.mitarbeiter_id, p_sv_nummer: nr });
-      bereich.innerHTML = "";
-      await fertig();
-    } catch (f) {
-      form.querySelector(".fehler").textContent = f.message;
-    }
+    await einmal(form.querySelector("button[type=submit]"), async () => {
+      try {
+        await api.funktion("sv_nummer_nachtragen", { p_mitarbeiter_id: kopf.mitarbeiter_id, p_sv_nummer: nr });
+        bereich.innerHTML = "";
+        await fertig();
+      } catch (f) {
+        form.querySelector(".fehler").textContent = f.message;
+      }
+    });
   });
 }

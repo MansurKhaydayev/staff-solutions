@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Staff-Solutions</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preload" href="schrift/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="startseite.css">
@@ -170,6 +171,7 @@
 
   <!-- Programm -->
   <div id="ansicht-programm" hidden>
+    <a class="v-sprung" id="sprung-inhalt" href="#start">Zum Inhalt springen</a>
     <header class="kopf">
       <div class="kopf-oben">
         <span class="marke marke-klein"><img class="marke-zeichen" src="logo.svg" alt="" width="40" height="48"><span class="marke-text"><span class="marke-staff">Staff</span><span class="marke-solutions">Solutions</span></span></span>
@@ -240,7 +242,7 @@
       <h1 class="seitentitel">Dienstzettel erfassen</h1>
       <p class="einleitung">Trag die Angaben aus dem Gespräch mit dem neuen Mitarbeiter ein.
         Alle Felder sind Pflicht, außer sie sind als freiwillig gekennzeichnet.
-        Was rechts <mark>markiert</mark> ist, ermittelt das System selbst.</p>
+        Was unter „Trägt das System ein“ steht, ermittelt das System selbst.</p>
 
       <form id="dienstzettel" class="erfassung" novalidate>
         <div class="formular">
@@ -290,7 +292,7 @@
                 <input name="dringend_grund" maxlength="300" autocomplete="off">
               </label>
               <p class="hinweis">Mit dem Grund übernimmst du die Verantwortung, dass die Anmeldung rechtzeitig erledigt wird.
-                Erst arbeiten lassen, wenn in der Akte „angemeldet“ steht.</p>
+                Erst arbeiten lassen, wenn in der Akte nicht mehr „noch nicht angemeldet“ steht.</p>
             </div>
             <p class="rechnung" id="rechnung-stunden" hidden></p>
           </fieldset>
@@ -345,7 +347,7 @@
               </label>
               <label class="feld">
                 <span>Staatsangehörigkeit</span>
-                <input name="staatsangehoerigkeit" list="staaten" autocomplete="off" placeholder="Bitte wählen oder eintippen" required>
+                <input name="staatsangehoerigkeit" list="staaten" autocomplete="off" placeholder="Bitte wählen" required>
               </label>
               <datalist id="staaten">
                 <option>Österreich</option><option>Deutschland</option><option>Ungarn</option>
@@ -697,9 +699,10 @@
           <label class="feld schmal"><span>Geringfügigkeitsgrenze (€)</span>
             <input type="text" name="geringfuegig_grenze" inputmode="decimal" autocomplete="off" placeholder="z. B. 551,10"></label>
           <label class="feld schmal"><span>Probezeit (Monate)</span>
-            <input type="number" name="probezeit_monate" min="0" max="12" step="1" required></label>
+            <input type="number" name="probezeit_monate" min="0" max="1" step="1" required></label>
           <label class="feld schmal"><span>Befristung (Monate)</span>
             <input type="number" name="befristung_monate" min="0" max="24" step="1" required></label>
+          <p class="einleitung klein breit-zeile">Die Probezeit darf laut Gesetz höchstens 1 Monat dauern (§ 19 Abs. 2 AngG, § 1158 Abs. 2 ABGB).</p>
           <p class="einleitung klein breit-zeile">Fristregel für den Dienstantritt: Wird der Dienstzettel bis zur Stichzeit erfasst,
             ist der früheste Dienstantritt der nächste Tag plus „Tage dazwischen (bis Stichzeit)“; danach plus „Tage dazwischen (nach Stichzeit)“.
             Mit „Dringende Anmeldung“ und Grund geht es früher.</p>
@@ -715,9 +718,10 @@
 
       <section class="einstellung" id="einstellung-austritt" aria-labelledby="t-austritt" data-kurz="Austritt">
         <h2 id="t-austritt">Austritt und Lohnverrechner</h2>
+        <p class="einleitung klein">Abmeldefrist: Das Gesetz erlaubt höchstens 7 Tage (§ 33 ASVG).</p>
         <form id="austritt-regeln" class="regeln" novalidate>
           <label class="feld schmal"><span>Abmeldefrist (Tage nach dem letzten Arbeitstag)</span>
-            <input type="number" name="abmeldefrist_tage" min="1" max="30" step="1"></label>
+            <input type="number" name="abmeldefrist_tage" min="1" max="7" step="1"></label>
           <label class="feld breit"><span>Mail-Adresse Personalbüro (für „Rückfrage ans Büro“)</span>
             <input type="email" name="buero_email" maxlength="200" autocomplete="off"></label>
           <button type="submit" class="knopf knopf-haupt">Speichern</button>

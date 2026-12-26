@@ -1,6 +1,8 @@
 // Browser-Tests mit simulierten Supabase-Antworten (nur erfundene Demo-Daten).
 // Aufruf eines Tests:  NODE_PATH=$(npm root -g) node tests/ui/<test>.js app /tmp/ui
-const { chromium } = require("playwright");
+const playwright = require("playwright");
+// Anfragen, die beim Schließen einer Seite noch laufen, dürfen nie beim echten Server ankommen: Nur localhost ist erreichbar
+const chromium = { launch: () => playwright.chromium.launch({ args: ["--proxy-server=http://localhost:9", "--proxy-bypass-list=localhost"] }) };
 const http = require("http");
 const fs = require("fs");
 const path = require("path");

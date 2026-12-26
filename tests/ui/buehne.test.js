@@ -262,6 +262,20 @@ async function teilGroessen(browser) {
   }
 }
 
+// Mit einem Satz ganz nach unten (Taste „Ende“, wiederhergestellte Stelle): Übersprungenes darf nicht unsichtbar bleiben
+async function teilSprung(browser) {
+  console.log("\n# Direkter Sprung nach unten");
+  for (const [wo, groesse] of [["Büro", BUERO], ["Handy", GROESSEN.handy]]) {
+    const p = await oeffnen(browser, { groesse });
+    const vorher = (await p.$$(".v-kommt")).length;
+    await p.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await p.waitForFunction(() => !document.querySelector(".v-kommt"), null, { timeout: 4000 }).catch(() => {});
+    const rest = (await p.$$(".v-kommt")).length;
+    pruefe(vorher > 5 && rest === 0, `${wo}: nach dem Sprung ist alles eingeblendet (${vorher} warteten, ${rest} noch versteckt)`);
+    await p.close();
+  }
+}
+
 async function teilRuhig(browser) {
   console.log("\n# Ruhiger Modus, ohne Skript, Scrollen");
   const p = await oeffnen(browser, {}, { reducedMotion: "reduce" });
@@ -314,7 +328,7 @@ async function teilRuhig(browser) {
   const server = await starteServer(APP);
   const browser = await chromium.launch();
   try {
-    for (const teil of [teilWechsel, teilDrehen, teilDreiD, teilGroessen, teilRuhig]) await teil(browser);
+    for (const teil of [teilWechsel, teilDrehen, teilDreiD, teilGroessen, teilSprung, teilRuhig]) await teil(browser);
   } catch (e) {
     pruefe(false, `Abbruch: ${e.message.split("\n").slice(0, 3).join(" | ")}`);
   } finally {

@@ -3,7 +3,7 @@
 // Datenbank; diese Seite zeigt nur das Ergebnis an.
 import * as api from "./api.js";
 import { euro, betragLesen } from "./fristen.js";
-import { text } from "./hilfen.js";
+import { text, einmal } from "./hilfen.js";
 import { austrittsartenVergessen } from "./akte_austritt.js";
 import { vertragEinrichten, vertragLaden } from "./einstellungen_vertrag.js";
 import { EBENEN, ebenenText } from "./organigramm.js";
@@ -20,6 +20,106 @@ const REIHENFOLGE = ["admin", "geschaeftsfuehrung", "hr", "buchhaltung", "verwal
 const REICHWEITE = { alle: "Alle Standorte", zugeordnet: "Nur zugeordnete", eigene: "Nur eigene Daten" };
 // Kästchen in Tabellen: die ganze Zelle ist Klickfläche (mindestens 48 × 48 px)
 const haken = (eingabe) => `<label class="haken-zelle">${eingabe}</label>`;
+
+// ---------------------------------------------------------------- Speichern der Reihe nach, ohne Eingaben zu verlieren
+// Jede Änderung wird sofort gespeichert und danach neu gezeichnet. Damit schnelle Klicks hintereinander alle ankommen,
+// läuft immer nur ein Speichern. Beim Neuzeichnen bleiben die Felder stehen (gleiches Element, gleicher Fokus): Was gerade
+// getippt wird oder noch auf das Speichern wartet, wird nicht überschrieben.
+let schlange = Promise.resolve();
+let wartend = [];      // [{ feld, wert }] angeklickt, aber noch nicht gespeichert
+let gesendet = null;   // { feld, wert } wird gerade gespeichert
+
+const FELDER = "input[data-feld], select[data-feld], textarea[data-feld], input[data-rolle], input[data-id]";
+const feldName = (el) => [el.dataset.id, el.dataset.rolle, el.dataset.feld].join("|");
+const wertVon = (el) => (el.type === "checkbox" ? el.checked : el.value);
+const hatText = (el) => el.tagName !== "SELECT" && el.type !== "checkbox";
+
+// arbeit(wert) speichert und zeichnet neu. Der Wert gilt, wie er beim Ändern war.
+function nacheinander(el, arbeit) {
+  const auftrag = { feld: feldName(el), wert: wertVon(el) };
+  wartend.push(auftrag);
+  schlange = schlange.then(async () => {
+    wartend = wartend.filter((a) => a !== auftrag);
+    gesendet = auftrag;
+    try { await arbeit(auftrag.wert); } finally { gesendet = null; }
+  }).catch((fehler) => meldung(`Nicht gespeichert: ${fehler.message}`, true));
+  return schlange;
+}
+
+// Feld auf den gespeicherten Wert bringen, außer jemand hat dort inzwischen etwas anderes eingegeben
+function feldAngleichen(alt, neu) {
+  if (wartend.some((a) => a.feld === feldName(alt))) return;
+  if (!hatText(alt)) { if (alt.type === "checkbox") alt.checked = neu.checked; else alt.value = neu.value; return; }
+  const getippt = alt.value !== alt.defaultValue && !(gesendet?.feld === feldName(alt) && gesendet.wert === alt.value);
+  if (!getippt && alt.value !== neu.value) alt.value = neu.value;
+  alt.defaultValue = neu.defaultValue;
+}
+
+const gleichesFeld = (a, b) => feldName(a) === feldName(b) && a.dataset.text === b.dataset.text && a.dataset.textZeile === b.dataset.textZeile;
+function gleichGebaut(a, b) {
+  if (a.nodeName !== b.nodeName) return false;
+  if (a.nodeType !== Node.ELEMENT_NODE || a.nodeName === "TEXTAREA") return a.nodeType !== Node.ELEMENT_NODE || gleichesFeld(a, b);
+  return gleichesFeld(a, b) && a.childNodes.length === b.childNodes.length
+    && [...a.childNodes].every((k, i) => gleichGebaut(k, b.childNodes[i]));
+}
+function angleichen(a, b) {
+  if (a.nodeType !== Node.ELEMENT_NODE) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  if (a.className !== b.className) a.className = b.className;
+  if (b.hasAttribute("aria-label")) a.setAttribute("aria-label", b.getAttribute("aria-label"));
+  if (a.matches(FELDER)) feldAngleichen(a, b);
+  else [...a.childNodes].forEach((k, i) => angleichen(k, b.childNodes[i]));
+}
+
+// Tabelle oder Liste neu zeichnen: gleicher Aufbau = nur Werte angleichen; sonst (neue Zeile, andere Reihenfolge) neu
+// aufbauen und Eingaben, offene Texte und Fokus übernehmen
+function neuZeichnen(sel, html) {
+  const ziel = $(sel);
+  const neu = ziel.cloneNode(false);
+  neu.innerHTML = html;
+  if (ziel.childNodes.length === neu.childNodes.length && [...ziel.childNodes].every((k, i) => gleichGebaut(k, neu.childNodes[i]))) {
+    [...ziel.childNodes].forEach((k, i) => angleichen(k, neu.childNodes[i]));
+    return;
+  }
+  const alte = new Map([...ziel.querySelectorAll(FELDER)].map((el) => [feldName(el), el]));
+  const offen = [...ziel.querySelectorAll("[data-text-zeile]:not([hidden])")].map((z) => z.dataset.textZeile);
+  const fokus = ziel.contains(document.activeElement) ? document.activeElement : null;
+  const auswahl = fokus && fokus.matches("input[type=text], textarea") ? [fokus.selectionStart, fokus.selectionEnd] : null;
+  ziel.replaceChildren(...neu.childNodes);
+  for (const id of offen) {
+    const zeile = ziel.querySelector(`[data-text-zeile="${CSS.escape(id)}"]`);
+    if (!zeile) continue;
+    zeile.hidden = false;
+    ziel.querySelector(`[data-text="${CSS.escape(id)}"]`)?.setAttribute("aria-expanded", "true");
+  }
+  for (const el of ziel.querySelectorAll(FELDER)) {
+    const alt = alte.get(feldName(el));
+    if (!alt) continue;
+    const warte = wartend.findLast((a) => a.feld === feldName(el));
+    if (warte) { if (el.type === "checkbox") el.checked = warte.wert; else el.value = warte.wert; }
+    else if (hatText(el) && alt.value !== alt.defaultValue && !(gesendet?.feld === feldName(el) && gesendet.wert === alt.value)) {
+      el.value = alt.value;
+      // Der Browser meldet „change“ nur für selbst Getipptes, nicht für übernommenen Text: beim Verlassen nachholen
+      let gemeldet = false;
+      el.addEventListener("change", () => { gemeldet = true; }, { once: true });
+      el.addEventListener("blur", () => { if (!gemeldet && el.value !== el.defaultValue) el.dispatchEvent(new Event("change", { bubbles: true })); }, { once: true });
+    }
+    if (alt === fokus) {
+      el.focus({ preventScroll: true });
+      if (auswahl) el.setSelectionRange(...auswahl);
+    }
+  }
+}
+
+// Felder der Formulare mit eigenem „Speichern“: Beim Öffnen der Seite (frisch) und nach dem Speichern dieser Werte
+// (gespeichert) kommt der Stand aus der Datenbank, sonst bleibt stehen, was jemand gerade eingetippt hat
+function formularFuellen(felder, werte, { frisch = false, gespeichert = null } = {}) {
+  for (const [name, wert] of Object.entries(werte)) {
+    const el = felder[name];
+    if (frisch || el.value === el.defaultValue || gespeichert?.[name] === el.value) el.value = wert;
+    el.defaultValue = wert;
+  }
+}
+const formularWerte = (form) => Object.fromEntries([...form.elements].filter((el) => el.name).map((el) => [el.name, el.value]));
 
 let stand;
 let neuLaden;
@@ -61,11 +161,16 @@ export function einstellungenZeigen(s, nachAenderung) {
   }
   analyseRechteZeichnen();
   if (!verwalten) return;
-  zeichnen();
+  // Beim Öffnen steht überall der gespeicherte Stand (z. B. statt einer abgelehnten Eingabe vom letzten Mal)
+  for (const el of $("#seite-einstellungen").querySelectorAll(FELDER)) {
+    if (el.closest("#vorlage-editor")) continue;   // hat einen eigenen Entwurf, der beim Seitenwechsel bleibt
+    if (hatText(el) && !wartend.some((a) => a.feld === feldName(el))) el.value = el.defaultValue;
+  }
+  zeichnen({ frisch: true });
   onboardingLaden();
   bausteineLaden();
   vertragLaden();
-  austrittLaden();
+  austrittLaden({ frisch: true });
 }
 
 // ---------------------------------------------------------------- Austritt: Abmeldefrist, Mail-Adressen, Austrittsarten
@@ -74,10 +179,9 @@ const MAIL_FEHLER = "Bitte eine gültige E-Mail-Adresse eingeben.";
 let lohnverrechner = [];
 let austrittsarten = [];
 
-async function austrittLaden() {
-  const f = $("#austritt-regeln").elements;
-  f.abmeldefrist_tage.value = stand.organisation.abmeldefrist_tage ?? 7;
-  f.buero_email.value = stand.organisation.buero_email || "";
+async function austrittLaden(optionen) {
+  formularFuellen($("#austritt-regeln").elements, {
+    abmeldefrist_tage: String(stand.organisation.abmeldefrist_tage ?? 7), buero_email: stand.organisation.buero_email || "" }, optionen);
   try {
     [lohnverrechner, austrittsarten] = await Promise.all([
       api.lesen("lohnverrechner", "select=id,name,email&order=name"),
@@ -86,13 +190,13 @@ async function austrittLaden() {
   } catch (e) {
     meldung(`Austritt-Einstellungen nicht geladen: ${e.message}`, true);
   }
-  $("#lohnverrechner-einstellungen").innerHTML = lohnverrechner.map((l) => `<tr><th scope="row">${text(l.name)}</th>
+  neuZeichnen("#lohnverrechner-einstellungen", lohnverrechner.map((l) => `<tr><th scope="row">${text(l.name)}</th>
     <td><input type="email" data-id="${text(l.id)}" value="${text(l.email || "")}" maxlength="200" aria-label="${text(l.name)}: E-Mail"></td></tr>`).join("")
-    || '<tr><td colspan="2">Noch keine Lohnverrechner hinterlegt.</td></tr>';
-  $("#austrittsarten-einstellungen").innerHTML = austrittsarten.map((a) => `<tr${a.aktiv ? "" : ' class="inaktiv"'}>
+    || '<tr><td colspan="2">Noch keine Lohnverrechner hinterlegt.</td></tr>');
+  neuZeichnen("#austrittsarten-einstellungen", austrittsarten.map((a) => `<tr${a.aktiv ? "" : ' class="inaktiv"'}>
     <th scope="row"><input type="text" data-id="${text(a.id)}" data-feld="bezeichnung" value="${text(a.bezeichnung)}" maxlength="120" aria-label="Bezeichnung"></th>
     <td><input type="number" data-id="${text(a.id)}" data-feld="reihenfolge" value="${text(a.reihenfolge)}" min="0" step="1" aria-label="${text(a.bezeichnung)}: Reihenfolge"></td>
-    <td class="mit-haken">${haken(`<input type="checkbox" data-id="${text(a.id)}" data-feld="aktiv"${a.aktiv ? " checked" : ""} aria-label="${text(a.bezeichnung)}: aktiv">`)}</td></tr>`).join("");
+    <td class="mit-haken">${haken(`<input type="checkbox" data-id="${text(a.id)}" data-feld="aktiv"${a.aktiv ? " checked" : ""} aria-label="${text(a.bezeichnung)}: aktiv">`)}</td></tr>`).join(""));
 }
 
 async function austrittRegelnSpeichern(e) {
@@ -100,48 +204,58 @@ async function austrittRegelnSpeichern(e) {
   const f = e.target.elements;
   const tage = Number(f.abmeldefrist_tage.value);
   const mail = f.buero_email.value.trim();
-  if (!Number.isInteger(tage) || tage < 1 || tage > 30 || f.abmeldefrist_tage.value === "") return meldung("Bitte 1 bis 30 Tage eingeben.", true);
+  if (!Number.isInteger(tage) || tage < 1 || tage > 7 || f.abmeldefrist_tage.value === "") return meldung("Bitte 1 bis 7 Tage eingeben.", true);
   if (mail && !mailGueltig(mail)) return meldung(MAIL_FEHLER, true);
-  try {
-    await api.aendern("organisation", `id=eq.${stand.organisation.id}`, { abmeldefrist_tage: tage, buero_email: mail || null });
-    await neuLaden();
-    meldung("Austritt-Einstellungen gespeichert.");
-  } catch (fehler) {
-    meldung(`Nicht gespeichert: ${fehler.message}`, true);
-  }
-  austrittLaden();
+  let gespeichert = formularWerte(e.target);
+  await nacheinander(e.target, async () => {
+    try {
+      await api.aendern("organisation", `id=eq.${stand.organisation.id}`, { abmeldefrist_tage: tage, buero_email: mail || null });
+      await neuLaden();
+      meldung("Austritt-Einstellungen gespeichert.");
+    } catch (fehler) {
+      meldung(`Nicht gespeichert: ${fehler.message}`, true);
+      gespeichert = null;
+    }
+    await austrittLaden({ gespeichert });
+  });
 }
 
-async function lohnverrechnerAendern(e) {
+function lohnverrechnerAendern(e) {
   const l = lohnverrechner.find((x) => x.id === e.target.dataset.id);
   if (!l) return;
   const mail = e.target.value.trim();
   if (mail && !mailGueltig(mail)) return meldung(MAIL_FEHLER, true);
-  try {
-    await api.aendern("lohnverrechner", `id=eq.${l.id}`, { email: mail || null });
-    meldung(`Gespeichert: ${l.name}.`);
-  } catch (fehler) {
-    meldung(`Nicht gespeichert: ${fehler.message}`, true);
-  }
-  austrittLaden();
+  return nacheinander(e.target, async () => {
+    try {
+      await api.aendern("lohnverrechner", `id=eq.${l.id}`, { email: mail || null });
+      meldung(`Gespeichert: ${l.name}.`);
+    } catch (fehler) {
+      meldung(`Nicht gespeichert: ${fehler.message}`, true);
+    }
+    await austrittLaden();
+  });
 }
 
-async function austrittsartAendern(e) {
+function austrittsartAendern(e) {
   const el = e.target;
   const a = austrittsarten.find((x) => x.id === el.dataset.id);
   if (!a) return;
-  let wert = el.type === "checkbox" ? el.checked : el.value;
-  if (el.dataset.feld === "reihenfolge") wert = Number(wert);
-  if (el.dataset.feld === "bezeichnung" && !String(wert).trim()) { meldung("Die Bezeichnung darf nicht leer sein.", true); return austrittLaden(); }
-  try {
-    await api.aendern("austrittsart", `id=eq.${a.id}`, { [el.dataset.feld]: el.dataset.feld === "bezeichnung" ? String(wert).trim() : wert });
-    austrittsartenVergessen();
-    meldung(`Gespeichert: ${el.dataset.feld === "bezeichnung" ? String(wert).trim() : a.bezeichnung}.`);
-  } catch (fehler) {
-    meldung(`Nicht gespeichert: ${fehler.message}`, true);
-  }
-  austrittLaden();
+  const name = el.dataset.feld === "bezeichnung";
+  return nacheinander(el, async (roh) => {
+    const wert = el.dataset.feld === "reihenfolge" ? Number(roh) : name ? String(roh).trim() : roh;
+    if (name && !wert) { meldung("Die Bezeichnung darf nicht leer sein.", true); return austrittLaden(); }
+    try {
+      await api.aendern("austrittsart", `id=eq.${a.id}`, { [el.dataset.feld]: wert });
+      austrittsartenVergessen();
+      meldung(`Gespeichert: ${name ? wert : a.bezeichnung}.`);
+    } catch (fehler) {
+      meldung(`Nicht gespeichert: ${fehler.message}`, true);
+    }
+    await austrittLaden();
+  });
 }
+
+const sendeKnopf = (e) => e.target.querySelector("button[type=submit]");
 
 async function austrittsartAnlegen(e) {
   e.preventDefault();
@@ -151,15 +265,17 @@ async function austrittsartAnlegen(e) {
   let schluessel = schluesselAus(bezeichnung);
   while (austrittsarten.some((a) => a.schluessel === schluessel)) schluessel += "_neu";
   const reihenfolge = Math.max(0, ...austrittsarten.map((a) => Number(a.reihenfolge) || 0)) + 1;
-  try {
-    await api.anlegen("austrittsart", { organisation_id: stand.organisation.id, schluessel, bezeichnung, reihenfolge, aktiv: true });
-    austrittsartenVergessen();
-    meldung(`Hinzugefügt: ${bezeichnung}.`);
-    e.target.reset();
-  } catch (fehler) {
-    meldung(`Nicht gespeichert: ${fehler.message}`, true);
-  }
-  austrittLaden();
+  await einmal(sendeKnopf(e), async () => {
+    try {
+      await api.anlegen("austrittsart", { organisation_id: stand.organisation.id, schluessel, bezeichnung, reihenfolge, aktiv: true });
+      austrittsartenVergessen();
+      meldung(`Hinzugefügt: ${bezeichnung}.`);
+      e.target.reset();
+    } catch (fehler) {
+      meldung(`Nicht gespeichert: ${fehler.message}`, true);
+    }
+    await austrittLaden();
+  });
 }
 
 // ---------------------------------------------------------------- Recht „Analyse herunterladen“
@@ -227,33 +343,34 @@ function bausteineZeichnen() {
   const alle = bausteine.filter((b) => !b.gesellschaft_id);
   $("#textbaustein-neu").hidden = Boolean(gmbh);
   if (!gmbh) {
-    $("#textbausteine").innerHTML = alle.map((b) => bausteinFelder(b)).join("") || '<p class="leer-zustand">Noch keine Textbausteine.</p>';
+    neuZeichnen("#textbausteine", alle.map((b) => bausteinFelder(b)).join("") || '<p class="leer-zustand">Noch keine Textbausteine.</p>');
     return;
   }
   const name = stand.gesellschaften.get(gmbh)?.name || "diese GmbH";
-  $("#textbausteine").innerHTML = alle.map((b) => {
+  neuZeichnen("#textbausteine", alle.map((b) => {
     const eigen = bausteine.find((x) => x.gesellschaft_id === gmbh && x.schluessel === b.schluessel);
     if (eigen) return bausteinFelder(eigen, ` (nur ${text(name)})`);
     return `<div class="baustein geerbt"><p><strong>${text(b.titel)}</strong> – gilt wie für alle GmbHs.</p>
       <p class="einleitung klein">${text(b.text)}</p>
       <button type="button" class="knopf knopf-leise" data-abweichend="${text(b.schluessel)}">Für ${text(name)} abweichend festlegen</button></div>`;
-  }).join("");
+  }).join(""));
 }
 
-async function bausteinAendern(e) {
+function bausteinAendern(e) {
   const el = e.target;
   const b = bausteine.find((x) => x.id === el.dataset.id);
   if (!b) return;
-  let wert = el.type === "checkbox" ? el.checked : el.value;
-  if (el.dataset.feld === "reihenfolge") wert = Number(wert);
-  if (el.dataset.feld === "titel" && !String(wert).trim()) { meldung("Der Titel darf nicht leer sein.", true); return bausteineZeichnen(); }
-  try {
-    await api.aendern("textbaustein", `id=eq.${b.id}`, { [el.dataset.feld]: wert });
-    meldung(`Gespeichert: ${b.titel}.`);
-  } catch (f) {
-    meldung(`Nicht gespeichert: ${f.message}`, true);
-  }
-  await bausteineLaden();
+  return nacheinander(el, async (roh) => {
+    const wert = el.dataset.feld === "reihenfolge" ? Number(roh) : roh;
+    if (el.dataset.feld === "titel" && !String(wert).trim()) { meldung("Der Titel darf nicht leer sein.", true); return bausteineZeichnen(); }
+    try {
+      await api.aendern("textbaustein", `id=eq.${b.id}`, { [el.dataset.feld]: wert });
+      meldung(`Gespeichert: ${b.titel}.`);
+    } catch (f) {
+      meldung(`Nicht gespeichert: ${f.message}`, true);
+    }
+    await bausteineLaden();
+  });
 }
 
 async function bausteinAbweichend(e) {
@@ -261,14 +378,16 @@ async function bausteinAbweichend(e) {
   if (!k) return;
   const gmbh = $("#textbaustein-gmbh").value;
   const vorlage = bausteine.find((b) => !b.gesellschaft_id && b.schluessel === k.dataset.abweichend);
-  try {
-    await api.anlegen("textbaustein", { organisation_id: stand.organisation.id, gesellschaft_id: gmbh, schluessel: vorlage.schluessel,
-      titel: vorlage.titel, text: vorlage.text, reihenfolge: vorlage.reihenfolge });
-    meldung(`Eigene Fassung angelegt: ${vorlage.titel}. Jetzt den Text anpassen.`);
-  } catch (f) {
-    meldung(`Nicht gespeichert: ${f.message}`, true);
-  }
-  await bausteineLaden();
+  await einmal(k, async () => {
+    try {
+      await api.anlegen("textbaustein", { organisation_id: stand.organisation.id, gesellschaft_id: gmbh, schluessel: vorlage.schluessel,
+        titel: vorlage.titel, text: vorlage.text, reihenfolge: vorlage.reihenfolge });
+      meldung(`Eigene Fassung angelegt: ${vorlage.titel}. Jetzt den Text anpassen.`);
+    } catch (f) {
+      meldung(`Nicht gespeichert: ${f.message}`, true);
+    }
+    await bausteineLaden();
+  });
 }
 
 // „Dienstort & Wechsel“ → „dienstort_wechsel“
@@ -285,15 +404,17 @@ async function bausteinAnlegen(e) {
   let schluessel = schluesselAus(titel);
   while (bausteine.some((b) => !b.gesellschaft_id && b.schluessel === schluessel)) schluessel += "_neu";
   const reihenfolge = Math.max(0, ...bausteine.map((b) => Number(b.reihenfolge) || 0)) + 1;
-  try {
-    await api.anlegen("textbaustein", { organisation_id: stand.organisation.id, gesellschaft_id: null, schluessel, titel,
-      text: f.text.value.trim(), reihenfolge });
-    meldung(`Hinzugefügt: ${titel}.`);
-    e.target.reset();
-  } catch (fehler) {
-    meldung(`Nicht gespeichert: ${fehler.message}`, true);
-  }
-  await bausteineLaden();
+  await einmal(sendeKnopf(e), async () => {
+    try {
+      await api.anlegen("textbaustein", { organisation_id: stand.organisation.id, gesellschaft_id: null, schluessel, titel,
+        text: f.text.value.trim(), reihenfolge });
+      meldung(`Hinzugefügt: ${titel}.`);
+      e.target.reset();
+    } catch (fehler) {
+      meldung(`Nicht gespeichert: ${fehler.message}`, true);
+    }
+    await bausteineLaden();
+  });
 }
 
 // ---------------------------------------------------------------- Onboarding-Unterlagen
@@ -321,7 +442,7 @@ function onboardingZeichnen() {
   const neu = $("#onboarding-neu").elements.gilt_fuer;
   const gewaehlt = neu.value || "beide";
   neu.innerHTML = giltOptionen(gewaehlt);
-  $("#onboarding-einstellungen").innerHTML = unterlagen.map((u) => `<tr${u.aktiv ? "" : ' class="inaktiv"'}>
+  neuZeichnen("#onboarding-einstellungen", unterlagen.map((u) => `<tr${u.aktiv ? "" : ' class="inaktiv"'}>
     <th scope="row"><input type="text" data-id="${u.id}" data-feld="bezeichnung" value="${text(u.bezeichnung)}"
       aria-label="Bezeichnung" maxlength="120"></th>
     <td><input type="number" data-id="${u.id}" data-feld="reihenfolge" value="${text(u.reihenfolge)}" min="0" step="1"
@@ -336,23 +457,24 @@ function onboardingZeichnen() {
   <tr class="text-zeile" data-text-zeile="${u.id}" hidden><td colspan="6">
     <label class="feld"><span>Text, den der Mitarbeiter in der Unterschriftsmappe liest</span>
       <textarea data-id="${u.id}" data-feld="text" rows="4">${text(u.text || "")}</textarea></label></td></tr>`).join("")
-    || '<tr><td colspan="6">Noch keine Unterlagen.</td></tr>';
+    || '<tr><td colspan="6">Noch keine Unterlagen.</td></tr>');
 }
 
-async function onboardingAendern(e) {
+function onboardingAendern(e) {
   const el = e.target;
   const u = unterlagen.find((x) => x.id === el.dataset.id);
   if (!u) return;
-  let wert = el.type === "checkbox" ? el.checked : el.value;
-  if (el.dataset.feld === "reihenfolge") wert = Number(wert);
-  if (el.dataset.feld === "bezeichnung" && !String(wert).trim()) { meldung("Die Bezeichnung darf nicht leer sein.", true); return onboardingZeichnen(); }
-  try {
-    await api.aendern("onboarding_unterlage", `id=eq.${u.id}`, { [el.dataset.feld]: wert });
-    meldung(`Gespeichert: ${u.bezeichnung}.`);
-  } catch (f) {
-    meldung(`Nicht gespeichert: ${f.message}`, true);
-  }
-  await onboardingLaden();
+  return nacheinander(el, async (roh) => {
+    const wert = el.dataset.feld === "reihenfolge" ? Number(roh) : roh;
+    if (el.dataset.feld === "bezeichnung" && !String(wert).trim()) { meldung("Die Bezeichnung darf nicht leer sein.", true); return onboardingZeichnen(); }
+    try {
+      await api.aendern("onboarding_unterlage", `id=eq.${u.id}`, { [el.dataset.feld]: wert });
+      meldung(`Gespeichert: ${u.bezeichnung}.`);
+    } catch (f) {
+      meldung(`Nicht gespeichert: ${f.message}`, true);
+    }
+    await onboardingLaden();
+  });
 }
 
 async function onboardingAnlegen(e) {
@@ -361,20 +483,22 @@ async function onboardingAnlegen(e) {
   const bezeichnung = f.bezeichnung.value.trim();
   if (!bezeichnung) return;
   const reihenfolge = Math.max(0, ...unterlagen.map((u) => Number(u.reihenfolge) || 0)) + 1;
-  try {
-    await api.anlegen("onboarding_unterlage", { organisation_id: stand.organisation.id, bezeichnung, reihenfolge,
-      pflicht: f.pflicht.checked, gilt_fuer: f.gilt_fuer.value });
-    meldung(`Hinzugefügt: ${bezeichnung}.`);
-    e.target.reset();
-  } catch (fehler) {
-    meldung(`Nicht gespeichert: ${fehler.message}`, true);
-  }
-  await onboardingLaden();
+  await einmal(sendeKnopf(e), async () => {
+    try {
+      await api.anlegen("onboarding_unterlage", { organisation_id: stand.organisation.id, bezeichnung, reihenfolge,
+        pflicht: f.pflicht.checked, gilt_fuer: f.gilt_fuer.value });
+      meldung(`Hinzugefügt: ${bezeichnung}.`);
+      e.target.reset();
+    } catch (fehler) {
+      meldung(`Nicht gespeichert: ${fehler.message}`, true);
+    }
+    await onboardingLaden();
+  });
 }
 
-function zeichnen() {
+function zeichnen(optionen) {
   const rechte = [...stand.rechte].sort((a, b) => REIHENFOLGE.indexOf(a.rolle) - REIHENFOLGE.indexOf(b.rolle));
-  $("#rechte").innerHTML = rechte.map((r) => {
+  neuZeichnen("#rechte", rechte.map((r) => {
     const gesperrt = r.rolle === "admin" ? " disabled" : "";
     const kaestchen = STUFEN.map((k) => `<td class="mit-haken">${haken(`<input type="checkbox" data-rolle="${r.rolle}" data-feld="${k}"
         aria-label="${text(r.bezeichnung)}: ${STUFEN_NAMEN[k]}"${r[k] ? " checked" : ""}${gesperrt}>`)}</td>`).join("");
@@ -392,7 +516,7 @@ function zeichnen() {
       <td class="mit-haken">${haken(`<input type="checkbox" data-rolle="${r.rolle}" data-feld="darf_liste_export"
         aria-label="${text(r.bezeichnung)}: Liste exportieren"${r.darf_liste_export ? " checked" : ""}${gesperrt}>`)}</td>
     </tr>`;
-  }).join("");
+  }).join(""));
 
   // Spalte „Im Organigramm“ erst, wenn die Datenbank sie kennt (Migration 047)
   const mitOrganigramm = stand.funktionen.some((f) => "organigramm" in f);
@@ -409,7 +533,7 @@ function zeichnen() {
   const ebeneWahl = (f) => `<select data-id="${f.id}" data-feld="organigramm" aria-label="${text(f.name)}: im Organigramm">
     <option value="">Nicht zeigen</option>${EBENEN.map((e) =>
     `<option value="${e}"${f.organigramm === e ? " selected" : ""}>${text(ebenen[e])}</option>`).join("")}</select>`;
-  $("#funktionen").innerHTML = stand.funktionen.map((f) => {
+  neuZeichnen("#funktionen", stand.funktionen.map((f) => {
     const zentrale = f.bereich === "zentrale";
     const darf = (rolle) => (f.anlegen_durch || []).includes(rolle);
     return `<tr>
@@ -423,16 +547,15 @@ function zeichnen() {
       <td><textarea data-id="${f.id}" data-feld="taetigkeit" rows="2" maxlength="2000" class="taetigkeit"
         aria-label="${text(f.name)}: Tätigkeit" placeholder="z. B. Beratung und Betreuung der Kunden">${text(f.taetigkeit || "")}</textarea></td>
     </tr>`;
-  }).join("");
+  }).join(""));
 
-  const regeln = $("#regeln").elements;
-  for (const name of ["vollzeit_stunden", "max_stunden_tag", "probezeit_monate", "befristung_monate",
-    "tage_dazwischen_vor", "tage_dazwischen_nach"]) {
-    regeln[name].value = stand.organisation[name] ?? "";
-  }
   const grenze = stand.organisation.geringfuegig_grenze;
-  regeln.geringfuegig_grenze.value = grenze === null || grenze === undefined || grenze === "" ? "" : euro(grenze);
-  regeln.anmeldung_stichzeit.value = String(stand.organisation.anmeldung_stichzeit || "12:00").slice(0, 5);
+  formularFuellen($("#regeln").elements, {
+    ...Object.fromEntries(["vollzeit_stunden", "max_stunden_tag", "probezeit_monate", "befristung_monate",
+      "tage_dazwischen_vor", "tage_dazwischen_nach"].map((name) => [name, String(stand.organisation[name] ?? "")])),
+    geringfuegig_grenze: grenze === null || grenze === undefined || grenze === "" ? "" : euro(grenze),
+    anmeldung_stichzeit: String(stand.organisation.anmeldung_stichzeit || "12:00").slice(0, 5),
+  }, optionen);
 }
 
 function meldung(textInhalt, fehler = false) {
@@ -441,44 +564,49 @@ function meldung(textInhalt, fehler = false) {
   el.classList.toggle("fehler", fehler);
 }
 
-async function speichernUnd(aktion, erfolg) {
+async function speichernUnd(aktion, erfolg, gespeichert = null) {
   try {
     await aktion();
     await neuLaden();
     meldung(erfolg);
   } catch (e) {
     meldung(`Nicht gespeichert: ${e.message}`, true);
+    gespeichert = null;
   }
-  zeichnen();
+  zeichnen({ gespeichert });
 }
 
-async function rechtAendern(e) {
+function rechtAendern(e) {
   const el = e.target;
-  const wert = el.type === "checkbox" ? el.checked : el.value;
   const rolle = stand.rechte.find((r) => r.rolle === el.dataset.rolle);
-  await speichernUnd(
+  return nacheinander(el, (wert) => speichernUnd(
     () => api.aendern("rollen_recht",
       `organisation_id=eq.${stand.organisation.id}&rolle=eq.${encodeURIComponent(el.dataset.rolle)}`,
       { [el.dataset.feld]: wert }),
-    `Gespeichert: ${rolle.bezeichnung}.`);
+    `Gespeichert: ${rolle.bezeichnung}.`));
 }
 
-async function funktionAendern(e) {
+function funktionAendern(e) {
   const el = e.target;
-  const f = stand.funktionen.find((x) => x.id === el.dataset.id);
-  let werte;
-  if (el.dataset.feld === "taetigkeit") {
-    werte = { taetigkeit: el.value.trim() };
-  } else if (el.dataset.feld === "organigramm") {
-    werte = { organigramm: el.value || null };
-  } else if (el.dataset.feld) {
-    werte = { [el.dataset.feld]: el.checked };
-  } else {
-    const menge = new Set(f.anlegen_durch || []);
-    if (el.checked) menge.add(el.dataset.rolle); else menge.delete(el.dataset.rolle);
-    werte = { anlegen_durch: [...menge] };
-  }
-  await speichernUnd(() => api.aendern("funktion", `id=eq.${f.id}`, werte), `Gespeichert: ${f.name}.`);
+  return nacheinander(el, (wert) => {
+    const f = stand.funktionen.find((x) => x.id === el.dataset.id);   // erst jetzt: mit dem Haken, der davor gespeichert wurde
+    let werte;
+    if (el.dataset.feld === "taetigkeit") {
+      werte = { taetigkeit: wert.trim() };
+    } else if (el.dataset.feld === "organigramm") {
+      werte = { organigramm: wert || null };
+    } else if (el.dataset.feld) {
+      werte = { [el.dataset.feld]: wert };
+    } else {
+      const menge = new Set(f.anlegen_durch || []);
+      if (wert) menge.add(el.dataset.rolle); else menge.delete(el.dataset.rolle);
+      werte = { anlegen_durch: [...menge] };
+    }
+    return speichernUnd(async () => {
+      await api.aendern("funktion", `id=eq.${f.id}`, werte);
+      Object.assign(f, werte);
+    }, `Gespeichert: ${f.name}.`);
+  });
 }
 
 async function regelnSpeichern(e) {
@@ -490,7 +618,8 @@ async function regelnSpeichern(e) {
     r.geringfuegig_grenze.focus();
     return meldung("Bitte die Geringfügigkeitsgrenze als Betrag eingeben, z. B. 551,10.", true);
   }
-  await speichernUnd(() => api.aendern("organisation", `id=eq.${stand.organisation.id}`, {
+  const eingetippt = formularWerte(e.target);
+  const werte = {
     vollzeit_stunden: zahl("vollzeit_stunden"),
     max_stunden_tag: zahl("max_stunden_tag"),
     geringfuegig_grenze: grenze,
@@ -499,5 +628,7 @@ async function regelnSpeichern(e) {
     anmeldung_stichzeit: r.anmeldung_stichzeit.value || "12:00",
     tage_dazwischen_vor: zahl("tage_dazwischen_vor"),
     tage_dazwischen_nach: zahl("tage_dazwischen_nach"),
-  }), "Regeln gespeichert.");
+  };
+  await nacheinander(e.target, () =>
+    speichernUnd(() => api.aendern("organisation", `id=eq.${stand.organisation.id}`, werte), "Regeln gespeichert.", eingetippt));
 }

@@ -18,18 +18,36 @@ const REITER = [
 ];
 
 let geladen = { dv: null, kopf: null };
+let gezeigt = { dv: null, reiter: null };   // welche Akte gerade offen ist
+let lauf = 0;  // verhindert, dass eine ältere Antwort eine neuere Ansicht überschreibt
+
+// Leeren Bereich einsetzen. Was noch für die vorige Ansicht lädt, schreibt in den alten, der nicht mehr auf der Seite ist
+// (die Reiter-Module prüfen das nach dem Laden mit ziel.isConnected).
+function frisch(sel) {
+  const alt = $(sel);
+  const neu = alt.cloneNode(false);
+  alt.replaceWith(neu);
+  return neu;
+}
 
 export async function akteZeigen(stand, dvId, reiter = "uebersicht") {
-  const ziel = $("#akte-inhalt");
+  const meinLauf = ++lauf;
+  gezeigt = { dv: dvId, reiter };
+  const hoehe = $("#akte-inhalt").offsetHeight;
+  const ziel = frisch("#akte-inhalt");
+  // Beim Reiterwechsel behält der Bereich seine Höhe, bis der neue Inhalt da ist: Sonst springt die Seite nach oben
+  ziel.style.minHeight = geladen.dv === dvId ? `${hoehe}px` : "";
   if (geladen.dv !== dvId) {
     $("#akte-kopf").innerHTML = '<p class="leer-zustand">Akte wird geladen …</p>';
     $("#akte-hinweise").innerHTML = "";
     $("#akte-austritt").innerHTML = "";
     $("#akte-reiter").innerHTML = "";
-    ziel.innerHTML = "";
     try {
-      geladen = { dv: dvId, kopf: await api.funktion("akte_kopf", { p_dienstverhaeltnis_id: dvId }) };
+      const kopf = await api.funktion("akte_kopf", { p_dienstverhaeltnis_id: dvId });
+      if (meinLauf !== lauf) return;
+      geladen = { dv: dvId, kopf };
     } catch (fehler) {
+      if (meinLauf !== lauf) return;
       geladen = { dv: null, kopf: null };
       $("#akte-kopf").innerHTML = `<h1 class="seitentitel">Akte</h1><p class="fehler">${text(fehler.message)}</p>`;
       return;
@@ -43,16 +61,26 @@ export async function akteZeigen(stand, dvId, reiter = "uebersicht") {
     return akteZeigen(stand, dvId, "uebersicht");
   }
 
+  // Nach dem Speichern. Ist inzwischen eine andere Akte oder Seite offen, bleibt diese stehen. Rückgabe: noch zu sehen?
   const neuLaden = async () => {
+    if (gezeigt.dv !== dvId) return false;
     geladen = { dv: null, kopf: null };
-    await akteZeigen(stand, dvId, aktiv.name);
+    await akteZeigen(stand, dvId, gezeigt.reiter);
+    return gezeigt.dv === dvId;
   };
   kopfZeichnen(kopf, stand);
   hinweiseZeichnen(kopf);
   $("#akte-reiter").innerHTML = erlaubt.map((r) =>
     `<a href="#akte/${text(dvId)}/${r.name}"${r === aktiv ? ' aria-current="page"' : ""}>${text(r.titel)}</a>`).join("");
   aktivenZeigen($("#akte-reiter"));
-  await austrittZeigen($("#akte-austritt"), kopf, stand, neuLaden);
+  ziel.innerHTML = '<p class="leer-zustand wartet">Wird geladen …</p>';
+  await austrittZeigen(frisch("#akte-austritt"), kopf, stand, neuLaden);
+  if (meinLauf !== lauf) return;
+  await reiterZeichnen(aktiv, ziel, kopf, stand, neuLaden);
+  ziel.style.minHeight = "";
+}
+
+async function reiterZeichnen(aktiv, ziel, kopf, stand, neuLaden) {
   if (aktiv.name === "uebersicht") return uebersichtZeichnen(ziel, kopf, stand, neuLaden);
   if (aktiv.name === "stunden") {
     ziel.innerHTML = `<p class="leer-zustand">Stunden, Urlaub und Krankenstand kommen mit der Stundenauswertung.
@@ -67,8 +95,10 @@ export async function akteZeigen(stand, dvId, reiter = "uebersicht") {
   }
 }
 
-// Nach Änderungen in anderen Seiten (z. B. neuer Dienstzettel) die Akte neu holen
+// Beim Wechsel auf eine andere Seite: Dort kann sich etwas ändern (Mappe, neuer Dienstzettel), darum die Akte neu holen
 export function akteVergessen() {
+  lauf++;
+  gezeigt = { dv: null, reiter: null };
   geladen = { dv: null, kopf: null };
 }
 
@@ -100,7 +130,7 @@ function hinweiseZeichnen(k) {
   const heute = heuteIso();
   const h = [];
   if (k.angemeldet === false && k.dringend_grund) {
-    h.push(`Dringende Anmeldung: ${k.dringend_grund}. Erst arbeiten lassen, wenn „angemeldet“ angezeigt wird.`);
+    h.push(`Dringende Anmeldung: ${k.dringend_grund}. Erst arbeiten lassen, wenn in der Akte nicht mehr „noch nicht angemeldet“ steht.`);
   }
   for (const tag of k.nachweis_fehlt || []) h.push(`Nachweis fehlt: Stundenanpassung ab ${datum(tag)}`);
   if (k.sv_nachreichen) h.push("Versicherungsnummer wird nachgereicht");
@@ -164,15 +194,15 @@ async function uebersichtZeichnen(ziel, k, stand, neuLaden) {
   if (r.dokumente && k.onboarding) {
     try {
       const stand_ = await api.funktion("onboarding_stand", { p_dienstverhaeltnis_id: k.dienstverhaeltnis_id });
-      $("#onboarding-liste").innerHTML = stand_.map((u) => checklistenZeile(u)).join("");
+      $("#onboarding-liste", ziel).innerHTML = stand_.map((u) => checklistenZeile(u)).join("");
     } catch (fehler) {
-      $("#onboarding-liste").innerHTML = `<li class="fehler">${text(fehler.message)}</li>`;
+      $("#onboarding-liste", ziel).innerHTML = `<li class="fehler">${text(fehler.message)}</li>`;
     }
   }
   if (r.zentrale && r.personendaten) {
     try {
       const { aenderungKnopf } = await import("./akte_stammdaten.js");
-      aenderungKnopf($("#aenderung-personendaten"), "personendaten", k, stand, neuLaden, $("#uebersicht-dialog"));
+      aenderungKnopf($("#aenderung-personendaten", ziel), "personendaten", k, stand, neuLaden, $("#uebersicht-dialog", ziel));
     } catch {
       /* Änderungen eintragen kommt mit dem Modul Stammdaten */
     }

@@ -1,8 +1,8 @@
 # Staff-Solutions
 
 Personalverwaltung für Betriebe mit vielen Standorten und hoher Fluktuation:
-Eintritt, Dienstverträge, Einzelvereinbarungen und digitale Unterschriften,
-später Zeiterfassung, Urlaub, Krankenstand und Auswertungen.
+Eintritt, Dienstzettel und Dienstverträge, digitale Unterschriften, Personalakte,
+Austritt und Auswertungen, später Zeiterfassung, Urlaub und Krankenstand.
 
 > **Stand:** Vorführversion. Alle Daten und Demo-Vorlagen sind erfunden.
 > Entwickelt privat von Mansur Khaydayev.
@@ -14,7 +14,7 @@ später Zeiterfassung, Urlaub, Krankenstand und Auswertungen.
 | Ordner | Inhalt |
 |---|---|
 | `supabase/migrations/` | Datenmodell (Tabellen, Zugriffsregeln, Funktionen), in der Reihenfolge der Dateinamen |
-| `supabase/seed_demo.sql` | Erfundene Demo-Firma „Demo Fitness Gruppe“ (kann mehrfach ausgeführt werden) |
+| `supabase/seed_demo.sql` | Erfundene Demo-Firma „Muster Gruppe“ (einmal in eine leere Datenbank einspielen) |
 | `vorlagen/demo/` | Demo-Vorlagen mit Platzhaltern wie `{{name}}` |
 | `generator/` | Werkzeuge zum Vorbereiten und Befüllen von Vorlagen |
 | `sicherung/` | Tägliche Datensicherung und Wiederherstellung (noch nicht eingeschaltet, siehe [docs/datensicherung.md](docs/datensicherung.md)) |
@@ -53,6 +53,7 @@ Fehlt ein Wert, wird kein Dokument erzeugt.
 
 ```bash
 tests/lauf.sh          # Einheitstests und Browser-Tests (braucht Node und Playwright)
+tests/datenbank.sh     # Datenbank-Tests in einem lokalen Nachbau (braucht Postgres)
 ```
 
-Die Datenbank-Tests liegen in `supabase/tests/` (Ausführen: siehe `docs/handbuch.md`, Abschnitt 9).
+Die Datenbank-Tests liegen in `supabase/tests/` (Ausführen: siehe `docs/handbuch.md`, Abschnitt 12).
