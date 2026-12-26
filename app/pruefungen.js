@@ -74,6 +74,8 @@ export function arbeitszeitPruefen(w, regeln) {
   return f;
 }
 
+const GEBURT_ZUKUNFT = "Das Geburtsdatum liegt in der Zukunft. Bitte das Jahr prüfen.";
+
 // Liefert { feldname: "Meldung" } für alle Probleme.
 // w = Formularwerte, regeln = Einstellungen der Firma, auswahl = gewählte Funktion/Standort
 // jetzt = Zeitpunkt der Prüfung (für Tests einstellbar); gerechnet wird in Wiener Zeit
@@ -130,7 +132,8 @@ export function dienstzettelPruefen(w, regeln, auswahl, jetzt = new Date(), begr
   if (w.dringend && !String(w.dringendGrund ?? "").trim()) {
     f.dringend_grund = "Bitte den Grund für die dringende Anmeldung angeben.";
   }
-  if (w.geburtsdatum && w.eintritt) {
+  if (w.geburtsdatum && w.geburtsdatum > heute) f.geburtsdatum = GEBURT_ZUKUNFT;
+  else if (w.geburtsdatum && w.eintritt) {
     const alter = alterAm(w.geburtsdatum, w.eintritt);
     if (alter < 15) f.geburtsdatum = `Zum Dienstantritt erst ${alter} Jahre alt.`;
     else if (alter > 80) f.geburtsdatum = "Bitte prüfen, das Alter wäre über 80.";
@@ -178,6 +181,16 @@ export function stundenanpassungPruefen(w, regeln, { eintritt, letzterStand, aus
   return f;
 }
 
+// Gleiche Schreibweise wie in der Datenbank (für den Vergleich alt/neu und zum Senden)
+export function normalisiert(feld, wert) {
+  const w = String(wert ?? "").trim();
+  if (feld === "iban") return w.replace(/\s+/g, "").toUpperCase();
+  if (feld === "bic") return w.toUpperCase();
+  if (feld === "sv_nummer") return w.replace(/\s+/g, "");
+  if (feld === "email") return w.toLowerCase();
+  return w;
+}
+
 // Ein einzelnes Stammdaten-Feld prüfen (Dienstzettel und „Änderung eintragen“). Meldung oder null.
 export function stammdatenFeldPruefen(feld, wert) {
   const v = String(wert ?? "").trim();
@@ -186,6 +199,7 @@ export function stammdatenFeldPruefen(feld, wert) {
   if (feld === "plz" && !/^\d{4,5}$/.test(v)) return "4 oder 5 Ziffern.";
   if (feld === "telefon" && !/^\+?[0-9 /()-]{6,}$/.test(v)) return "Nur Ziffern, Leerzeichen und +.";
   if (feld === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return "Bitte eine gültige E-Mail-Adresse.";
+  if (feld === "geburtsdatum" && v > heuteWien()) return GEBURT_ZUKUNFT;
   if (feld === "sv_nummer" && !svNummerGueltig(v)) return "Ungültig: Die Prüfziffer stimmt nicht. Bitte jede Ziffer vergleichen.";
   if (feld === "iban" && !ibanGueltig(v)) return "Ungültig: Bitte jede Stelle vergleichen.";
   return null;

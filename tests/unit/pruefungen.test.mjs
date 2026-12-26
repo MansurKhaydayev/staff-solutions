@@ -51,7 +51,7 @@ test("stundenanpassungPruefen: Datum fehlt", () => {
   assert.match(stundenanpassungPruefen(sa(""), regeln, kontext).gueltig_ab, /ab wann/);
 });
 
-import { stammdatenFeldPruefen } from "../../app/pruefungen.js";
+import { normalisiert, stammdatenFeldPruefen } from "../../app/pruefungen.js";
 test("stammdatenFeldPruefen: PLZ zu kurz", () => {
   assert.equal(stammdatenFeldPruefen("plz", "80"), "4 oder 5 Ziffern.");
 });
@@ -95,4 +95,19 @@ test("Dringende Anmeldung: mit Grund erlaubt, ohne Grund Pflichtmeldung", () => 
   // Vergangenheit bleibt auch dringend verboten
   assert.equal(dienstzettelPruefen(dz({ eintritt: "2026-11-26", dringend: true, dringendGrund: "x" }), fristRegeln, {}, freitagAbend).eintritt,
     "Der Dienstantritt kann nicht in der Vergangenheit liegen.");
+});
+
+test("Geburtsdatum in der Zukunft: verständliche Meldung, auch ohne Dienstantritt und bei Änderungen", () => {
+  const meldung = "Das Geburtsdatum liegt in der Zukunft. Bitte das Jahr prüfen.";
+  assert.equal(dienstzettelPruefen(dz({ geburtsdatum: "2028-01-01", eintritt: "2026-11-30" }), fristRegeln, {}, freitagAbend).geburtsdatum, meldung);
+  assert.equal(dienstzettelPruefen(dz({ geburtsdatum: "2028-01-01" }), fristRegeln, {}, freitagAbend).geburtsdatum, meldung);
+  assert.equal(dienstzettelPruefen(dz({ geburtsdatum: "2015-01-01", eintritt: "2026-11-30" }), fristRegeln, {}, freitagAbend).geburtsdatum,
+    "Zum Dienstantritt erst 11 Jahre alt.");
+  assert.equal(stammdatenFeldPruefen("geburtsdatum", "2999-01-01"), meldung);
+  assert.equal(stammdatenFeldPruefen("geburtsdatum", "1990-01-01"), null);
+});
+
+test("normalisiert: IBAN und Versicherungsnummer ohne geschützte Leerzeichen", () => {
+  assert.equal(normalisiert("iban", "at61\u00a01904 3002\u202f3457 3201"), "AT611904300234573201");
+  assert.equal(normalisiert("sv_nummer", " 1238\u00a0010190 "), "1238010190");
 });

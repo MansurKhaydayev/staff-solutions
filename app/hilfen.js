@@ -1,5 +1,6 @@
 // Kleine Hilfen für alle Seiten der App.
 import { datumAT, euro } from "./fristen.js";
+import { heuteWien } from "./frist.js";
 
 export const $ = (sel, wurzel = document) => wurzel.querySelector(sel);
 
@@ -13,7 +14,24 @@ export function text(wert) {
 export const ART = { vollzeit: "Vollzeit", teilzeit: "Teilzeit", geringfuegig: "Geringfügig" };
 export const stunden = (n) => `${Number(n).toLocaleString("de-DE")} Stunden`;
 export const geld = (n) => (n === null || n === undefined ? "offen" : `€ ${euro(n)}`);
-export const datum = (iso) => (iso ? datumAT(String(iso).slice(0, 10)) : "–");
+// Datum anzeigen. Ein Zeitstempel (mit Uhrzeit und Zeitzone) zählt mit seinem Tag in Wien: 23:30 UTC ist dort schon morgen.
+export function datum(iso) {
+  if (!iso) return "–";
+  const wert = String(iso);
+  const zeitpunkt = /T\d\d:.*(Z|[+-]\d\d(:?\d\d)?)$/.test(wert) ? new Date(wert.replace(/([+-]\d\d)$/, "$1:00")) : null;
+  return datumAT(zeitpunkt && !Number.isNaN(zeitpunkt.getTime()) ? heuteWien(zeitpunkt) : wert.slice(0, 10));
+}
+
+// Knopf sperren, solange die Arbeit läuft: ein Doppelklick sendet nur einmal
+export async function einmal(knopf, arbeit) {
+  if (knopf.disabled) return;
+  knopf.disabled = true;
+  try {
+    await arbeit();
+  } finally {
+    knopf.disabled = false;
+  }
+}
 
 // Tage von a bis b (ISO-Daten)
 export const tageZwischen = (a, b) => Math.round((new Date(`${b}T00:00:00Z`) - new Date(`${a}T00:00:00Z`)) / 86400000);
