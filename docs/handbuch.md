@@ -300,6 +300,8 @@ Typische Meldungen:
 2. **Den geheimen Schlüssel** (service_role) aus Supabase nie in den Code oder in eine Nachricht kopieren. Der Schlüssel in `app/config.js` ist der öffentliche, der darf dort stehen.
 3. **Vor dem echten Einsatz** in Supabase die Passwort-Regeln einstellen (mindestens 10 Zeichen, Buchstaben und Ziffern, siehe `docs/mail-versand-einrichten.md`), den Schutz vor gehackten Passwörtern einschalten (nur im Pro-Tarif) und einen Vertrag zur Auftragsverarbeitung abschließen.
 4. **Zum Testen nur erfundene Daten.**
+5. **Keine echten Daten ohne Datensicherung.** Die tägliche Sicherung ist gebaut, aber noch nicht eingeschaltet. Was sie
+   macht, wie du sie einschaltest und wie man Daten zurückspielt, steht in `docs/datensicherung.md`.
 
 ## 7. Die Personalakte
 
@@ -964,6 +966,7 @@ Technisch: Migrationen 043–046, DB-Tests 22–24, `app/einstellungen_vertrag.j
 | Einheitstests und Browser-Tests | im Terminal: `tests/lauf.sh` | am Ende „Alle Tests bestanden.“, keine Zeile mit „FEHL“ |
 | Datenbank-Tests, lokal | im Terminal: `tests/datenbank.sh` (braucht Postgres, dauert wenige Sekunden) | am Ende „Alle Datenbank-Tests bestanden“ |
 | Datenbank-Tests, echt | Inhalt einer Datei aus `supabase/tests/` im Supabase **SQL Editor** ausführen | Ergebnis „alle Tests bestanden“ |
+| Test der Datensicherung | im Terminal: `tests/sicherung/lauf.sh` (braucht Docker, `age`, `jq`; ohne Live-Datenbank) | am Ende „Alle Tests bestanden.“ |
 
 `tests/lauf.sh` lässt alle Tests durchlaufen, auch wenn einer scheitert, und listet am Ende die
 gescheiterten auf (Rückgabewert dann ungleich 0). Die Browser-Tests starten einen kleinen Server auf
