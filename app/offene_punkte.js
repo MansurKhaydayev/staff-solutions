@@ -84,6 +84,6 @@ function zeichnen(stand) {
     <section class="offen-person akte-block">
       <h2><a class="name" href="#akte/${text(m.dienstverhaeltnis_id)}/uebersicht">${text(`${m.nachname} ${m.vorname}`)}</a>
         <small>${text(ort.get(m.standort_id) || "")}</small></h2>
-      <ul>${m.punkte.map((p) => `<li class="punkt-${text(p.art)}${ueberfaellig(p, heute) ? " punkt-ueberfaellig" : ""}">${text(punktText(p))}</li>`).join("")}</ul>
+      <ul>${m.punkte.map((p) => `<li class="punkt-${text(p.art)}${ueberfaellig(p, heute) ? " punkt-ueberfaellig" : ""}">${ueberfaellig(p, heute) ? '<span class="merkmal merkmal-fehlt">überfällig</span> ' : ""}${text(punktText(p))}</li>`).join("")}</ul>
     </section>`).join("");
 }
