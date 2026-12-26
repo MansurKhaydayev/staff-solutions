@@ -16,6 +16,7 @@ import { fehlerzeilenAnlegen, feldMeldungSetzen } from "./feldfehler.js";
 import { sucheEinrichten, normalisieren } from "./suche.js";
 import { csvAus, exportDateiname } from "./export.js";
 import { passwortAendernEinrichten, passwortDialogBeenden } from "./passwort_aendern.js";
+import { untaetigEinrichten } from "./untaetig.js";
 import { anmeldeFehler, demoVorbereiten, linkAusAdresse, passwoerterLeeren, zugangEinrichten, zugangZeigen } from "./zugang.js";
 
 const $ = (sel) => document.querySelector(sel);
@@ -79,6 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (linkAusAdresse()) return;
     if (!$("#ansicht-programm").hidden) seiteZeigen();   // vor der Anmeldung gibt es keine Seiten
   });
+  untaetigEinrichten({ angemeldet: api.angemeldet, beenden: wegenPauseAbmelden });
   if (!linkAusAdresse()) start();
 });
 
@@ -160,6 +162,16 @@ async function abmelden() {
   passwoerterLeeren();
   location.hash = "";
   ansicht("anmeldung");
+}
+
+// Eine Stunde ohne Eingabe (untaetig.js): zuerst die Daten vom Bildschirm, dann beim Server abmelden, nur dieses Gerät
+function wegenPauseAbmelden() {
+  startLauf++;
+  api.abmelden("local").catch(() => {});
+  personVergessen();
+  passwoerterLeeren();
+  ansicht("anmeldung");
+  anmeldeFehler("Du warst eine Stunde nicht aktiv. Zur Sicherheit haben wir dich abgemeldet.");
 }
 
 // ------------------------------------------------------------------ Stammdaten

@@ -54,6 +54,7 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 | `app/reiter.js` | Wischbare Reiter mit Verlauf am Rand (Akte) und Sprungleiste der Einstellungen |
 | `app/impressum.html`, `app/datenschutz.html` | Impressum und Datenschutzerklärung (Abschnitt 11d). Platzhalter in [eckigen Klammern] vor dem Start ausfüllen |
 | `app/style.css` | Aussehen: Farben, Schrift, Abstände. Alle Farben stehen oben als Variablen (Glas-Design in Blau) |
+| `app/untaetig.js` | Abmelden nach einer Stunde ohne Eingabe (Abschnitt 4) |
 | `app/menue.js` | Menü-Knopf der Seitenleiste auf schmalen Bildschirmen |
 | `app/app.js` | Ablauf der App: Daten laden, Formular, Mitarbeiterliste |
 | `app/pruefungen.js` | Prüfregeln im Formular (Stunden, SV-Nummer, IBAN …) |
@@ -196,6 +197,13 @@ where s.name in ('Leoben', 'Bruck an der Mur');
 ```sql
 delete from public.zustaendigkeit where user_id = 'USER-UID';
 ```
+
+### Angemeldet bleiben
+
+Wer arbeitet, bleibt angemeldet: Das Programm erneuert die Anmeldung im Hintergrund (`app/api.js`). Nach **einer Stunde
+ohne Eingabe** meldet es sich selbst ab, denn es zeigt Personaldaten. Was noch nicht gespeichert war, geht dabei verloren.
+Als Eingabe zählen Tippen, Klicken, Berühren und Scrollen. Die Dauer steht in `app/untaetig.js` (`UNTAETIG_MS`).
+Wer den Tab schließt, ist wie bisher abgemeldet. Ist das Internet kurz weg, bleibt die Anmeldung bestehen.
 
 ### Das eigene Passwort ändern
 
