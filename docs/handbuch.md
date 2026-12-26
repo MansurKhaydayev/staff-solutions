@@ -144,7 +144,7 @@ die man sieht, stehen je Firma in der Tabelle `begriff` (bei uns `standort` = �
 In der App unter **Einstellungen → Wer sieht was** ein Häkchen setzen oder entfernen.
 Das gilt sofort. Nur Rollen mit „Verwalten“ (der Admin) sehen diese Seite.
 Die Admin-Zeile selbst ist gesperrt, damit sich niemand aussperrt. Ab Migration 053 achtet auch die Datenbank darauf,
-dass jede Firma mindestens einen Admin behält, und schreibt Änderungen an Zugängen, Rechten und Einstellungen ins Protokoll.
+dass sich der letzte Admin einer Firma nicht selbst herabstuft (nicht aber im SQL Editor), und schreibt Änderungen an Zugängen, Rechten und Einstellungen ins Protokoll.
 
 So ist die Seite Einstellungen bedienbar (seit 22.12.2026):
 
@@ -213,7 +213,8 @@ delete from public.zustaendigkeit where user_id = 'USER-UID';
 ### Einem Benutzer den Zugang entziehen
 
 **Wichtig:** Ein Austritt in der App beendet den Zugang zum Programm **nicht**. Scheidet jemand mit eigenem Zugang aus,
-bitte am letzten Arbeitstag von Hand entziehen:
+bitte am letzten Arbeitstag von Hand entziehen. Ist die Person Admin, vorher prüfen, dass es in der Firma einen zweiten
+Admin gibt: Im SQL Editor warnt die Datenbank davor nicht.
 
 1. Supabase → **SQL Editor**, USER-UID ersetzen, **Run**. Das wirkt sofort, die Person sieht dann nichts mehr:
 

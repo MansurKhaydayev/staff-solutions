@@ -455,6 +455,10 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--fe
 .tabelle tbody tr:last-child th { border-bottom: 0; }
 .tabelle .zahl { text-align: right; }
 .leer-zustand { color: var(--tinte-leise); }
+/* Ladehinweis erst nach kurzer Zeit zeigen, damit er bei schnellem Netz nicht aufblitzt */
+.wartet { animation: wartet-zeigen 1ms .3s backwards; }
+@keyframes wartet-zeigen { from { opacity: 0; } }
+#warteansicht { padding: 24px; text-align: center; }
 .leer-zustand a { color: var(--tanne); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {

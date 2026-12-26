@@ -163,6 +163,7 @@ export function einstellungenZeigen(s, nachAenderung) {
   if (!verwalten) return;
   // Beim Öffnen steht überall der gespeicherte Stand (z. B. statt einer abgelehnten Eingabe vom letzten Mal)
   for (const el of $("#seite-einstellungen").querySelectorAll(FELDER)) {
+    if (el.closest("#vorlage-editor")) continue;   // hat einen eigenen Entwurf, der beim Seitenwechsel bleibt
     if (hatText(el) && !wartend.some((a) => a.feld === feldName(el))) el.value = el.defaultValue;
   }
   zeichnen({ frisch: true });

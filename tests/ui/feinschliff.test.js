@@ -44,6 +44,24 @@ async function teilSeitenwechsel(browser) {
   await p.waitForTimeout(200);
   pruefe(!(await fokus(p)).startsWith("H1"), "Reiterwechsel in der Akte: kein Sprung zur Überschrift");
 
+  // Beim Laden des nächsten Reiters springt die Seite nicht nach oben
+  await p.setViewportSize({ width: 390, height: 700 });
+  const langsam = async (r) => { await new Promise((w) => setTimeout(w, 500)); await r.fallback(); };
+  await gehe(p, "#akte/d1/uebersicht");
+  await p.waitForSelector("#akte-inhalt .akte-raster");
+  const oben = () => p.$eval("#akte-reiter", (e) => Math.round(e.getBoundingClientRect().top));
+  await p.evaluate(() => scrollBy(0, document.querySelector("#akte-reiter").getBoundingClientRect().top - 20));
+  const vorher = await oben();
+  await p.route("**/rest/v1/**", langsam);
+  await p.click('#akte-reiter a[href$="/verlauf"]');
+  await p.waitForSelector("#akte-inhalt .wartet", { state: "attached" });
+  await p.waitForTimeout(100);
+  pruefe(vorher < 200 && Math.abs(await oben() - vorher) <= 2, `Reiterwechsel bei langsamem Netz: Seite springt nicht (${vorher} → ${await oben()})`);
+  await p.waitForSelector("#verlauf-tabelle");
+  await p.waitForFunction(() => !document.querySelector("#akte-inhalt").style.minHeight);
+  await p.unroute("**/rest/v1/**", langsam);
+  await p.setViewportSize({ width: 1280, height: 900 });
+
   // Wer inzwischen in ein Feld getippt hat, verliert den Fokus nicht
   await gehe(p, "#start");
   await p.waitForSelector("#seite-start:not([hidden])");

@@ -33,7 +33,10 @@ function frisch(sel) {
 export async function akteZeigen(stand, dvId, reiter = "uebersicht") {
   const meinLauf = ++lauf;
   gezeigt = { dv: dvId, reiter };
+  const hoehe = $("#akte-inhalt").offsetHeight;
   const ziel = frisch("#akte-inhalt");
+  // Beim Reiterwechsel behält der Bereich seine Höhe, bis der neue Inhalt da ist: Sonst springt die Seite nach oben
+  ziel.style.minHeight = geladen.dv === dvId ? `${hoehe}px` : "";
   if (geladen.dv !== dvId) {
     $("#akte-kopf").innerHTML = '<p class="leer-zustand">Akte wird geladen …</p>';
     $("#akte-hinweise").innerHTML = "";
@@ -70,9 +73,14 @@ export async function akteZeigen(stand, dvId, reiter = "uebersicht") {
   $("#akte-reiter").innerHTML = erlaubt.map((r) =>
     `<a href="#akte/${text(dvId)}/${r.name}"${r === aktiv ? ' aria-current="page"' : ""}>${text(r.titel)}</a>`).join("");
   aktivenZeigen($("#akte-reiter"));
-  ziel.innerHTML = '<p class="leer-zustand">Wird geladen …</p>';
+  ziel.innerHTML = '<p class="leer-zustand wartet">Wird geladen …</p>';
   await austrittZeigen(frisch("#akte-austritt"), kopf, stand, neuLaden);
   if (meinLauf !== lauf) return;
+  await reiterZeichnen(aktiv, ziel, kopf, stand, neuLaden);
+  ziel.style.minHeight = "";
+}
+
+async function reiterZeichnen(aktiv, ziel, kopf, stand, neuLaden) {
   if (aktiv.name === "uebersicht") return uebersichtZeichnen(ziel, kopf, stand, neuLaden);
   if (aktiv.name === "stunden") {
     ziel.innerHTML = `<p class="leer-zustand">Stunden, Urlaub und Krankenstand kommen mit der Stundenauswertung.

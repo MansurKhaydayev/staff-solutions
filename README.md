@@ -14,7 +14,7 @@ Austritt und Auswertungen, später Zeiterfassung, Urlaub und Krankenstand.
 | Ordner | Inhalt |
 |---|---|
 | `supabase/migrations/` | Datenmodell (Tabellen, Zugriffsregeln, Funktionen), in der Reihenfolge der Dateinamen |
-| `supabase/seed_demo.sql` | Erfundene Demo-Firma „Muster Gruppe“ (kann mehrfach ausgeführt werden) |
+| `supabase/seed_demo.sql` | Erfundene Demo-Firma „Muster Gruppe“ (einmal in eine leere Datenbank einspielen) |
 | `vorlagen/demo/` | Demo-Vorlagen mit Platzhaltern wie `{{name}}` |
 | `generator/` | Werkzeuge zum Vorbereiten und Befüllen von Vorlagen |
 | `app/` | Web-App (ohne zusätzliche Bibliotheken): öffentliche Startseite mit Demo (`index.html`), das Programm selbst (`app.html`) |

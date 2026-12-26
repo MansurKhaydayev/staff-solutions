@@ -158,7 +158,7 @@ function warteansicht(hinweis) {
   const el = document.createElement("main");
   el.id = "warteansicht";
   el.className = "seite";
-  el.innerHTML = `<p class="leer-zustand" role="status">${text(hinweis)}</p>`;
+  el.innerHTML = `<p class="leer-zustand wartet" role="status">${text(hinweis)}</p>`;
   document.body.append(el);
 }
 
