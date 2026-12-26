@@ -27,10 +27,19 @@ const MINUTE = 60 * 1000;
     pruefe(await drin(p) && p.anfragen.some((a) => a.suche.includes("grant_type=refresh_token")) && p.anfragen.some((a) => a.kopf.authorization === "Bearer neu"),
       "zweieinhalb Stunden mit Eingaben: weiter angemeldet, Token erneuert");
 
+    await p.clock.fastForward(56 * MINUTE);
+    await p.waitForSelector("#pause-dialog[open]");
+    await p.screenshot({ path: `${OUT}/untaetig-warnung.png` });
+    await p.click("text=Angemeldet bleiben");
+    pruefe(await p.isHidden("#pause-dialog") && await drin(p), "nach 55 Minuten Nachfrage, „Angemeldet bleiben“ schließt sie");
+
+    const eingabe = await p.evaluate(() => { const f = document.querySelector("#dienstzettel").elements; f.vorname.value = "Geheim"; return f.vorname.value; });
     const vorher = p.anfragen.length;
     await p.clock.fastForward(61 * MINUTE);
-    await p.waitForSelector("#ansicht-anmeldung:not([hidden])");
-    pruefe((await p.textContent("#anmelde-fehler")).includes("eine Stunde nicht aktiv") && await p.isVisible("#anmelde-fehler"), "eine Stunde Pause: abgemeldet, Grund steht da");
+    await p.waitForSelector("#anmelde-info:not([hidden])");
+    pruefe(eingabe === "Geheim" && await p.evaluate(() => location.hash === "" && document.querySelector("#dienstzettel").elements.vorname.value === ""),
+      "Formular der vorigen Person ist leer, Adresse auf Anfang");
+    pruefe((await p.textContent("#anmelde-info")).includes("eine Stunde nicht aktiv") && await p.isHidden("#ansicht-programm"), "eine Stunde Pause: abgemeldet, Grund steht da");
     for (let i = 0; i < 40 && !p.anfragen.slice(vorher).some((a) => a.pfad.endsWith("/logout")); i++) await new Promise((r) => setTimeout(r, 50));
     pruefe(p.anfragen.slice(vorher).some((a) => a.pfad.endsWith("/logout") && a.suche === "?scope=local"), "beim Server nur dieses Gerät abgemeldet");
     pruefe(await p.evaluate(() => sessionStorage.length === 0 || !sessionStorage.getItem("staff-solutions-sitzung")), "keine Sitzung mehr im Browser");
@@ -45,9 +54,51 @@ const MINUTE = 60 * 1000;
     await q.evaluate(() => sessionStorage.setItem("staff-solutions-aktiv", String(Date.now() - 61 * 60 * 1000)));
     await q.goto("about:blank");
     await q.goto(ADRESSE);
-    await q.waitForSelector("#ansicht-anmeldung:not([hidden])");
-    pruefe((await q.textContent("#anmelde-fehler")).includes("eine Stunde nicht aktiv") && !(await drin(q)), "nach langer Pause neu geladen: abgemeldet");
+    await q.waitForSelector("#anmelde-info:not([hidden])");
+    pruefe((await q.textContent("#anmelde-info")).includes("eine Stunde nicht aktiv") && !(await drin(q)), "nach langer Pause neu geladen: abgemeldet");
     await q.close();
+
+    // Sitzung endet anders (Erneuern abgelehnt): Nach der Pause verschwinden die Daten trotzdem
+    const r = await neu();
+    await r.evaluate(() => sessionStorage.removeItem("staff-solutions-sitzung"));
+    await r.route("**/auth/v1/token*", (w) => w.fulfill({ status: 400, contentType: "application/json", body: '{"error_code":"refresh_token_not_found"}' }));
+    await r.clock.fastForward(56 * MINUTE);
+    await r.click("text=Angemeldet bleiben");
+    await r.evaluate(async () => { const api = await import("./api.js"); await api.lesen("standort").catch(() => {}); });
+    pruefe(await r.evaluate(async () => !(await import("./api.js")).angemeldet()) && await drin(r), "Sitzung am Server beendet, Programm noch offen");
+    await r.clock.fastForward(61 * MINUTE);
+    await r.waitForSelector("#anmelde-info:not([hidden])");
+    pruefe(await r.isHidden("#ansicht-programm"), "nach der Pause sind die Daten trotzdem weg");
+    await r.close();
+
+    // Sitzung endet, dann meldet sich jemand anderes auf derselben Seite an
+    const t = await neu();
+    await t.evaluate(() => { document.querySelector("#dienstzettel").elements.vorname.value = "Geheim"; });
+    await t.route("**/auth/v1/token*", async (w) => {
+      if (!w.request().url().includes("password")) return w.fulfill({ status: 400, contentType: "application/json", body: "{}" });
+      return w.fulfill({ contentType: "application/json", body: JSON.stringify({ access_token: "x", user: { id: "andere-person", email: "sl@demo.invalid" } }) });
+    });
+    const geladen = t.waitForEvent("load");
+    await t.evaluate(async () => {
+      const api = await import("./api.js");
+      await api.anmelden("sl@demo.invalid", "x");
+      document.querySelector("#ansicht-programm").hidden = true;
+      document.querySelector("#ansicht-anmeldung").hidden = false;
+    });
+    await t.fill("#anmelde-email", "sl@demo.invalid");
+    await t.fill("#anmelde-passwort", "x");
+    await t.click("#anmelde-formular button[type=submit]");
+    await geladen;
+    pruefe(await t.evaluate(() => document.querySelector("#dienstzettel").elements.vorname.value === ""), "andere Person auf derselben Seite: Formular leer");
+    await t.close();
+
+    // Normales Abmelden: nichts bleibt im Formular
+    const s = await neu();
+    await s.evaluate(() => { document.querySelector("#dienstzettel").elements.vorname.value = "Geheim"; });
+    await s.click("#abmelden");
+    await s.waitForFunction(() => !document.querySelector("#ansicht-anmeldung").hidden && document.querySelector("#dienstzettel").elements.vorname.value === "");
+    pruefe(await s.isHidden("#anmelde-info"), "Abmelden: Formular leer, kein Pausen-Hinweis");
+    await s.close();
   } finally {
     await browser.close();
     server.close();

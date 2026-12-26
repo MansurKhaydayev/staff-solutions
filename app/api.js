@@ -16,7 +16,8 @@ try {
 function merken(s) {
   // Ablauf nach der Uhr dieses Geräts: Geht sie falsch, stimmt expires_at vom Server hier nicht
   if (s?.expires_in) s.laeuftAb = Date.now() + s.expires_in * 1000;
-  if (s !== sitzung) aktivVergessen();
+  // Endet die Sitzung von selbst, läuft die Zeit weiter: Das Programm kann noch offen sein
+  if (s && s !== sitzung) aktivVergessen();
   sitzung = s;
   try {
     if (s) sessionStorage.setItem(SPEICHER, JSON.stringify(s));
@@ -53,6 +54,14 @@ async function holen(url, optionen) {
 
 const RESERVE_MS = 5 * 60 * 1000;
 const tokenHolen = (s) => authAnfrage("token?grant_type=refresh_token", { refresh_token: s.refresh_token });
+// Ein kopierter Tab hat dieselbe Sitzung. Supabase beendet sie ganz, wenn ein Tab einen schon länger verbrauchten
+// refresh_token schickt. Darum bekommen Tabs mit derselben Sitzung den neuen gleich mit (nur im selben Browser).
+const kanal = typeof BroadcastChannel === "function" ? new BroadcastChannel("staff-solutions-token") : null;
+kanal?.unref?.();   // nur in Node: hält die Tests nicht offen
+kanal?.addEventListener("message", ({ data }) => {
+  if (data?.alt && sitzung?.refresh_token === data.alt) merken(Object.assign(sitzung, data.neu));
+});
+
 let erneuerung = null;   // { fuer, lauf }: Gleichzeitige Anfragen warten auf dieselbe Erneuerung
 
 function erneuern(meine) {
@@ -64,7 +73,9 @@ function erneuern(meine) {
       if (!neu?.access_token) return;
       if (sitzung !== meine) return;   // inzwischen abgemeldet oder jemand anderes
       // Dasselbe Objekt behalten: Daran erkennt der Rest, dass es noch dieselbe Anmeldung ist
+      const { refresh_token: alt } = meine;
       merken(Object.assign(meine, neu));
+      kanal?.postMessage({ alt, neu });
     } catch (fehler) {
       // Supabase lehnt ab (z. B. überall abgemeldet): vorbei. Bei Störung oder „zu viele Anfragen“ bleibt die Sitzung.
       if ([400, 401, 403, 404].includes(fehler.status)) sitzungAbgelaufen(meine);
@@ -128,6 +139,7 @@ async function anfrage(pfad, { methode = "GET", koerper, kopf = {} } = {}) {
   if (antwort.ok && !lesbar) throw new ApiFehler(STOERUNG, 0);
   if (!antwort.ok) {
     if (antwort.status === 401 && !sitzung) throw new ApiFehler(ABGELAUFEN, 401, daten?.error_code || daten?.code);
+    if (antwort.status === 401 && sitzung?.refresh_token) throw new ApiFehler(STOERUNG, 401, daten?.error_code || daten?.code);
     // Unter 500 kommt der Text aus unserer Datenbank und ist für Menschen geschrieben, ab 500 ist es Technik
     const meldung = (antwort.status < 500 && (daten?.message || daten?.msg || daten?.error_description)) || STOERUNG;
     throw new ApiFehler(meldung, antwort.status, daten?.error_code || daten?.code);
@@ -185,6 +197,7 @@ export async function passwortLinkEinloesen(schluessel, gilt = immer) {
   const s = await authAnfrage("verify", { type: "recovery", token_hash: schluessel });
   if (!gehoertNochDazu(s, gilt)) return null;
   merken(null);
+  aktivVergessen();
   return s;
 }
 export const passwortSetzen = (token, passwort) => authAnfrage("user", { password: passwortNormal(passwort) }, { methode: "PUT", token });
@@ -225,6 +238,7 @@ export async function passwortAendern(aktuell, neu, gilt = immer) {
 export async function abmelden(bereich = "global") {
   const s = sitzung;
   merken(null);
+  aktivVergessen();
   if (!s) return;
   // Mit abgelaufenem Token nimmt Supabase das Abmelden nicht an: vorher erneuern
   const token = baldAbgelaufen(s) ? (await tokenHolen(s)).access_token : s.access_token;

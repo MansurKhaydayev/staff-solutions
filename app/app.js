@@ -17,7 +17,7 @@ import { sucheEinrichten, normalisieren } from "./suche.js";
 import { csvAus, exportDateiname } from "./export.js";
 import { passwortAendernEinrichten, passwortDialogBeenden } from "./passwort_aendern.js";
 import { untaetigEinrichten } from "./untaetig.js";
-import { anmeldeFehler, demoVorbereiten, linkAusAdresse, passwoerterLeeren, zugangEinrichten, zugangZeigen } from "./zugang.js";
+import { anmeldeFehler, anmeldeInfo, demoVorbereiten, linkAusAdresse, passwoerterLeeren, zugangEinrichten, zugangZeigen } from "./zugang.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -80,17 +80,24 @@ document.addEventListener("DOMContentLoaded", () => {
     if (linkAusAdresse()) return;
     if (!$("#ansicht-programm").hidden) seiteZeigen();   // vor der Anmeldung gibt es keine Seiten
   });
-  untaetigEinrichten({ angemeldet: api.angemeldet, beenden: wegenPauseAbmelden });
+  // Auch wenn die Sitzung schon anders geendet hat: Solange Daten zu sehen sind, zählt die Zeit
+  untaetigEinrichten({ aktiv: () => api.angemeldet() || !$("#ansicht-programm").hidden, person: () => api.benutzer()?.id, beenden: wegenPauseAbmelden });
+  pausenHinweis();
+  // „Zurück“ nach dem Abmelden: Der Browser könnte die alte Seite samt Daten aus dem Zwischenspeicher zeigen
+  window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
   if (!linkAusAdresse()) start();
 });
 
 let startLauf = 0;
+let gezeigtFuer;   // wessen Daten diese Seite schon gezeigt hat
 
 // vorbereitet = true: Die Demo-Firma wurde gerade angelegt (nicht noch einmal versuchen)
 async function start(vorbereitet = false) {
   const lauf = ++startLauf;
   const ueberholt = () => lauf !== startLauf;
   if (!api.angemeldet()) return ansicht("anmeldung");
+  // Jetzt jemand anderes, ohne dass abgemeldet wurde (z. B. Sitzung abgelaufen): Die Anmeldung übersteht das Neuladen
+  if (gezeigtFuer && gezeigtFuer !== api.benutzer()?.id) return neuLaden();
   try {
     const demoBis = await demoEnde();
     if (ueberholt()) return;
@@ -105,6 +112,7 @@ async function start(vorbereitet = false) {
     if (ueberholt()) return;
     stand.demoBis = demoBis;   // Startseite zeigt in Demos, wo man die Mappe ausprobieren kann
     demoHinweisZeigen(demoBis);
+    gezeigtFuer = api.benutzer()?.id;
     ansicht("programm");
     seiteZeigen();
   } catch (fehler) {
@@ -154,24 +162,45 @@ function personVergessen() {
   stand.angezeigt = null;
   stand.listeGeladenAm = 0;
   sucheZuruecksetzen();
+  document.querySelectorAll("#ansicht-programm form").forEach((f) => f.reset());
 }
 
 async function abmelden() {
-  await api.abmelden().catch(() => {});
+  startLauf++;
   personVergessen();
   passwoerterLeeren();
-  location.hash = "";
   ansicht("anmeldung");
+  await beimServerAbmelden("global");
+  neuLaden();
 }
 
 // Eine Stunde ohne Eingabe (untaetig.js): zuerst die Daten vom Bildschirm, dann beim Server abmelden, nur dieses Gerät
-function wegenPauseAbmelden() {
+const PAUSE = "staff-solutions-pause";
+async function wegenPauseAbmelden() {
   startLauf++;
-  api.abmelden("local").catch(() => {});
   personVergessen();
   passwoerterLeeren();
   ansicht("anmeldung");
-  anmeldeFehler("Du warst eine Stunde nicht aktiv. Zur Sicherheit haben wir dich abgemeldet.");
+  await beimServerAbmelden("local");
+  try { sessionStorage.setItem(PAUSE, "1"); } catch { /* dann ohne Hinweis */ }
+  neuLaden();
+}
+
+// Höchstens 4 Sekunden warten: Ohne Verbindung geht es trotzdem weiter, hier im Browser ist man schon abgemeldet
+const beimServerAbmelden = (bereich) =>
+  Promise.race([api.abmelden(bereich).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+
+// Seite frisch laden: So bleibt nichts von der vorigen Person im Speicher oder in einem Formular
+function neuLaden() {
+  location.replace(location.pathname);
+}
+
+function pausenHinweis() {
+  try {
+    if (!sessionStorage.getItem(PAUSE)) return;
+    sessionStorage.removeItem(PAUSE);
+  } catch { return; }
+  anmeldeInfo("Du warst eine Stunde nicht aktiv. Zur Sicherheit haben wir dich abgemeldet. Was nicht gespeichert war, gib bitte noch einmal ein.");
 }
 
 // ------------------------------------------------------------------ Stammdaten

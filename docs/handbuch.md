@@ -201,7 +201,9 @@ delete from public.zustaendigkeit where user_id = 'USER-UID';
 ### Angemeldet bleiben
 
 Wer arbeitet, bleibt angemeldet: Das Programm erneuert die Anmeldung im Hintergrund (`app/api.js`). Nach **einer Stunde
-ohne Eingabe** meldet es sich selbst ab, denn es zeigt Personaldaten. Was noch nicht gespeichert war, geht dabei verloren.
+ohne Eingabe** meldet es sich selbst ab, denn es zeigt Personaldaten. Fünf Minuten vorher fragt es „Bist du noch da?“.
+Was noch nicht gespeichert war, geht beim Abmelden verloren. Danach lädt die Seite neu, damit die nächste Person nichts
+von der vorigen sieht. Wer in einem zweiten Tab arbeitet, bleibt überall angemeldet.
 Als Eingabe zählen Tippen, Klicken, Berühren und Scrollen. Die Dauer steht in `app/untaetig.js` (`UNTAETIG_MS`).
 Wer den Tab schließt, ist wie bisher abgemeldet. Ist das Internet kurz weg, bleibt die Anmeldung bestehen.
 

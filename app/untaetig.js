@@ -1,6 +1,7 @@
 // Abmelden nach einer Stunde ohne Eingabe: Das Programm zeigt Personaldaten, und die Anmeldung erneuert sich sonst
 // immer weiter (api.js). Zählt Tippen, Klicken, Berühren und Scrollen, auch über das Neuladen der Seite hinweg.
 export const UNTAETIG_MS = 60 * 60 * 1000;
+const WARNUNG_MS = 5 * 60 * 1000;   // so lange vorher fragt das Programm nach
 const SPEICHER = "staff-solutions-aktiv";
 const MERKEN_MS = 10 * 1000;   // höchstens so oft in den Speicher schreiben
 
@@ -21,29 +22,53 @@ export function untaetig(jetzt = Date.now()) {
   return jetzt - zuletzt >= UNTAETIG_MS;
 }
 
-// Neue Anmeldung oder abgemeldet: Die Zeit beginnt von vorne (api.js)
+// Neu angemeldet oder selbst abgemeldet: Die Zeit beginnt von vorne (api.js)
 export function aktivVergessen() {
   zuletzt = null;
   gemerkt = 0;
   try { sessionStorage.removeItem(SPEICHER); } catch { /* nichts gespeichert */ }
 }
 
-// angemeldet(): Gibt es eine Sitzung? beenden(): abmelden und die Anmeldung zeigen
-export function untaetigEinrichten({ angemeldet, beenden }) {
-  const pruefen = () => {
-    if (!angemeldet() || !untaetig()) return false;
+// aktiv(): Ist jemand angemeldet oder sind noch Daten zu sehen? person(): Kennung der angemeldeten Person
+// beenden(): abmelden und die Anmeldung zeigen
+export function untaetigEinrichten({ aktiv, person, beenden }) {
+  const dialog = document.querySelector("#pause-dialog");
+  let zuEnde = false;
+
+  // Dieselbe Person in einem zweiten Tab: Wer dort arbeitet, wird auch hier nicht abgemeldet
+  const kanal = typeof BroadcastChannel === "function" ? new BroadcastChannel(SPEICHER) : null;
+  let gesendet = 0;
+  kanal?.addEventListener("message", (e) => {
+    if (!e.data || e.data !== person() || zuEnde || untaetig()) return;
     aktivMerken();
-    beenden();
-    return true;
+    if (dialog.open) dialog.close();
+  });
+
+  const pruefen = () => {
+    if (zuEnde || !aktiv()) return false;
+    if (untaetig()) {
+      zuEnde = true;   // danach lädt die Seite neu
+      if (dialog.open) dialog.close();
+      beenden();
+      return true;
+    }
+    if (untaetig(Date.now() + WARNUNG_MS)) { if (!dialog.open) dialog.showModal(); }
+    else if (dialog.open) dialog.close();
+    return false;
   };
+
   for (const art of ["pointerdown", "keydown", "input", "wheel", "touchmove"]) {
     document.addEventListener(art, (e) => {
+      if (!aktiv()) return;
       // Der erste Klick nach der Pause (z. B. nach dem Aufklappen des Laptops) löst nichts mehr aus
       if (pruefen()) { if (art === "keydown") e.preventDefault(); e.stopImmediatePropagation(); return; }
       aktivMerken();
+      const jetzt = Date.now();
+      if (kanal && person() && Math.abs(jetzt - gesendet) >= MERKEN_MS) { gesendet = jetzt; kanal.postMessage(person()); }
     }, { capture: true, passive: art !== "keydown" });
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pruefen(); });
+  window.addEventListener("focus", pruefen);
   setInterval(pruefen, 30 * 1000);
   pruefen();   // Seite nach langer Pause neu geladen
 }

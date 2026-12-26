@@ -52,6 +52,8 @@ async function beschaeftigt(knopf, text, arbeit) {
   }
 }
 
+export const anmeldeInfo = (text) => fehlerZeigen("#anmelde-info", text);
+
 function anmeldungLeeren() {
   anmeldeFehler("");
   fehlerZeigen("#anmelde-info", "");
