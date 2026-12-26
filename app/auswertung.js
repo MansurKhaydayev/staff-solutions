@@ -111,8 +111,8 @@ function zeichnen(stand, heute) {
 
 // Solange es keine Austritte gibt, erklärt ein Satz, warum Fluktuation leer ist (auch auf der Startseite)
 export const hinweisOhneAustritte = (zeilen) => (zeilen.some((z) => z.austritt) ? ""
-  : `<p class="start-hinweis" role="note"><strong>Hinweis:</strong> Austritte kann die App noch nicht
-      erfassen. Austritte, Fluktuation und Frühfluktuation zeigen deshalb 0 bzw. „–“, bis das Austritt-Modul fertig ist.</p>`);
+  : `<p class="start-hinweis" role="note"><strong>Hinweis:</strong> Es ist noch kein Austritt erfasst.
+      Austritte und Fluktuation stehen deshalb auf 0.</p>`);
 
 export const kachel = (titel, wert, zusatz = "", art = "") =>
   `<div class="kachel ${art}"><div class="kachel-titel">${text(titel)}</div>` +

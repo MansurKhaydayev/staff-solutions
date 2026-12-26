@@ -26,8 +26,9 @@ const RECHTE = {
 };
 
 // Simulierte Datenbank: darf = Recht „Analyse herunterladen“
-function abhFuer(rolle, { darf = true } = {}) {
+function abhFuer(rolle, { darf = true, ohneAustritte = false } = {}) {
   const b = belegschaft();
+  if (ohneAustritte) b.zeilen.forEach((z) => { z.austritt = null; });
   b.zeilen[0].nachname = "Yılmaz";
   const aufrufe = [];
   const abh = {
@@ -108,4 +109,11 @@ test("Studioleitung mit Recht: nur eigenes Studio, kein Brutto, keine Befristung
   assert.ok(!t.includes("Befristung endet"));
   assert.ok(!t.includes("Vollzeitäquivalente"));
   assert.ok(!aufrufe.includes("entgelt"));
+});
+
+test("noch kein Austritt erfasst: der Hinweis im PDF behauptet nicht, dass das nicht geht", async () => {
+  const { abh } = abhFuer("geschaeftsfuehrung", { ohneAustritte: true });
+  const a = await bearbeiten({ token: "gut", daten: { jahr: 2026, monat: 11 } }, abh);
+  const t = (await pdfText(a.pdf)).join(" ").replace(/\s+/g, " ");
+  assert.ok(t.includes("Es ist noch kein Austritt erfasst. Austritte und Fluktuation stehen deshalb auf 0."));
 });

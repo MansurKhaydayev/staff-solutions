@@ -249,7 +249,7 @@ const kachel = (p, titel) => p.$$eval("main:not([hidden]) .kachel", (ks, t) => {
     const v = await neueSeite(browser, leer, { rpc: rpcFuer(leer) });
     await anmelden(v, "verw@demo.invalid");
     await v.waitForSelector("#t-kern");
-    pruefe(await v.$eval(".start-hinweis", (e) => e.textContent.includes("Austritte kann die App noch nicht")),
+    pruefe(await v.$eval(".start-hinweis", (e) => e.textContent.replace(/\s+/g, " ").includes("Es ist noch kein Austritt erfasst. Austritte und Fluktuation stehen deshalb auf 0.")),
       "ohne Austritte erklärt ein Hinweis, warum die Fluktuation leer ist");
     pruefe(await kachel(v, "Fluktuation") === "0,0 %", "Fluktuation ohne Austritte 0,0 %");
 
