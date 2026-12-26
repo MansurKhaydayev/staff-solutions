@@ -1,6 +1,6 @@
 import * as api from "./api.js";
 import { fristende, datumAT, euro } from "./fristen.js";
-import { dienstzettelPruefen, heuteIso, tageVersetzt } from "./pruefungen.js";
+import { dienstzettelPruefen, heuteIso, normalisiert, tageVersetzt } from "./pruefungen.js";
 import { einstellungenZeigen } from "./einstellungen.js";
 import { akteZeigen, akteVergessen } from "./akte.js";
 import { offenePunkteZeigen } from "./offene_punkte.js";
@@ -14,7 +14,7 @@ import { avatarFarbe, tagesgruss, text } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
 import { fehlerzeilenAnlegen, feldMeldungSetzen } from "./feldfehler.js";
 import { sucheEinrichten, normalisieren } from "./suche.js";
-import { csvAus, exportDateiname } from "./export.js";
+import { csvAus, exportDateiname, telefonText } from "./export.js";
 import { passwortAendernEinrichten, passwortDialogBeenden } from "./passwort_aendern.js";
 import { anmeldeFehler, demoVorbereiten, linkAusAdresse, passwoerterLeeren, zugangEinrichten, zugangZeigen } from "./zugang.js";
 
@@ -45,6 +45,7 @@ let absendenVersucht = false;
 // ------------------------------------------------------------------ Start
 
 document.addEventListener("DOMContentLoaded", () => {
+  if (api.angemeldet()) warteansicht("Wird geladen …");   // bei langsamem Netz keine leere Seite
   // Ein Link aus einer Mail hat Vorrang: ein noch laufender Start darf ihn nicht überdecken
   zugangEinrichten({ start, abmelden, anmeldungZeigen: () => { startLauf++; personVergessen(); ansicht("anmeldung"); } });
   $("#abmelden").addEventListener("click", abmelden);
@@ -68,12 +69,14 @@ document.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("submit", speichern);
   $("#liste-export").addEventListener("click", listeExportieren);
   $("#naechster").addEventListener("click", neuesFormular);
+  document.querySelector('[data-ziel="erfassen"]').addEventListener("click", formularBereit);   // auch wenn die Seite schon offen ist
 
   // Enter in Such- und Auswahlfeldern lädt die Seite nicht neu (onsubmit im HTML sperrt die Sicherheitsregel)
   for (const id of ["#filter", "#aw-steuerung", "#organigramm-filter"]) $(id).addEventListener("submit", (e) => e.preventDefault());
   const filter = $("#filter");
   filter.addEventListener("input", listeZeigen);
-  filter.addEventListener("change", listeZeigen);
+  // Das Suchfeld meldet beim Verlassen noch einmal „change“: Neu zeichnen nähme dem Klick auf einen Namen sein Ziel weg
+  filter.addEventListener("change", (e) => { if (e.target.name !== "suche") listeZeigen(); });
 
   window.addEventListener("hashchange", () => {
     if (linkAusAdresse()) return;
@@ -89,6 +92,11 @@ async function start(vorbereitet = false) {
   const lauf = ++startLauf;
   const ueberholt = () => lauf !== startLauf;
   if (!api.angemeldet()) return ansicht("anmeldung");
+  // Von der vorigen Person liegt noch etwas in der Seite (Akte, halb ausgefüllte Formulare, laufende Anfragen):
+  // neu laden. Meldet sich nach einer abgelaufenen Sitzung dieselbe Person wieder an, bleiben ihre Eingaben.
+  const id = api.benutzer()?.id;
+  if (person && (person.weg || person.id !== id)) return frischLaden("Wird geladen …");
+  person = { id, weg: false };
   try {
     const demoBis = await demoEnde();
     if (ueberholt()) return;
@@ -136,7 +144,20 @@ function demoHinweisZeigen(bis) {
   el.textContent = `Demo bis ${bis.toLocaleDateString("de-AT")} · noch ${tage === 1 ? "1 Tag" : `${tage} Tage`}`;
 }
 
+// Solange weder Anmeldung noch Programm zu sehen sind, sagt eine Zeile, was gerade passiert
+function warteansicht(hinweis) {
+  $("#ansicht-anmeldung").hidden = true;
+  $("#ansicht-programm").hidden = true;
+  $("#warteansicht")?.remove();
+  const el = document.createElement("main");
+  el.id = "warteansicht";
+  el.className = "seite";
+  el.innerHTML = `<p class="leer-zustand" role="status">${text(hinweis)}</p>`;
+  document.body.append(el);
+}
+
 function ansicht(name) {
+  $("#warteansicht")?.remove();
   $("#ansicht-anmeldung").hidden = name !== "anmeldung";
   $("#ansicht-programm").hidden = name !== "programm";
   if (name !== "anmeldung") return;
@@ -146,7 +167,19 @@ function ansicht(name) {
 
 // ------------------------------------------------------------------ Abmelden (Anmelden: zugang.js)
 
-// Die nächste Person sieht nichts von der vorigen (Liste, Export, Suche)
+let person = null;   // { id, weg }: für wen das Programm geladen ist; weg = hat sich abgemeldet
+
+// Seite neu laden, damit von der vorigen Person nichts übrig bleibt. Die Formulare vorher leeren, weil manche Browser
+// Eingaben beim Neuladen wiederherstellen; ohne #… in der Adresse geht es auf der Startseite weiter.
+function frischLaden(hinweis) {
+  startLauf++;
+  warteansicht(hinweis);
+  for (const f of document.forms) f.reset();
+  history.replaceState(null, "", location.pathname + location.search);
+  location.reload();
+}
+
+// Solange die Anmeldung zu sehen ist: Liste, Export und Suche der vorigen Person sind weg
 function personVergessen() {
   stand.liste = [];
   stand.angezeigt = null;
@@ -154,11 +187,22 @@ function personVergessen() {
   sucheZuruecksetzen();
 }
 
+// Das Programm verschwindet sofort, auch wenn der Server langsam antwortet. Nach höchstens 4 Sekunden geht es weiter.
 async function abmelden() {
-  await api.abmelden().catch(() => {});
+  startLauf++;
+  warteansicht("Du wirst abgemeldet …");
+  const ohneNetz = await Promise.race([
+    api.abmelden().then(() => false, (fehler) => fehler.status === 0),
+    new Promise((weiter) => setTimeout(weiter, 4000, false)),
+  ]);
+  try { sessionStorage.clear(); } catch { /* ohne Browser-Speicher ist nichts gemerkt */ }
+  if (!ohneNetz) return frischLaden("Du wirst abgemeldet …");
+  // Ohne Verbindung ließe sich die Seite nicht neu laden: Das holt start() bei der nächsten Anmeldung nach
+  if (person) person.weg = true;
+  for (const f of document.forms) f.reset();
   personVergessen();
   passwoerterLeeren();
-  location.hash = "";
+  history.replaceState(null, "", location.pathname + location.search);
   ansicht("anmeldung");
 }
 
@@ -270,8 +314,12 @@ function rolleText(rolle) {
 }
 
 function funktionenFuellen() {
-  $('select[name="funktion"]').innerHTML = '<option value="">Bitte wählen</option>' +
+  const select = $('select[name="funktion"]');
+  const vorher = select.value;
+  select.innerHTML = '<option value="">Bitte wählen</option>' +
     stand.erfassbareFunktionen.map((f) => `<option value="${f.id}">${text(f.name)}</option>`).join("");
+  // Nach einer Änderung in den Einstellungen wird neu gefüllt: die Wahl im angefangenen Dienstzettel bleibt
+  if (stand.erfassbareFunktionen.some((f) => f.id === vorher)) select.value = vorher;
 }
 
 // Arbeitsorte passend zur gewählten Funktion (Funktionen der Zentrale nur in der Zentrale und umgekehrt)
@@ -317,6 +365,8 @@ function seiteZeigen() {
     else a.removeAttribute("aria-current");
   });
   if (ziel === "akte") akteZeigen(stand, rest[0], rest[1]);
+  else akteVergessen();
+  if (ziel === "erfassen") formularBereit();
   if (ziel === "mappe") mappeZeigen(stand, rest[0]);
   if (ziel === "unterschreiben") arbeitgeberZeigen(stand);
   if (ziel === "offen") offenePunkteZeigen(stand);
@@ -480,8 +530,8 @@ async function speichern(ereignis) {
     p_telefon: w.telefon.trim(),
     p_email: w.email.trim(),
     p_staatsangehoerigkeit: w.staatsangehoerigkeit.trim(),
-    p_iban: w.iban,
-    p_sv_nummer: w.svNachreichen ? null : leerZuNull(w.svNummer),
+    p_iban: normalisiert("iban", w.iban),
+    p_sv_nummer: w.svNachreichen ? null : leerZuNull(normalisiert("sv_nummer", w.svNummer)),
     p_sv_nummer_nachreichen: w.svNachreichen,
     p_bic: leerZuNull(w.bic),
     p_sonderzahlung: w.sonderzahlung,
@@ -494,7 +544,8 @@ async function speichern(ereignis) {
   knopf.textContent = "Wird gespeichert …";
   try {
     const dvId = await api.funktion("dienstzettel_erfassen", parameter);
-    const [dv] = await api.lesen("dienstverhaeltnis", `select=befristet_bis&id=eq.${dvId}`);
+    // Nur für den Satz in der Bestätigung: Klappt das Nachlesen nicht, ist der Dienstzettel trotzdem gespeichert
+    const [dv] = await api.lesen("dienstverhaeltnis", `select=befristet_bis&id=eq.${dvId}`).catch(() => []);
     const studio = stand.standorte.find((s) => s.id === parameter.p_standort_id);
     $("#gespeichert-text").textContent =
       `${parameter.p_vorname} ${parameter.p_nachname} ist ab ${datumAT(parameter.p_eintritt)} ` +
@@ -514,6 +565,11 @@ async function speichern(ereignis) {
   }
 }
 
+// „Neuer Mitarbeiter“ nach einem gespeicherten Dienstzettel: leeres Formular statt der alten Bestätigung
+function formularBereit() {
+  if (!$("#gespeichert").hidden) neuesFormular();
+}
+
 function neuesFormular() {
   const form = $("#dienstzettel");
   form.reset();
@@ -529,8 +585,11 @@ function neuesFormular() {
 // ------------------------------------------------------------------ Mitarbeiterliste
 
 function filterFuellen() {
-  $('#filter select[name="standort"]').innerHTML = '<option value="">Alle</option>' +
+  const select = $('#filter select[name="standort"]');
+  const vorher = select.value;
+  select.innerHTML = '<option value="">Alle</option>' +
     stand.standorte.map((s) => `<option value="${s.id}">${text(s.vertragsbezeichnung || s.name)}</option>`).join("");
+  if (stand.standorte.some((s) => s.id === vorher)) select.value = vorher;
 }
 
 // Verzeichnis und Status laden (für Liste und Suche)
@@ -555,7 +614,6 @@ async function verzeichnisLaden() {
 }
 
 async function listeLaden() {
-  akteVergessen();
   stand.angezeigt = null;   // bis die neue Liste da ist, gibt es keinen Export
   $("#liste-export").disabled = true;
   try {
@@ -714,8 +772,7 @@ function exportSpalten() {
     ] : []),
     { titel: "Austritt", wert: (d) => datum(d.austritt) },
     ...(r.sieht_kontakt ? [
-      // „+43 …“ würde der Formelschutz mit Hochkomma versehen; „0043 …“ bleibt lesbar und wird kein Zahlenwert
-      { titel: "Telefon", wert: (d) => (d.telefon ? `${d.telefon.trim().replace(/^\+/, "00")}` : "") },
+      { titel: "Telefon", wert: (d) => telefonText(d.telefon) },
       { titel: "E-Mail", wert: (d) => d.email },
     ] : []),
   ];
