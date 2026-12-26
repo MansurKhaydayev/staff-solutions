@@ -170,7 +170,8 @@ export function betriebszugehoerigkeit(zeilen, heute) {
   return aktiv.reduce((s, z) => s + tageZwischen(z.eintritt, heute), 0) / aktiv.length / 365.25;
 }
 
-// Monatliches Brutto laut Dienstzettel: je aktivem Dienstverhältnis der heute gültige, nicht stornierte Betrag
+// Monatliches Brutto laut Dienstzettel: je aktivem Dienstverhältnis der heute gültige, nicht stornierte Betrag.
+// Ist das Brutto noch offen, zählt die Person nicht als „mit Betrag“.
 export function personalkosten(entgelt, zeilen, heute) {
   const aktiv = new Set(zeilen.filter((z) => imDienst(z, heute)).map((z) => z.dienstverhaeltnis_id));
   const gueltig = new Map();
@@ -179,5 +180,6 @@ export function personalkosten(entgelt, zeilen, heute) {
     const bisher = gueltig.get(e.dienstverhaeltnis_id);
     if (!bisher || e.gueltig_ab > bisher.gueltig_ab) gueltig.set(e.dienstverhaeltnis_id, e);
   }
-  return { summe: [...gueltig.values()].reduce((s, e) => s + Number(e.brutto), 0), anzahl: gueltig.size };
+  const betraege = [...gueltig.values()].filter((e) => e.brutto !== null && e.brutto !== undefined);
+  return { summe: betraege.reduce((s, e) => s + Number(e.brutto), 0), anzahl: betraege.length };
 }

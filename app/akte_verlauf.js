@@ -1,7 +1,7 @@
 // Reiter „Anstellung & Verlauf“: alle Stände mit gültig ab, Stundenanpassung eintragen, Storno.
 import * as api from "./api.js";
 import { stundenanpassungPruefen } from "./pruefungen.js";
-import { $, text, ART, stunden, geld, datum } from "./hilfen.js";
+import { $, text, ART, stunden, geld, datum, einmal } from "./hilfen.js";
 import { hochladenDialog } from "./akte_dokumente.js";
 import { randHinweis } from "./reiter.js";
 import { fehlerzeilenBeobachten, feldMeldungSetzen } from "./feldfehler.js";
@@ -13,6 +13,7 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
     api.lesen("vertragsstand", `select=*&dienstverhaeltnis_id=eq.${dv}&order=gueltig_ab`),
     r.entgelt ? api.lesen("entgelt", `select=*&dienstverhaeltnis_id=eq.${dv}&order=gueltig_ab`) : Promise.resolve([]),
   ]);
+  if (!ziel.isConnected) return;  // inzwischen eine andere Akte oder ein anderer Reiter
   const entgeltZu = (s) => entgelte.find((e) => e.vertragsstand_id === s.id);
   const ohneNachweis = new Set(kopf.nachweis_fehlt || []);
 
@@ -67,7 +68,7 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
   ziel.querySelectorAll("button[data-nachweis-stand]").forEach((k) => k.addEventListener("click", async () => {
     const [dok] = await api.lesen("dokument",
       `select=id,kategorie,bezeichnung&vertragsstand_id=eq.${k.dataset.nachweisStand}&datei_pfad=is.null&ersetzt_durch=is.null`);
-    if (!dok) return;
+    if (!dok || !ziel.isConnected) return;
     hochladenDialog($("#anpassung-bereich"), { kategorie: dok.kategorie, bezeichnung: dok.bezeichnung, dokumentId: dok.id },
       kopf, stand, neuLaden);
   }));
@@ -185,12 +186,14 @@ function stornoZeigen(bereich, standId, s, neuLaden) {
     e.preventDefault();
     const grund = form.elements.grund.value.trim();
     if (!grund) { form.querySelector(".fehler").textContent = "Bitte einen Grund angeben."; return; }
-    try {
-      await api.funktion("stand_stornieren", { p_vertragsstand_id: standId, p_grund: grund });
-      await neuLaden();
-    } catch (fehler) {
-      form.querySelector(".fehler").textContent = fehler.message;
-    }
+    await einmal(form.querySelector("button[type=submit]"), async () => {
+      try {
+        await api.funktion("stand_stornieren", { p_vertragsstand_id: standId, p_grund: grund });
+        await neuLaden();
+      } catch (fehler) {
+        form.querySelector(".fehler").textContent = fehler.message;
+      }
+    });
   });
   form.elements.grund.focus();
 }

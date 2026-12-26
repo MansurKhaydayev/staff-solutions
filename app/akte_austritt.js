@@ -200,8 +200,8 @@ async function formular(dialog, modus, k, aktuell, neuLaden) {
       }
     }
     dialog.innerHTML = "";
-    await neuLaden();
-    if (hinweis) { const h = document.querySelector("#austritt-hinweis"); if (h) h.textContent = hinweis; }
+    const zuSehen = await neuLaden();
+    if (hinweis && zuSehen) { const h = document.querySelector("#austritt-hinweis"); if (h) h.textContent = hinweis; }
   });
   (e.tag && mitDatum ? e.tag : form.querySelector("input, select"))?.focus();
 }

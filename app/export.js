@@ -9,6 +9,10 @@ export function csvZelle(wert) {
   return /[;"\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
 
+// Telefonnummer: „+43 …“ würde der Formelschutz mit Hochkomma versehen, darum „0043 …“. Besteht sie nur aus Ziffern,
+// macht Excel eine Zahl daraus und die führenden Nullen sind weg; ein Leerzeichen nach der Vorwahl verhindert das.
+export const telefonText = (nummer) => String(nummer ?? "").trim().replace(/^\+/, "00").replace(/^(0\d{3})(?=\d+$)/, "$1 ");
+
 // spalten = [{ titel, wert: (zeile) => … }]
 export function csvAus(spalten, zeilen) {
   const zeile = (werte) => `${werte.map(csvZelle).join(";")}\r\n`;
