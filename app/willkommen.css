@@ -7,9 +7,6 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-seite { overflow-x: hidden; }
 .v-seite main { display: block; overflow-x: clip; }   /* schräg gestellte Bilder machen die Seite nicht breiter */
 
-.v-sprung { position: absolute; left: -999px; top: .5rem; z-index: 100; background: var(--feld); padding: .5rem 1rem; border-radius: 999px; }
-.v-sprung:focus { left: .5rem; }
-
 /* ---------- Leiste oben ---------- */
 .v-leiste {
   position: sticky; top: .75rem; z-index: 20;

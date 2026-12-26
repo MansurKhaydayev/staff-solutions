@@ -299,6 +299,12 @@ const darfOrganigramm = () => Boolean(stand.recht.reichweite);
 // Einstellungen: wer verwaltet, oder wer das Recht „Analyse herunterladen“ vergeben darf (sieht dann nur diesen Teil)
 const einstellungenErlaubt = () => Boolean(stand.recht.darf_verwalten || stand.recht.vergibt_analyse_export);
 
+// Titel im Browser-Reiter je Seite (nie Personennamen: Reiter und Verlauf sieht auch, wer daneben steht)
+const SEITENTITEL = { start: "Startseite", auswertung: "Auswertung", erfassen: "Dienstzettel erfassen", mitarbeiter: "Mitarbeiter",
+  organigramm: "Organigramm", offen: "Offene Punkte", unterschreiben: "Zu unterschreiben", akte: "Personalakte",
+  mappe: "Unterschriftsmappe", einstellungen: "Einstellungen" };
+let offeneSeite = null;   // zuletzt gezeigte Seite, bei Akte und Mappe mit der Person
+
 function seiteZeigen() {
   const [teil, ...rest] = (location.hash.replace("#", "") || "start").split("/");
   let ziel = teil;
@@ -316,8 +322,9 @@ function seiteZeigen() {
     if (a.dataset.ziel === navZiel) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  if (ziel === "akte") akteZeigen(stand, rest[0], rest[1]);
-  if (ziel === "mappe") mappeZeigen(stand, rest[0]);
+  let geladen = null;
+  if (ziel === "akte") geladen = akteZeigen(stand, rest[0], rest[1]);
+  if (ziel === "mappe") geladen = mappeZeigen(stand, rest[0]);
   if (ziel === "unterschreiben") arbeitgeberZeigen(stand);
   if (ziel === "offen") offenePunkteZeigen(stand);
   if (ziel === "organigramm") organigrammZeigen(stand, verzeichnisLaden);
@@ -325,6 +332,28 @@ function seiteZeigen() {
   if (ziel === "start") startseiteZeigen(stand, { offenePunkte: darfOffenePunkte() });
   if (ziel === "auswertung") auswertungZeigen(stand);
   if (ziel === "einstellungen") einstellungenZeigen(stand, async () => { await stammdatenLaden(); });
+
+  // Vorleseprogramme: Seitentitel, und nach einem Seitenwechsel steht der Fokus auf der Überschrift.
+  // Nicht beim ersten Laden, nicht beim Reiterwechsel in derselben Akte und nicht, wenn inzwischen etwas anderes gewählt wurde.
+  document.title = `${SEITENTITEL[ziel]} · Staff-Solutions`;
+  const zurUeberschrift = (optionen) => {
+    const titel = $(`#seite-${ziel} h1`);
+    if (!titel) return;
+    titel.tabIndex = -1;
+    titel.focus(optionen);
+  };
+  // Die Adresse wählt die Seite: Der Sprunglink darf sie nicht ändern
+  $("#sprung-inhalt").onclick = (e) => { e.preventDefault(); zurUeberschrift(); };
+  const seite = ziel === "akte" || ziel === "mappe" ? `${ziel}/${rest[0]}` : ziel;
+  const gewechselt = offeneSeite !== null && offeneSeite !== seite;
+  offeneSeite = seite;
+  if (!gewechselt) return;
+  const vorher = document.activeElement;
+  const fokus = () => {
+    if (offeneSeite === seite && [vorher, document.body].includes(document.activeElement)) zurUeberschrift({ preventScroll: true });
+  };
+  if (geladen) geladen.finally(fokus);   // Name und Überschrift kommen erst mit den Daten
+  else fokus();
 }
 
 // ------------------------------------------------------------------ Formular lesen und prüfen

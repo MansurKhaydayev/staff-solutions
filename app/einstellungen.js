@@ -100,7 +100,7 @@ async function austrittRegelnSpeichern(e) {
   const f = e.target.elements;
   const tage = Number(f.abmeldefrist_tage.value);
   const mail = f.buero_email.value.trim();
-  if (!Number.isInteger(tage) || tage < 1 || tage > 30 || f.abmeldefrist_tage.value === "") return meldung("Bitte 1 bis 30 Tage eingeben.", true);
+  if (!Number.isInteger(tage) || tage < 1 || tage > 7 || f.abmeldefrist_tage.value === "") return meldung("Bitte 1 bis 7 Tage eingeben.", true);
   if (mail && !mailGueltig(mail)) return meldung(MAIL_FEHLER, true);
   try {
     await api.aendern("organisation", `id=eq.${stand.organisation.id}`, { abmeldefrist_tage: tage, buero_email: mail || null });

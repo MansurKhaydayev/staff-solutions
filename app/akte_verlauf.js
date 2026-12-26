@@ -3,6 +3,7 @@ import * as api from "./api.js";
 import { stundenanpassungPruefen } from "./pruefungen.js";
 import { $, text, ART, stunden, geld, datum } from "./hilfen.js";
 import { hochladenDialog } from "./akte_dokumente.js";
+import { randHinweis } from "./reiter.js";
 import { fehlerzeilenBeobachten, feldMeldungSetzen } from "./feldfehler.js";
 
 export async function zeigen(ziel, kopf, stand, neuLaden) {
@@ -29,7 +30,7 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
   ziel.innerHTML = `
     ${r.zentrale ? '<div class="aktionen"><button type="button" class="knopf knopf-haupt" id="anpassung-oeffnen">Stundenanpassung eintragen</button></div>' : ""}
     <div id="anpassung-bereich"></div>
-    <div class="tabelle-rahmen">
+    <div class="tabelle-rahmen rand-hinweis">
       <table class="tabelle" id="verlauf-tabelle">
         <thead><tr>
           <th scope="col">Gültig ab</th><th scope="col">Beschäftigung</th>
@@ -55,6 +56,7 @@ export async function zeigen(ziel, kopf, stand, neuLaden) {
     </div>
     <div id="storno-bereich"></div>`;
 
+  randHinweis(ziel.querySelector(".rand-hinweis"));   // Knöpfe rechts: Verlauf am Rand, solange noch Spalten folgen
   if (!r.zentrale) return;
   const aktuell = staende.filter((s) => !s.storniert_am);
   const letzter = aktuell.at(-1);

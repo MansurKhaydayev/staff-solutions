@@ -90,7 +90,7 @@ export async function analysePdf(lib, b, schrift) {
   y -= 6;
   if (b.ohneAustritte) {
     y -= 16;
-    schreib("Hinweis: Austritte kann die App noch nicht erfassen. Austritte und Fluktuation bleiben bis zum Austritt-Modul bei 0.",
+    schreib("Hinweis: Es ist noch kein Austritt erfasst. Austritte und Fluktuation stehen deshalb auf 0.",
       RAND, y, { groesse: 8, farbe: F.aus });
   }
 

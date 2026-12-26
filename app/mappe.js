@@ -67,17 +67,19 @@ function schrittZeigen(stand, m, index, dvId) {
   const onboarding = s.art === "onboarding";
   const zeile = (s.inhalt?.unterschrift_zeilen || []).find((z) => z.rolle === "mitarbeiter");
   const fristOffen = s.art === "dienstzettel" && m.frist?.verletzt;
+  const freiwillig = s.pflicht === false;
   const fehlend = s.art === "dienstvertrag" ? s.inhalt?.fehlend || [] : [];
   ziel().innerHTML = `
     <header class="mappe-kopf">
       <h1 class="seitentitel">Unterschriftsmappe: ${text(m.name)}</h1>
-      <p class="mappe-schritt">Schritt ${index + 1} von ${m.schritte.length}</p>
+      <p class="mappe-schritt">Schritt ${index + 1} von ${m.schritte.length}${freiwillig ? ' <span class="merkmal">freiwillig</span>' : ""}</p>
       ${fortschritt(m, index)}
     </header>
     ${blatt(s.inhalt)}
     ${fehlend.length ? `<p id="mappe-fehlt" class="fehler" role="alert">Im Vertrag fehlt: ${text(fehlendText(fehlend))}.
       Bitte zuerst in der Akte ergänzen (Tätigkeit: in den Einstellungen bei der Funktion), dann die Mappe neu öffnen.</p>` : ""}
     <section class="mappe-unterschrift" aria-label="Unterschrift">
+      ${freiwillig ? '<p class="hinweis" id="mappe-freiwillig">Diese Unterlage ist freiwillig. Du kannst sie auch ablehnen.</p>' : ""}
       <label class="ankreuzen"><input type="checkbox" id="mappe-gelesen"> Ich habe den Text gelesen und bin einverstanden.</label>
       <p class="mappe-ort">${text(m.ort)}, ${text(datum(heuteWien()))}</p>
       <div id="unterschrift-feld" class="unterschrift-feld"></div>
@@ -161,13 +163,18 @@ function schrittZeigen(stand, m, index, dvId) {
 
 function fertigZeigen(m, dvId) {
   const abgelehnt = m.schritte.filter((s) => s.status === "abgelehnt");
+  // Ist nicht bekannt, ob eine Unterlage Pflicht war, stehen beide Sätze da
+  const folgen = [
+    abgelehnt.some((s) => s.pflicht !== true) ? "Freiwillige Unterlagen sind damit erledigt." : "",
+    abgelehnt.some((s) => s.pflicht !== false) ? "Abgelehnte Pflichtunterlagen klärt das Personalbüro mit der Geschäftsführung." : "",
+  ].filter(Boolean).join(" ");
   ziel().innerHTML = `
     <section id="mappe-fertig" class="mappe-fertig">
       <h1 class="seitentitel">Unterschriftsmappe: ${text(m.name)}</h1>
       ${fortschritt(m, -1)}
       <p class="mappe-ergebnis">Fertig. Alle Unterlagen sind abgelegt.</p>
       ${abgelehnt.length ? `<p class="hinweis">Abgelehnt: ${abgelehnt.map((s) => text(s.titel || s.inhalt?.titel || "Unterlage")).join(", ")}.
-        Das Personalbüro klärt das mit der Geschäftsführung.</p>` : ""}
+        ${folgen}</p>` : ""}
       ${"uebergabe" in m ? uebergabeFrage(m.uebergabe) : ""}
       <p><a href="#akte/${text(dvId)}/dokumente" class="knopf knopf-haupt">Zur Akte</a></p>
     </section>`;
