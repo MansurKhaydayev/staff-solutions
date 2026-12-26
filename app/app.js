@@ -16,7 +16,8 @@ import { fehlerzeilenAnlegen, feldMeldungSetzen } from "./feldfehler.js";
 import { sucheEinrichten, normalisieren } from "./suche.js";
 import { csvAus, exportDateiname } from "./export.js";
 import { passwortAendernEinrichten, passwortDialogBeenden } from "./passwort_aendern.js";
-import { anmeldeFehler, demoVorbereiten, linkAusAdresse, passwoerterLeeren, zugangEinrichten, zugangZeigen } from "./zugang.js";
+import { untaetigEinrichten } from "./untaetig.js";
+import { anmeldeFehler, anmeldeInfo, demoVorbereiten, linkAusAdresse, passwoerterLeeren, zugangEinrichten, zugangZeigen } from "./zugang.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -79,16 +80,25 @@ document.addEventListener("DOMContentLoaded", () => {
     if (linkAusAdresse()) return;
     if (!$("#ansicht-programm").hidden) seiteZeigen();   // vor der Anmeldung gibt es keine Seiten
   });
+  // Auch wenn die Sitzung schon anders geendet hat: Solange Daten zu sehen sind, zählt die Zeit
+  untaetigEinrichten({ aktiv: () => api.angemeldet() || !$("#ansicht-programm").hidden, person: () => api.benutzer()?.id, beenden: wegenPauseAbmelden });
+  api.beiAbmeldungWoanders(() => (linkOffen() ? personVergessen() : allesLeeren(async () => {})));
+  pausenHinweis();
+  // „Zurück“ nach dem Abmelden: Der Browser könnte die alte Seite samt Daten aus dem Zwischenspeicher zeigen
+  window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
   if (!linkAusAdresse()) start();
 });
 
 let startLauf = 0;
+let gezeigtFuer;   // wessen Daten diese Seite schon gezeigt hat
 
 // vorbereitet = true: Die Demo-Firma wurde gerade angelegt (nicht noch einmal versuchen)
 async function start(vorbereitet = false) {
   const lauf = ++startLauf;
   const ueberholt = () => lauf !== startLauf;
   if (!api.angemeldet()) return ansicht("anmeldung");
+  // Jetzt jemand anderes, ohne dass abgemeldet wurde (z. B. Sitzung abgelaufen): Die Anmeldung übersteht das Neuladen
+  if (gezeigtFuer && gezeigtFuer !== api.benutzer()?.id) return neuLaden();
   try {
     const demoBis = await demoEnde();
     if (ueberholt()) return;
@@ -103,6 +113,7 @@ async function start(vorbereitet = false) {
     if (ueberholt()) return;
     stand.demoBis = demoBis;   // Startseite zeigt in Demos, wo man die Mappe ausprobieren kann
     demoHinweisZeigen(demoBis);
+    gezeigtFuer = api.benutzer()?.id;
     ansicht("programm");
     seiteZeigen();
   } catch (fehler) {
@@ -152,14 +163,65 @@ function personVergessen() {
   stand.angezeigt = null;
   stand.listeGeladenAm = 0;
   sucheZuruecksetzen();
+  document.querySelectorAll("#ansicht-programm form").forEach((f) => f.reset());
 }
 
-async function abmelden() {
-  await api.abmelden().catch(() => {});
+// Auf Wunsch abmelden: auf allen Geräten
+function abmelden() {
+  return allesLeeren(() => api.abmelden());
+}
+
+// Eine Stunde ohne Eingabe (untaetig.js): nur dieses Gerät abmelden und nach dem Neuladen sagen, warum
+const PAUSE = "staff-solutions-pause";
+const PAUSE_TEXT = "Du warst eine Stunde nicht aktiv, darum haben wir dich abgemeldet. Nicht Gespeichertes gib bitte noch einmal ein.";
+function wegenPauseAbmelden() {
+  return allesLeeren(() => api.abmelden("local"), true);
+}
+
+// Zuerst die Daten vom Bildschirm, dann beim Server abmelden, dann die Seite frisch laden: So bleibt nichts von der
+// vorigen Person in einem Formular oder im Speicher.
+async function allesLeeren(beimServer, pause = false) {
+  startLauf++;
   personVergessen();
   passwoerterLeeren();
-  location.hash = "";
   ansicht("anmeldung");
+  if (pause) anmeldeInfo(PAUSE_TEXT);
+  const karte = $(".anmelde-karte");
+  karte.inert = true;   // was man jetzt eintippt, ginge beim Neuladen verloren
+  // Höchstens 4 Sekunden warten: Hier im Browser ist man schon abgemeldet
+  await Promise.race([beimServer().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+  karte.inert = false;
+  if (linkOffen()) $("#neu-formular").hidden ? $("#bestaetigen-knopf").focus() : $("#neu-passwort").focus();
+  neuLadenSobaldErreichbar(pause);
+}
+
+// Ohne Internet käme beim Neuladen die Fehlerseite des Browsers. Darum zuerst nachsehen und sonst alle 5 Sekunden wieder.
+// Kommt inzwischen ein Link aus einer Mail (sein Schlüssel ginge verloren) oder meldet sich jemand an, entfällt es:
+// Bei einer anderen Person lädt start() die Seite neu.
+async function neuLadenSobaldErreichbar(pause) {
+  const erreichbar = await Promise.race([
+    fetch(location.pathname, { method: "HEAD", cache: "no-store" }).then(() => true, () => false),
+    new Promise((r) => setTimeout(r, 3000, false)),
+  ]);
+  if ($("#anmelde-formular").hidden || api.angemeldet()) return;
+  if (!erreichbar) return setTimeout(neuLadenSobaldErreichbar, 5000, pause);
+  if (pause) try { sessionStorage.setItem(PAUSE, "1"); } catch { /* dann ohne Hinweis */ }
+  neuLaden();
+}
+
+// Ist gerade ein Link aus einer Mail offen (neues Passwort oder E-Mail bestätigen)?
+const linkOffen = () => !$("#ansicht-anmeldung").hidden && !($("#neu-formular").hidden && $('[data-zugang="bestaetigen"]').hidden);
+
+function neuLaden() {
+  location.replace(location.pathname);
+}
+
+function pausenHinweis() {
+  try {
+    if (!sessionStorage.getItem(PAUSE)) return;
+    sessionStorage.removeItem(PAUSE);
+  } catch { return; }
+  setTimeout(() => anmeldeInfo(PAUSE_TEXT), 100);   // erst wenn die Anmeldung zu sehen ist, sonst wird es nicht vorgelesen
 }
 
 // ------------------------------------------------------------------ Stammdaten

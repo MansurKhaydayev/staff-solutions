@@ -1,6 +1,6 @@
 # Mail-Versand einrichten
 
-Stand: 23.12.2026. Diese Anleitung ist für Mansur. Du brauchst dafür kein Programmierwissen.
+Stand: 26.12.2026. Diese Anleitung ist für Mansur. Du brauchst dafür kein Programmierwissen.
 
 **Worum geht es?** Staff-Solutions kann zwei Mails verschicken: „Bestätige deine E-Mail-Adresse“ (Demo) und
 „Neues Passwort festlegen“ (alle Zugänge). Beides ist fertig gebaut, aber noch **ausgeschaltet**. Bis du es
@@ -11,33 +11,52 @@ nicht geht.
 Die Programme sind auf Englisch. Die Namen der Menüs stehen darum hier so, wie du sie dort siehst. Sie können sich
 mit der Zeit leicht ändern.
 
-**Stand 26.12.2026:** Der Versand soll später voraussichtlich über Proton Mail laufen statt über Brevo. Diese Anleitung und die
-Datenschutz-Texte beschreiben noch Brevo. Vor dem Einrichten muss Claude beides auf Proton umstellen.
-
 ## 1. Das brauchst du vorher
 
-1. **Gewerbe und Geschäftsadresse.** Der Mail-Dienst nimmt nur Unternehmen.
-2. **Ausgefülltes Impressum.** In `impressum.html` und `datenschutz.html` darf nichts mehr in [eckigen Klammern] stehen. Beide Seiten sind in jeder Mail verlinkt.
-3. **Eine eigene Domain**, zum Beispiel `deine-firma.at`. Von einer Gmail- oder GMX-Adresse geht es nicht zuverlässig.
-4. **Ein Konto bei Brevo** ([brevo.com](https://www.brevo.com/de/), Anbieter aus der EU).
-   1. Lege das Konto auf deine Firma an.
-   2. Schließe den Vertrag zur Auftragsverarbeitung ab und speichere ihn als PDF.
-   3. Trage deine Domain bei Brevo ein. Brevo zeigt dir Einträge, die du bei deinem Domain-Anbieter hinterlegst. Warte, bis Brevo die Domain als bestätigt anzeigt. Sonst landen die Mails im Spam.
-   4. Öffne **Settings → Transactional emails → Retention rules**. Stelle die Aufbewahrung der Protokolle auf **1 Monat** (kürzer geht nicht). Bei den Vorschauen der Mails wähle **Never store previews**.
-5. **Kläre das Link-Tracking, bevor du weitermachst.** Manche Mail-Dienste ersetzen jeden Link durch einen eigenen, um Klicks zu zählen. Damit funktionieren unsere Links nicht mehr, und der Dienst sieht den geheimen Schlüssel im Link.
-   - Laut einer Auskunft von Brevo im eigenen Forum (Juli 2024) lässt sich das für diese Mails **nur auf Anfrage und nur bei Enterprise-Kunden** ganz abschalten.
-   - Schreib darum zuerst dem Brevo-Support: „Kann ich das Link-Tracking für Transaktions-Mails über SMTP in meinem Tarif ganz abschalten?“
-   - Lautet die Antwort Nein, nimm **einen anderen Dienst** aus der EU. Alle weiteren Schritte bleiben gleich, nur die Zugangsdaten und die Datenschutz-Texte ändern sich. Sag Claude vorher Bescheid.
+1. **Gewerbe und Geschäftsadresse.** Das Gewerbe muss angemeldet sein, bevor du Staff-Solutions geschäftlich anbietest, nicht erst wegen der Mails. Ob schon eine kostenlose Demo für Interessenten als Anbieten zählt, klär vorher mit der WKO.
+   - Name und Standort des Gewerbes müssen auf der Website stehen und sicherheitshalber auch in den Mails selbst (§ 63 Gewerbeordnung). Sag Claude, sobald es die Adresse gibt. Dann kommt die Zeile in beide Mail-Vorlagen, bevor du sie bei Supabase einfügst.
+2. **Ausgefülltes Impressum.** In `impressum.html` und `datenschutz.html` darf nichts mehr in [eckigen Klammern] stehen. Beide Seiten sind in jeder Mail verlinkt. Hast du keine UID-Nummer, wird die ganze Zeile gelöscht.
+3. **Einen bezahlten Tarif bei Proton Mail.** Versand über ein Programm (SMTP) geht laut Proton mit allen bezahlten Tarifen, aber nur mit einer Adresse der eigenen Domain.
+   - Achtung beim Tarif: **Mail Plus** ist ein Tarif für Privatpersonen. Mit dem Kauf erklärst du laut den Bedingungen von Proton (Punkt 9), dass du als Verbraucher handelst. Für ein Unternehmen ist **Mail Essentials** gedacht (6,99 US-Dollar pro Benutzer und Monat bei jährlicher Zahlung, Stand 25.12.2026).
+4. **Eine Antwort vom Proton-Support.** Proton nennt den Versand durch Webseiten und Programme ausdrücklich als Zweck, sagt aber nicht, wie viele Mails pro Stunde erlaubt sind. Schreib dem Support: „Ich möchte über SMTP Bestätigungs-Mails und Passwort-Links meiner Web-App an ihre Benutzer senden, am Anfang wenige pro Tag, höchstens 30 pro Stunde. Ist das mit meinem Tarif erlaubt, und welche Grenze gilt?“
+   - Lautet die Antwort Nein, sag Claude Bescheid. Dann nehmen wir einen anderen Dienst. Alle Schritte bei Supabase bleiben gleich.
+   - Schick dem Proton-Support nie Namen, E-Mail-Adressen oder Bildschirmfotos von Benutzern.
+
+### Domain bei Proton eintragen
+
+Die Domain staff-solutions.at bleibt bei checkdomain. Dort trägst du nur Einträge ein, die Proton dir anzeigt.
+
+1. Öffne bei Proton **Settings → All settings → Domain names** und klicke auf **Add domain**. Trage `staff-solutions.at` ein.
+2. Proton zeigt dir der Reihe nach diese Einträge. Übertrage sie bei checkdomain in die DNS-Einstellungen der Domain. Kopiere die Werte immer aus Proton, tippe sie nicht ab:
+
+   | Eintrag | Wofür |
+   |---|---|
+   | 1 × TXT (`protonmail-verification=…`) | zeigt, dass die Domain dir gehört |
+   | 2 × MX | Mails an deine Domain kommen bei Proton an |
+   | 1 × TXT (SPF) | Proton darf für deine Domain senden. Es darf nur **einen** SPF-Eintrag geben. |
+   | 3 × CNAME (DKIM) | jede Mail bekommt eine digitale Unterschrift |
+   | 1 × TXT (DMARC) | sagt anderen Anbietern, was mit gefälschten Mails passiert |
+
+   Gibt es bei checkdomain schon andere MX-Einträge, entferne sie erst, wenn die Adresse bei Proton angelegt ist. Einträge für die Webseite (A, AAAA, `www`) lässt du unverändert.
+3. Lege bei Proton zwei Adressen an: `office@staff-solutions.at` für dich und `noreply@staff-solutions.at` nur für die automatischen Mails.
+4. Warte, bis Proton bei allen Einträgen einen grünen Haken zeigt. Das kann bis zu einem Tag dauern. Sonst landen die Mails im Spam.
+
+### SMTP-Token holen
+
+1. Öffne bei Proton **Settings → All settings → IMAP/SMTP → SMTP tokens** und klicke auf **Generate token**.
+2. Als Name trägst du `Supabase` ein, als Adresse wählst du `noreply@staff-solutions.at`.
+3. Proton zeigt das Token **nur einmal**. Lass das Fenster offen, bis du es in Schritt 2 bei Supabase eingetragen hast.
+4. Gib das Token nur dort ein. Schick es niemandem und schreib es nicht in den Chat. Hat es doch jemand gesehen, lösche es bei Proton und erstelle ein neues.
 
 ## 2. Supabase einstellen
 
 Öffne [supabase.com/dashboard](https://supabase.com/dashboard) und dein Projekt. Links im Menü klickst du auf **Authentication**.
 
 1. **Mail-Dienst eintragen.** Öffne **Emails → SMTP Settings** und schalte den eigenen Versand (Custom SMTP) ein.
-   - Absender-Adresse: zum Beispiel `noreply@deine-firma.at`. Absender-Name: `Staff-Solutions`.
-   - Server (Host), Port, Benutzername und Passwort findest du bei Brevo im Bereich **SMTP & API**. Als Passwort gilt dort der **SMTP-Schlüssel**, nicht dein Brevo-Passwort.
-   - Gib den Schlüssel nur hier ein. Schick ihn niemandem und schreib ihn nicht in den Chat.
-2. **Adresse der App.** Öffne **URL Configuration**. Bei **Site URL** trägst du die Adresse der App ein, zum Beispiel `https://deine-firma.at`. **Ohne Schrägstrich am Ende.** Sonst stimmen die Links in den Mails nicht.
+   - Absender-Adresse (Sender email): `noreply@staff-solutions.at`. Absender-Name (Sender name): `Staff-Solutions`.
+   - Server (Host): `smtp.protonmail.ch`. Port: `587`.
+   - Benutzername: `noreply@staff-solutions.at`. Passwort: das **SMTP-Token**, nicht dein Proton-Passwort.
+2. **Adresse der App.** Öffne **URL Configuration**. Bei **Site URL** trägst du die Adresse der App ein, zum Beispiel `https://staff-solutions.at`. **Ohne Schrägstrich am Ende.** Sonst stimmen die Links in den Mails nicht.
 3. **Zwei Vorlagen einfügen.** Öffne **Emails** (Seite „Email Templates“). Lösche jeweils den vorhandenen Text ganz und füge den Inhalt der Datei ein:
 
    | Vorlage bei Supabase | Betreff | Datei |
@@ -54,13 +73,13 @@ Datenschutz-Texte beschreiben noch Brevo. Vor dem Einrichten muss Claude beides 
    - Gibt es eine Einstellung, die beim Ändern das **aktuelle Passwort** verlangt, lass sie aus. Sonst könnte niemand ein vergessenes Passwort zurücksetzen.
    - Speichern. Wer schon einen Zugang hat, kann sich weiter mit dem alten Passwort anmelden.
 5. **Info-Mail nach einer Änderung.** Bei den Vorlagen gibt es auch **Password changed**. Schalte sie ein und trage einen deutschen Text ein, zum Beispiel: „Dein Passwort für Staff-Solutions wurde geändert. Warst du das nicht, fordere sofort über ‚Passwort vergessen?‘ ein neues an.“
-6. **Höchstzahl der Mails.** Öffne **Rate Limits**. Nach dem Einschalten des eigenen Versands sind es 30 Mails pro Stunde. Für den Anfang reicht das. Die Demo erlaubt höchstens 50 neue Demos pro Tag.
+6. **Höchstzahl der Mails.** Öffne **Rate Limits**. Nach dem Einschalten des eigenen Versands sind es 30 Mails pro Stunde. Für den Anfang reicht das, erhöhe es nicht ohne Rücksprache mit Proton. Die Demo erlaubt höchstens 50 neue Demos pro Tag.
 
 ## 3. Datenschutz-Texte veröffentlichen
 
-Die Datenschutzerklärung muss den Mail-Dienst nennen, **bevor** die erste Mail hinausgeht. Sag Claude: „Veröffentliche die Datenschutz-Texte für Brevo.“ Die Texte stehen hier:
+Die Datenschutzerklärung muss den Mail-Dienst nennen, **bevor** die erste Mail hinausgeht. Sag Claude: „Veröffentliche die Datenschutz-Texte für Proton.“ Die Texte stehen hier:
 
-### Datenschutz-Texte für Brevo
+### Datenschutz-Texte für Proton
 
 In `app/datenschutz.html`, Abschnitt 4: „Speicherdauer“ ersetzen und davor einfügen:
 
@@ -73,14 +92,22 @@ In `app/datenschutz.html`, Abschnitt 4: „Speicherdauer“ ersetzen und davor e
 Abschnitt 5, am Ende:
 
 ```html
-<p><strong>Versand von E-Mails:</strong> E-Mails zur Bestätigung Ihrer Adresse und zum Zurücksetzen des Passworts versendet für uns Brevo (Sendinblue SAS, Frankreich) als Auftragsverarbeiter. Brevo erhält dafür Ihre E-Mail-Adresse, den Inhalt der E-Mail und technische Angaben zur Zustellung. Brevo speichert die Daten nach eigenen Angaben auf Servern in der Europäischen Union. Einzelne Dienstleister von Brevo können Daten auch in Ländern außerhalb der EU verarbeiten, etwa in den USA oder in Indien. Grundlage dafür sind ein Angemessenheitsbeschluss (Art. 45 DSGVO) oder Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Eine Kopie der Garantien erhalten Sie auf Anfrage.</p>
-<p>Wir versenden auf diesem Weg keine Werbung. Die Versandprotokolle werden nach einem Monat gelöscht, auch wenn Ihr Zugang schon früher gelöscht wurde.</p>
+<p><strong>Versand von E-Mails:</strong> E-Mails zur Bestätigung Ihrer Adresse und zum Zurücksetzen des Passworts versendet für uns Proton Mail (Proton AG, Schweiz) als Auftragsverarbeiter. Proton erhält dafür Ihre E-Mail-Adresse, den Inhalt der E-Mail und technische Angaben zur Zustellung. Die Server von Proton stehen nach dessen Angaben in der Schweiz, in Deutschland und in Norwegen. Für die Schweiz besteht ein Angemessenheitsbeschluss der Europäischen Kommission (Art. 45 DSGVO), in Norwegen gilt die DSGVO. Wenn wir den Support von Proton brauchen, können Angaben aus unserer Anfrage auch in anderen Ländern verarbeitet werden, etwa in den USA, in Nordmazedonien oder in Taiwan. Dafür sieht unser Vertrag mit Proton geeignete Garantien vor, zum Beispiel Standardvertragsklauseln (Art. 46 DSGVO).</p>
+<p>Wir versenden auf diesem Weg keine Werbung. Eine Kopie jeder gesendeten E-Mail liegt in unserem Postfach. Wir löschen diese Kopien und Meldungen über nicht zustellbare E-Mails mindestens einmal im Monat, auch wenn Ihr Zugang schon früher gelöscht wurde. In Sicherungskopien von Proton können sie danach noch bis zu 30 Tage enthalten sein.</p>
 ```
 
-Abschnitt 7, in der Liste der Empfänger: „Brevo (Versand von E-Mails)“ als Auftragsverarbeiter ergänzen.
+Abschnitt 7, neuer Punkt in der Liste der Empfänger:
+
+```html
+<li>Proton AG (Schweiz) als unser Auftragsverarbeiter für den Versand von E-Mails (siehe Abschnitt 5), auf Grundlage eines Vertrags nach Art. 28 DSGVO.</li>
+```
+
+**Vertrag zur Auftragsverarbeitung:** Er ist laut Proton Teil der Nutzungsbedingungen und gilt für Unternehmen und Organisationen. Du musst nichts extra unterschreiben. Nimm einen Unternehmenstarif: Bei einem Tarif für Privatpersonen ist unsicher, ob der Vertrag für dich gilt. Speichere beides am Tag des Kaufs als PDF: [Vertrag](https://proton.me/legal/dpa) und [Nutzungsbedingungen](https://proton.me/legal/terms).
+
+**Einmal im Monat aufräumen:** Proton löscht den Ordner „Gesendet“ nicht von selbst. Trag dir einen Termin in den Kalender ein. Lösche alle Mails von `noreply@staff-solutions.at` in „Gesendet“ und alle Mails an diese Adresse im Posteingang (zum Beispiel „nicht zustellbar“). Leere danach den Papierkorb. Das haben wir in der Datenschutzerklärung versprochen.
 
 Bei einem anderen Dienst müssen Anbieter, Land, Speicherort und Fristen angepasst werden (Rolle `recht-datenschutz`).
-Nutzen schon Kundenfirmen das Programm, muss der Mail-Dienst vorher auch in deren Vertrag zur Auftragsverarbeitung stehen.
+Nutzen schon Kundenfirmen das Programm, muss Proton vorher als Unterauftragsverarbeiter in deren Vertrag stehen. Gibt es den Vertrag schon, informiere die Firmen rechtzeitig vorher, damit sie widersprechen können.
 
 ## 4. Einschalten
 
@@ -98,7 +125,7 @@ Nimm eine echte Adresse, auf die du zugreifen kannst und mit der es noch keinen 
 
 1. Lege auf der Startseite eine Demo an. Es erscheint „Schau in dein Postfach“.
 2. Die Mail kommt nach ein paar Minuten an, nicht im Spam-Ordner. Absender und Betreff stimmen.
-3. **Prüfe den Link, ohne zu klicken.** Am PC hältst du die Maus über den Knopf. Der Link muss mit der Adresse deiner App beginnen und `app.html#bestaetigen=` enthalten. Steht dort eine andere Adresse, ist das Link-Tracking noch an: weiter bei Schritt 6 und dann einen anderen Dienst nehmen.
+3. **Prüfe den Link, ohne zu klicken.** Am PC hältst du die Maus über den Knopf. Der Link muss mit der Adresse deiner App beginnen und `app.html#bestaetigen=` enthalten. Steht dort eine andere Adresse, stimmt die **Site URL** nicht: weiter bei Schritt 6 und dann Claude fragen.
 4. Klicke auf den Link und dann auf „E-Mail bestätigen“. Nach ein paar Sekunden bist du in der Demo-Firma. Oben steht „Demo bis …“ mit 7 Tagen.
 5. Klicke noch einmal auf denselben Link und bestätige. Jetzt kommt „Der Link gilt nicht mehr“.
 6. Melde dich ab, klicke auf „Passwort vergessen?“ und fordere einen Link an. Lege ein neues Passwort fest. Danach funktioniert nur noch das neue.
@@ -117,12 +144,17 @@ schon bestätigt hat, kann sich weiter anmelden. Unbestätigte Demo-Zugänge wer
 
 ## Quellen
 
-Geprüft am 23.12.2026:
+Supabase geprüft am 23.12.2026, Proton am 26.12.2026:
 [Supabase: eigener Mail-Dienst](https://supabase.com/docs/guides/auth/auth-smtp),
 [Mail-Vorlagen](https://supabase.com/docs/guides/auth/auth-email-templates),
 [Gültigkeit der Links](https://supabase.com/docs/guides/auth/auth-email-passwordless),
 [Passwort-Regeln](https://supabase.com/docs/guides/auth/password-security),
 [Grenzen](https://supabase.com/docs/guides/auth/rate-limits),
 [Geheimnisse der Edge Functions](https://supabase.com/docs/guides/functions/secrets),
-[Brevo: Aufbewahrung der Protokolle](https://help.brevo.com/hc/en-us/articles/4415743225746),
-[Brevo-Forum: Link-Tracking](https://community.brevo.com/t/no-way-to-disable-by-option-tracking-in-transactional-e-mail/201/28).
+[Proton: Versand über SMTP](https://proton.me/support/smtp-submission),
+[Proton: eigene Domain](https://proton.me/support/custom-domain),
+[Proton: Grenzen beim Senden](https://proton.me/support/email-sending-limits),
+[Proton: Nutzungsbedingungen](https://proton.me/legal/terms),
+[Proton: Auftragsverarbeitung](https://proton.me/legal/dpa),
+[Proton: Datenschutz bei Proton Mail](https://proton.me/mail/privacy-policy),
+[Proton: Preise für Unternehmen](https://proton.me/business/mail/pricing).
