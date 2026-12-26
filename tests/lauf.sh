@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Führt alle Tests aus, die ohne Datenbank laufen (Einheitstests und Browser-Tests).
-# Die Datenbank-Tests (supabase/tests/*.sql) laufen über das Supabase-Werkzeug execute_sql.
+# Die Datenbank-Tests (supabase/tests/*.sql) laufen hier NICHT mit: auf dem eigenen Rechner mit tests/datenbank.sh
+# (braucht Postgres, Supabase ist dort nur nachgebaut), im echten Supabase über das Werkzeug execute_sql.
 # Alle Tests laufen bis zum Ende durch, auch wenn einer scheitert. Am Schluss steht eine
 # Zusammenfassung; der Rückgabewert ist ungleich 0, sobald ein Test gescheitert ist.
 # UI_PORT=8790 tests/lauf.sh  nutzt einen anderen Port (zwei Läufe gleichzeitig möglich).
