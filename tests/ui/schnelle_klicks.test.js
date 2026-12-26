@@ -111,8 +111,8 @@ async function teilEinstellungen(browser) {
   await p.waitForSelector("#onboarding-einstellungen input");
   await warte(150);
   // Zuerst: Formulare mit eigenem Knopf behalten ihre Eingaben; der offene Text einer Unterlage bleibt offen
-  await p.fill("#regeln [name=probezeit_monate]", "2");
-  await p.fill("#austritt-regeln [name=abmeldefrist_tage]", "9");
+  await p.fill("#regeln [name=probezeit_monate]", "0");
+  await p.fill("#austritt-regeln [name=abmeldefrist_tage]", "5");
   await p.route("**/rest/v1/funktion?id=*", async (r) => { await warte(250); await r.fallback(); });
   const haken = "#funktionen input[data-id=f1][data-rolle]";
   await p.evaluate((h) => { for (const x of document.querySelectorAll(h)) x.click(); }, haken);
@@ -127,10 +127,10 @@ async function teilEinstellungen(browser) {
   await warte(700);
   pruefe(p.daten.funktion[1].taetigkeit === "Beratung der Kunden", "danach wird auch dieser Text gespeichert");
   pruefe(p.daten.rollen_recht.find((r) => r.rolle === "verwaltung").sieht_personendaten === true, "Klick direkt aus dem Textfeld kommt an");
-  pruefe((await p.inputValue("#regeln [name=probezeit_monate]")) === "2" && (await p.inputValue("#austritt-regeln [name=abmeldefrist_tage]")) === "9", "Regeln: eingetippte Zahlen bleiben stehen");
+  pruefe((await p.inputValue("#regeln [name=probezeit_monate]")) === "0" && (await p.inputValue("#austritt-regeln [name=abmeldefrist_tage]")) === "5", "Regeln: eingetippte Zahlen bleiben stehen");
   await p.click("#regeln button[type=submit]");
   await warte(300);
-  pruefe(p.daten.organisation[0].probezeit_monate === 2, "Regeln gespeichert");
+  pruefe(p.daten.organisation[0].probezeit_monate === 0, "Regeln gespeichert");
 
   // Reihenfolge ändern baut die Tabelle um: offener Text und angefangene Eingabe bleiben und werden gespeichert
   await p.route("**/rest/v1/onboarding_unterlage?id=*", async (r) => { await warte(250); await r.fallback(); });
@@ -210,8 +210,7 @@ async function teilStartseite(browser) {
 
 (async () => {
   const server = await starteServer(APP);
-  // Anfragen, die beim Schließen einer Seite noch laufen, dürfen nie beim echten Server ankommen
-  const browser = await chromium.launch({ args: ["--proxy-server=http://localhost:9", "--proxy-bypass-list=localhost"] });
+  const browser = await chromium.launch();
   try {
     for (const teil of [teilListe, teilDienstzettel, teilEinstellungen, teilDoppelklick, teilStartseite]) {
       await teil(browser).catch((e) => pruefe(false, `${teil.name} abgebrochen: ${e.message.split("\n").slice(0, 4).join(" ")}`));

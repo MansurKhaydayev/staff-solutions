@@ -167,6 +167,7 @@ function ansicht(name) {
   $("#ansicht-anmeldung").hidden = name !== "anmeldung";
   $("#ansicht-programm").hidden = name !== "programm";
   if (name !== "anmeldung") return;
+  document.title = "Staff-Solutions";
   passwortDialogBeenden();
   zugangZeigen("anmelden", null);
 }

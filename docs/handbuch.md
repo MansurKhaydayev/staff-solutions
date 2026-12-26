@@ -1,7 +1,7 @@
 # Staff-Solutions: Handbuch für den Betreiber
 
 Dieses Handbuch erklärt, wie Staff-Solutions aufgebaut ist und wie du es betreibst.
-Es wächst mit jeder neuen Funktion. Stand: 26.11.2026.
+Es wächst mit jeder neuen Funktion. Stand: 26.12.2026.
 
 ---
 
@@ -72,13 +72,18 @@ umgeht, bekommt er keine Daten, die er nicht sehen darf.
 | `app/akte_austritt.js` | Austritt und „nicht angetreten“ in der Akte: melden, bestätigen, korrigieren, Verlauf |
 | `app/uebermittlung.js`, `app/sammelmail.js` | „An Lohnverrechner übermitteln“: PDFs speichern, Mail-Link, „Gesendet?“ |
 | `app/datei.js` | Dateien prüfen (Typ, Größe), Fingerabdruck, Ablageort |
+| `app/suche.js`, `app/export.js` | Schnelle Suche und Excel-Export (Abschnitt 11a) |
+| `app/organigramm.js` | Organigramm (Abschnitt 11c) |
+| `app/vertrag.js`, `app/einstellungen_vertrag.js` | Dienstvertrag und seine Vorlagen (Abschnitt 11b) |
+| `app/fristen.js`, `app/feldfehler.js` | Ende der Befristung, Fehlermeldungen direkt am Feld |
 | `app/hilfen.js` | Kleine Hilfen für alle Seiten (Datum, Euro, Text) |
 | `app/schrift/` | Schrift Plus Jakarta Sans als Datei, mit Lizenz (Abschnitt 11) |
 | `app/mappe.js`, `app/unterschrift.js` | Unterschriftsmappe am iPad, Unterschriftsfeld |
 | `app/arbeitgeber.js` | Seite „Zu unterschreiben“ (Arbeitgeber) |
 | `app/frist.js` | Fristregel für den Dienstantritt (Wiener Zeit) |
 | `supabase/functions/mappe/` | Edge Function: erzeugt und legt das PDF der Mappe ab |
-| `tests/` | Tests ohne Datenbank (Einheitstests, Browser-Tests) |
+| `supabase/functions/demo/` | Edge Function: legt Demo-Firmen an und räumt sie weg (Abschnitt 11d) |
+| `tests/` | Einheitstests, Browser-Tests und der lokale Lauf der Datenbank-Tests |
 | `supabase/tests/` | Datenbank-Tests je Rolle |
 | `app/api.js` | Verbindung zu Supabase |
 | `app/config.js` | Adresse und öffentlicher Schlüssel der Datenbank |
@@ -138,7 +143,8 @@ die man sieht, stehen je Firma in der Tabelle `begriff` (bei uns `standort` = �
 
 In der App unter **Einstellungen → Wer sieht was** ein Häkchen setzen oder entfernen.
 Das gilt sofort. Nur Rollen mit „Verwalten“ (der Admin) sehen diese Seite.
-Die Admin-Zeile selbst ist gesperrt, damit sich niemand aussperrt.
+Die Admin-Zeile selbst ist gesperrt, damit sich niemand aussperrt. Ab Migration 053 achtet auch die Datenbank darauf,
+dass jede Firma mindestens einen Admin behält, und schreibt Änderungen an Zugängen, Rechten und Einstellungen ins Protokoll.
 
 So ist die Seite Einstellungen bedienbar (seit 22.12.2026):
 
@@ -174,22 +180,28 @@ Noch ohne eigene Seite in der App. So geht es über Supabase:
    **Auto Confirm User** anhaken. Ist der Mail-Versand eingeschaltet, legt die Person über
    „Passwort vergessen?“ ihr eigenes fest.
 2. Die **User UID** des neuen Benutzers kopieren.
-3. Supabase → **SQL Editor**, diesen Text einfügen, die Werte ersetzen, **Run**:
+3. Die **FIRMEN-ID** heraussuchen: Supabase → **Table Editor** → Tabelle `organisation`, Spalte `id` in der Zeile der
+   richtigen Firma. Nie die Vorlage „Muster Gruppe“ (`de000000-…`) nehmen: Sie wird für jede Demo kopiert.
+4. Supabase → **SQL Editor**, diesen Text einfügen, die Werte ersetzen, **Run**:
 
 ```sql
 insert into public.profil (user_id, organisation_id, rolle)
-values ('USER-UID', (select id from public.organisation where id = 'de000000-0000-0000-0000-000000000001'), 'verwaltung');
+values ('USER-UID', 'FIRMEN-ID', 'verwaltung');
 -- rolle: admin, geschaeftsfuehrung, hr, verwaltung, buchhaltung,
 --        bereichsleitung (Regionalleitung), standortleitung (Studioleitung), mitarbeiter
 ```
 
-4. Nur bei Regional- oder Studioleitung: die betreuten Studios zuordnen.
+   Soll die Person im Organigramm ihre Vorgesetzten sehen, zusätzlich `profil.mitarbeiter_id` mit der `id` aus der
+   Tabelle `mitarbeiter` befüllen (Abschnitt 11c).
+
+5. Nur bei Regional- oder Studioleitung: die betreuten Studios zuordnen. Die FIRMEN-ID gehört auch hier dazu, weil
+   Standorte in verschiedenen Firmen gleich heißen können.
 
 ```sql
 insert into public.zustaendigkeit (user_id, standort_id, organisation_id)
 select 'USER-UID', s.id, s.organisation_id
 from public.standort s
-where s.name in ('Leoben', 'Bruck an der Mur');
+where s.organisation_id = 'FIRMEN-ID' and s.name in ('Leoben', 'Bruck an der Mur');
 ```
 
 **Regionalleiter wechselt das Gebiet:** alte Zuordnungen löschen, neue eintragen.
@@ -197,6 +209,21 @@ where s.name in ('Leoben', 'Bruck an der Mur');
 ```sql
 delete from public.zustaendigkeit where user_id = 'USER-UID';
 ```
+
+### Einem Benutzer den Zugang entziehen
+
+**Wichtig:** Ein Austritt in der App beendet den Zugang zum Programm **nicht**. Scheidet jemand mit eigenem Zugang aus,
+bitte am letzten Arbeitstag von Hand entziehen:
+
+1. Supabase → **SQL Editor**, USER-UID ersetzen, **Run**. Das wirkt sofort, die Person sieht dann nichts mehr:
+
+```sql
+delete from public.zustaendigkeit where user_id = 'USER-UID';
+delete from public.profil where user_id = 'USER-UID';
+```
+
+2. Supabase → **Authentication → Users**, die Person öffnen und sperren („Ban user“). Nicht löschen: Hat sie schon
+   etwas eingetragen, lehnt die Datenbank das Löschen ab, damit nachvollziehbar bleibt, von wem ein Eintrag stammt.
 
 ### Angemeldet bleiben
 
@@ -225,7 +252,7 @@ Ist die eigene Anmeldung schon abgelaufen, bittet das Fenster darum, sich neu an
 
 Supabase → **Table Editor** → Tabelle `gesellschaft` bzw. `standort` → **Insert row**.
 Beim Studio wichtig: richtige GmbH, richtige Tarifzone (Wien oder Standard)
-und `vertragsbezeichnung` (z. B. „Fitnesshouse Bruck an der Mur“).
+und `vertragsbezeichnung` (z. B. „Muster Bruck an der Mur“).
 
 ### Eine Änderung veröffentlichen
 
@@ -376,8 +403,8 @@ bitte nur, wenn es wirklich nicht anders geht).
 ## 8. Die Unterschriftsmappe (iPad)
 
 Der neue Mitarbeiter unterschreibt den Dienstzettel und die Onboarding-Unterlagen direkt am iPad.
-Daraus entsteht ein PDF, das aussieht wie ein gedruckter Dienstzettel. Ein Muster liegt unter
-`docs/muster/dienstzettel-muster.pdf`.
+Daraus entsteht ein PDF, das aussieht wie ein gedruckter Dienstzettel. Muster-PDFs erzeugt im
+Terminal `node supabase/functions/mappe/muster.mjs` (Ablage im Ordner `docs/muster/`).
 
 **Schrift und Sonderzeichen im PDF:** Das PDF nutzt die freie Schrift **DejaVu Sans Condensed** (sie ist
 ungefähr so breit wie das frühere Helvetica). Damit erscheinen auch Namen wie „Ćirić“, „Işık“, „Олена“ oder „Αλέξανδρος“
@@ -452,7 +479,7 @@ und die Seitenzahl. Nichts wird gelöscht: Jede neue Fassung ersetzt die alte, d
 | `mappe_inhalt(dv)` | Schritte der Mappe mit Inhalt und Fingerabdruck |
 | `mappe_ablegen(…)`, `arbeitgeber_ablegen(…)` | Eintragen nach dem Unterschreiben – nur die Edge Function darf das |
 | `arbeitgeber_offen()`, `arbeitgeber_inhalt(dok)` | Liste „Zu unterschreiben“ |
-| `arbeitgeber_offen_hinweise()`, `app.dienstzettel_aenderungen(dok)` | Was sich seit der Mitarbeiter-Unterschrift geändert hat (Feldnamen wie „Straße“, „IBAN“, „Vertragstexte“). Nur ein Hinweis, keine Sperre. Die Anzeige in der App kommt mit dem neuen Design. |
+| `arbeitgeber_offen_hinweise()`, `app.dienstzettel_aenderungen(dok)` | Was sich seit der Mitarbeiter-Unterschrift geändert hat (Feldnamen wie „Straße“, „IBAN“, „Vertragstexte“). Nur ein Hinweis, keine Sperre. Die App zeigt das noch nicht an. |
 | `dienstzettel_neu_anfordern`, `dienstzettel_vermerken`, `dienstzettel_papier` | Büro-Aktionen |
 | `textbaustein` | Abschnitte des Dienstzettels, je GmbH überschreibbar |
 | `unterschrift` | wer wann wo in welcher Rolle unterschrieben hat |
@@ -570,7 +597,7 @@ Stundenauswertung).
 
 ### Einstellungen
 
-Unter Einstellungen → **Austritt und Lohnverrechner** (nur Admin): Abmeldefrist (1 bis 30 Tage),
+Unter Einstellungen → **Austritt und Lohnverrechner** (nur Admin): Abmeldefrist (1 bis 7 Tage, mehr erlaubt § 33 ASVG nicht),
 Mail-Adresse des Personalbüros (für „Rückfrage ans Büro“), E-Mail je Lohnverrechner und die
 Austrittsarten (umbenennen, Reihenfolge, deaktivieren, neue hinzufügen). Austrittsarten werden nie
 gelöscht, damit alte Meldungen ihre Art behalten.
@@ -634,8 +661,8 @@ Beschäftigungsart, Vollzeitäquivalente und Befristungen nur mit „Personendat
 - Wer vergeben darf, lässt sich in der App nicht ändern, nur per SQL durch den Betreiber.
 - Hinweis: Ein Bildschirmfoto oder „Drucken“ der Seite kann die App nicht verhindern. Das Recht steuert den offiziellen Download.
 
-**Wichtig:** Austritte kann die App erst mit dem Austritt-Modul erfassen. Bis dahin steht ein Hinweis auf Startseite und Auswertung,
-und Austritte und Fluktuation bleiben bei 0.
+**Hinweis:** Solange kein Austritt erfasst ist, steht auf Startseite und Auswertung ein kurzer Hinweis, und Austritte und
+Fluktuation sind 0. Personen mit Brutto „offen“ zählen beim „Brutto im Monat“ nicht mit.
 
 ---
 
@@ -677,7 +704,8 @@ angezeigt wird (Filter, Suche, Sortierung), als CSV mit Semikolon, die Excel dir
   in der Liste im Browser. Es ist also ein Protokoll, keine Sperre. Wer etwas nicht sehen soll, bekommt die
   Datenstufe nicht.
 - Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein Hochkomma davor, damit Excel nichts als Formel
-  ausführt. Telefonnummern werden darum als `0043 …` statt `+43 …` geschrieben.
+  ausführt. Telefonnummern werden darum als `0043 …` statt `+43 …` geschrieben, und eine
+  Nummer ohne Leerzeichen bekommt eines nach der Vorwahl. Sonst würde Excel die führende Null streichen.
 - Technisch: `app/export.js` (CSV), `app/suche.js` (Suche), Migrationen 041 und 042, DB-Test 21.
 
 ## 11c. Das Organigramm (seit 20.12.2026, nach Rollen seit Migration 047)
@@ -907,7 +935,7 @@ befristet“, „nur wenn unbefristet“, „nur bei Teilzeit“, „nur wenn ge
 - Jede Änderung ist eine **neue Fassung**; die alte bleibt (`ersetzt_durch`). Jedes unterschriebene Dokument merkt
   sich seine Fassung (`dokument.vertragsvorlage_id`). Nichts wird gelöscht.
 - Die **Tätigkeit** je Funktion steht in der Funktionen-Tabelle (Spalte „Tätigkeit“). Sie erscheint auch im
-  Dienstzettel („Servicekraft – Betreuung der Mitglieder“).
+  Dienstzettel („Servicekraft – Beratung und Betreuung der Kunden“).
 
 **In der Mappe:** Den Vertrag kann man nicht ablehnen. Bei langen Verträgen gibt es oben eine Inhaltsübersicht.
 Fehlt eine Angabe, die ein Platzhalter braucht (z. B. Adresse oder Tätigkeit), ist „Unterschreiben“ gesperrt und
@@ -933,12 +961,16 @@ Technisch: Migrationen 043–046, DB-Tests 22–24, `app/einstellungen_vertrag.j
 | Art | Wie | Bestanden, wenn |
 |---|---|---|
 | Einheitstests und Browser-Tests | im Terminal: `tests/lauf.sh` | am Ende „Alle Tests bestanden.“, keine Zeile mit „FEHL“ |
-| Datenbank-Tests | Inhalt einer Datei aus `supabase/tests/` im Supabase **SQL Editor** ausführen | Ergebnis „alle Tests bestanden“ |
+| Datenbank-Tests, lokal | im Terminal: `tests/datenbank.sh` (braucht Postgres, dauert wenige Sekunden) | am Ende „Alle Datenbank-Tests bestanden“ |
+| Datenbank-Tests, echt | Inhalt einer Datei aus `supabase/tests/` im Supabase **SQL Editor** ausführen | Ergebnis „alle Tests bestanden“ |
 
 `tests/lauf.sh` lässt alle Tests durchlaufen, auch wenn einer scheitert, und listet am Ende die
 gescheiterten auf (Rückgabewert dann ungleich 0). Die Browser-Tests starten einen kleinen Server auf
 Port 8765; mit `UI_PORT=8790 tests/lauf.sh` nimmt er einen anderen Port, so können zwei Läufe
 gleichzeitig laufen.
+
+`tests/datenbank.sh` baut eine vorübergehende Datenbank auf dem eigenen Rechner auf und räumt sie wieder weg. Sie ist ein
+**Nachbau** von Supabase und ersetzt die Prüfung im echten Supabase nicht.
 
 Die Datenbank-Tests legen Testpersonen nur innerhalb einer Transaktion an und machen am Ende
 alles rückgängig (`rollback`). Sie brauchen einmalig die Testhilfen aus `supabase/tests/_hilfen.sql`

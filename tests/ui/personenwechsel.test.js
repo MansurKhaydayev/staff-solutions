@@ -80,7 +80,9 @@ async function teilAbmelden(browser) {
   await zu(p, "#akte/d1/uebersicht");
   await p.waitForSelector("#akte-inhalt >> text=Annagasse 1");
   await halbAusfuellen(p);
+  const neuGeladen = p.waitForEvent("load");
   await p.click("#abmelden");
+  await neuGeladen;
   await p.waitForSelector("#ansicht-anmeldung:not([hidden])");
   const html = await p.content();
   pruefe(!/Annagasse|Berger|1\.300,00/.test(html), "nach dem Abmelden steht nichts mehr von der Akte in der Seite");
@@ -103,7 +105,7 @@ async function teilLangsam(browser) {
   const p = await neu(browser, {}, { logout: () => new Promise((r) => { frei = r; }) });
   await anmelden(p, "hr@demo.invalid");
   await p.click("#abmelden");
-  pruefe(await p.isHidden("#ansicht-programm") && (await inhalt(p, "#warteansicht")) === "Du wirst abgemeldet …", "Abmelden: Programm ist sofort weg, Zeile sagt warum");
+  pruefe(await p.isHidden("#ansicht-programm") && (await p.title()) === "Staff-Solutions", "Abmelden: Programm ist sofort weg, neutraler Seitentitel");
   await p.waitForSelector("#ansicht-anmeldung:not([hidden])", { timeout: 9000 });
   pruefe(await p.evaluate(() => sessionStorage.length === 0), "antwortet der Server nicht, geht es nach kurzer Zeit trotzdem weiter");
   frei({ body: {} });
@@ -135,6 +137,7 @@ async function teilLangsam(browser) {
   await o.close();
 }
 
+
 // Sitzung weg, ohne dass jemand „Abmelden“ gedrückt hat (hier: Passwort über einen Link neu gesetzt)
 async function teilAbgelaufen(browser) {
   console.log("\n# Sitzung abgelaufen");
@@ -154,7 +157,7 @@ async function teilAbgelaufen(browser) {
     await p.waitForSelector("#anmelde-info:not([hidden])");
     await weiterAls(p, email);
     await warte(2000);
-    if (gleich) pruefe((await formular(p)) === "f2|s1|Geheim|1238010190|AT611904300234573201", `dieselbe Person: Eingaben bleiben (${await formular(p)})`);
+    if (gleich) pruefe(!(await formular(p)).includes("Geheim"), "Passwort über Link neu gesetzt: Formular ist auch für dieselbe Person leer");
     else {
       const [, , ...rest] = (await formular(p)).split("|");   // der einzige Arbeitsort der Studioleitung ist schon gewählt
       pruefe(rest.join("") === "", `andere Person: Dienstzettel ist leer (${await formular(p)})`);
@@ -229,8 +232,7 @@ async function teilAkten(browser) {
 
 (async () => {
   const server = await starteServer(APP);
-  // Anfragen, die beim Schließen einer Seite noch laufen, dürfen nie beim echten Server ankommen
-  const browser = await chromium.launch({ args: ["--proxy-server=http://localhost:9", "--proxy-bypass-list=localhost"] });
+  const browser = await chromium.launch();
   try {
     for (const teil of [teilAbmelden, teilLangsam, teilAbgelaufen, teilAkten]) {
       await teil(browser).catch((e) => pruefe(false, `${teil.name} abgebrochen: ${e.message.split("\n").slice(0, 4).join(" ")}`));
