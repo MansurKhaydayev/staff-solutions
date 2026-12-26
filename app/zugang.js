@@ -52,6 +52,8 @@ async function beschaeftigt(knopf, text, arbeit) {
   }
 }
 
+export const anmeldeInfo = (text) => fehlerZeigen("#anmelde-info", text);
+
 function anmeldungLeeren() {
   anmeldeFehler("");
   fehlerZeigen("#anmelde-info", "");
@@ -101,8 +103,7 @@ export function zugangEinrichten(haken) {
   $("#vorbereiten-abmelden").addEventListener("click", async () => {
     vorgang++;
     anmeldungLeeren();
-    await programm.abmelden();
-    zugangZeigen("anmelden");
+    await programm.abmelden();   // zeigt danach die Anmeldung
   });
 
   $("#ansicht-anmeldung").addEventListener("input", (e) => {

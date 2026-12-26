@@ -183,3 +183,121 @@ test("Verspäteter 401 der alten Sitzung löscht eine neue Anmeldung nicht", asy
   assert.equal((await alt).status, 401);
   assert.equal(await angemeldetAls(), "Bearer neu");
 });
+
+// ---- Angemeldet bleiben. Der nachgebaute Server kennt genau ein gültiges Token.
+function server({ gueltig = "a1", erneuern = null } = {}) {
+  const srv = { gueltig, zaehler: 1, erneuert: 0 };
+  srv.antwort = async (pfad, o) => {
+    if (pfad.includes("grant_type=password")) return json(200, { access_token: srv.gueltig, refresh_token: "r1", expires_in: 3600, user: { id: "u", email: "mia@example.com" } })();
+    if (pfad.includes("grant_type=refresh_token")) {
+      srv.erneuert++;
+      await new Promise((r) => setTimeout(r, 5));
+      if (erneuern) return erneuern();
+      srv.gueltig = `a${++srv.zaehler}`;
+      return json(200, { access_token: srv.gueltig, refresh_token: `r${srv.zaehler}`, expires_in: 3600, user: { id: "u", email: "mia@example.com" } })();
+    }
+    if (pfad.includes("logout")) return new Response(null, { status: 204 });
+    return o.headers.Authorization === `Bearer ${srv.gueltig}` ? json(200, [{ ok: 1 }])() : json(401, { message: "JWT expired" })();
+  };
+  return srv;
+}
+async function mitServer(srv, tun) {
+  const vorher = globalThis.fetch, uhr = Date.now;
+  globalThis.fetch = async (url, o) => {
+    const pfad = new URL(url).pathname + new URL(url).search;
+    anfragen.push({ pfad, body: typeof o.body === "string" ? JSON.parse(o.body) : null, kopf: o.headers });
+    return srv.antwort(pfad, o);
+  };
+  try {
+    await api.anmelden("mia@example.com", "x");
+    anfragen.length = 0;
+    await tun((minuten) => { const j = uhr() + minuten * 60000; Date.now = () => j; });
+  } finally {
+    Date.now = uhr;
+    await api.abmelden().catch(() => {});
+    globalThis.fetch = vorher;
+  }
+}
+
+test("Angemeldet bleiben: kurz vor Ablauf einmal erneuern, auch bei gleichzeitigen Anfragen", async () => {
+  const srv = server();
+  await mitServer(srv, async (nach) => {
+    await api.lesen("x");
+    assert.equal(srv.erneuert, 0, "frisch angemeldet: nichts zu tun");
+    nach(56);
+    await Promise.all([api.lesen("x"), api.funktion("y"), api.hochladen("a/b", { type: "text/plain" }), api.mappe("z", {})]);
+    assert.equal(srv.erneuert, 1);
+    assert.deepEqual(anfragen.find((a) => a.pfad.includes("refresh_token")).body, { refresh_token: "r1" });
+    nach(56 + 58);
+    await api.lesen("x");
+    assert.equal(srv.erneuert, 2);
+    assert.equal(anfragen.filter((a) => a.pfad.includes("refresh_token")).at(-1).body.refresh_token, "r2", "immer mit dem neuesten Schlüssel");
+  });
+});
+
+test("Token wird unerwartet abgelehnt: einmal erneuern, Anfrage genau einmal wiederholen", async () => {
+  const srv = server();
+  await mitServer(srv, async () => {
+    srv.gueltig = "anders";
+    assert.deepEqual(await api.anlegen("x", { a: 1 }), [{ ok: 1 }]);
+    assert.equal(anfragen.filter((a) => a.pfad === "/rest/v1/x").length, 2);
+    assert.equal(srv.erneuert, 1);
+    // Der Server lehnt auch das neue Token ab: nicht endlos, Sitzung vorbei, klare Meldung
+    const echt = srv.antwort;
+    srv.antwort = async (pfad, o) => (pfad.startsWith("/rest") ? json(401, { message: "JWT expired" })() : echt(pfad, o));
+    anfragen.length = 0;
+    const e = await fehlerVon(api.lesen("x"));
+    assert.equal(e.status, 401);
+    assert.match(e.message, /Anmeldung ist abgelaufen/);
+    assert.equal(anfragen.length, 3);
+    assert.equal(api.angemeldet(), false);
+  });
+});
+
+test("Erneuern abgelehnt: Sitzung vorbei. Störung oder zu viele Anfragen: Sitzung bleibt", async () => {
+  for (const [status, bleibt] of [[400, false], [403, false], [429, true], [503, true]]) {
+    await mitServer(server({ erneuern: json(status, { error_code: "x" }) }), async (nach) => {
+      nach(56);
+      await api.lesen("x").then(() => assert.ok(bleibt), (e) => { assert.ok(!bleibt); assert.equal(e.status, 401); });
+      assert.equal(api.angemeldet(), bleibt, String(status));
+    });
+  }
+});
+
+test("401 vom Server: auf allen Wegen ein verständlicher Text statt „JWT expired“", async () => {
+  const wege = [() => api.lesen("x"), () => api.hochladen("a/b", { type: "text/plain" }), () => api.mappe("z", {}), () => api.analysePdf({})];
+  for (const [status, text] of [[503, /^Das hat gerade nicht geklappt/], [400, /^Deine Anmeldung ist abgelaufen/]]) {
+    for (const weg of wege) {
+      const srv = server({ erneuern: json(status, {}) });
+      await mitServer(srv, async () => {
+        srv.gueltig = "anders";
+        assert.match((await fehlerVon(weg())).message, text);
+      });
+    }
+  }
+});
+
+test("Während des Erneuerns abgemeldet: niemand wird wieder angemeldet, die Anfrage geht nicht ohne Anmeldung hinaus", async () => {
+  await mitServer(server(), async (nach) => {
+    nach(56);
+    const lesen = fehlerVon(api.lesen("x"));
+    const ab = api.abmelden();
+    assert.equal(api.angemeldet(), false, "sofort abgemeldet");
+    assert.equal((await lesen).status, 401);
+    await ab;
+    assert.equal(api.angemeldet(), false);
+    assert.ok(!anfragen.some((a) => a.pfad.startsWith("/rest")));
+    assert.equal(anfragen.at(-1).pfad, "/auth/v1/logout?scope=global");
+  });
+});
+
+test("Passwort ändern mit bald abgelaufener Anmeldung: zuerst erneuern, dann ändern", async () => {
+  const srv = server();
+  await mitServer(srv, async (nach) => {
+    const echt = srv.antwort;
+    srv.antwort = async (pfad, o) => (pfad === "/auth/v1/user" ? json(200, {})() : echt(pfad, o));
+    nach(58);
+    assert.deepEqual(await api.passwortAendern("alt", "neu"), { andereAbgemeldet: true });
+    assert.equal(srv.erneuert, 1);
+  });
+});

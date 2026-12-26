@@ -1,6 +1,7 @@
 // Kleine Verbindung zu Supabase ohne zusätzliche Bibliothek.
 // Anmeldung: Supabase Auth. Daten: Supabase REST (PostgREST).
 import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
+import { aktivVergessen } from "./untaetig.js";
 import { emailNormal, passwortNormal } from "./anmeldehilfen.js";
 
 const SPEICHER = "staff-solutions-sitzung";
@@ -13,6 +14,10 @@ try {
 }
 
 function merken(s) {
+  // Ablauf nach der Uhr dieses Geräts: Geht sie falsch, stimmt expires_at vom Server hier nicht
+  if (s?.expires_in) s.laeuftAb = Date.now() + s.expires_in * 1000;
+  // Endet die Sitzung von selbst, läuft die Zeit weiter: Das Programm kann noch offen sein
+  if (s && s !== sitzung) aktivVergessen();
   sitzung = s;
   try {
     if (s) sessionStorage.setItem(SPEICHER, JSON.stringify(s));
@@ -31,6 +36,7 @@ export class ApiFehler extends Error {
   }
 }
 
+const ABGELAUFEN = "Deine Anmeldung ist abgelaufen. Bitte lade die Seite neu und melde dich noch einmal an.";
 const STOERUNG = "Das hat gerade nicht geklappt. Bitte versuche es in ein paar Minuten noch einmal.";
 
 // fetch mit verständlicher Meldung, wenn keine Verbindung zustande kommt (Status 0)
@@ -42,24 +48,104 @@ async function holen(url, optionen) {
   }
 }
 
-// 401 heißt: Die Sitzung dieser Anfrage gilt nicht mehr. Kommt die Antwort verspätet, kann inzwischen eine neue
-// gemerkt sein (Passwort geändert, neu angemeldet); die bleibt.
+// ------------------------------------------------------------------ Angemeldet bleiben
+// Das Zugangstoken gilt etwa eine Stunde. Vor einer Anfrage wird es rechtzeitig mit dem refresh_token erneuert.
+// Wer eine Stunde nichts tut, wird abgemeldet (untaetig.js).
+
+const RESERVE_MS = 5 * 60 * 1000;
+const tokenHolen = (s) => authAnfrage("token?grant_type=refresh_token", { refresh_token: s.refresh_token });
+// Ein kopierter Tab hat dieselbe Sitzung. Supabase beendet sie ganz, wenn ein Tab einen schon länger verbrauchten
+// refresh_token schickt. Darum bekommen Tabs mit derselben Sitzung den neuen gleich mit (nur im selben Browser).
+const kanal = typeof BroadcastChannel === "function" ? new BroadcastChannel("staff-solutions-token") : null;
+kanal?.unref?.();   // nur in Node: hält die Tests nicht offen
+kanal?.addEventListener("message", ({ data }) => {
+  if (data?.alt && sitzung?.refresh_token === data.alt) merken(Object.assign(sitzung, data.neu));
+  if (data?.abgemeldet && sitzung?.user?.id === data.abgemeldet) {
+    merken(null);
+    aktivVergessen();
+    woandersAbgemeldet();
+  }
+});
+
+// Dieselbe Person hat sich in einem anderen Tab abgemeldet: Dann gilt das auch hier (app.js)
+let woandersAbgemeldet = () => {};
+export const beiAbmeldungWoanders = (fn) => { woandersAbgemeldet = fn; };
+
+let erneuerung = null;   // { fuer, lauf }: Gleichzeitige Anfragen warten auf dieselbe Erneuerung
+
+function erneuern(meine) {
+  if (erneuerung?.fuer === meine) return erneuerung.lauf;
+  const diese = { fuer: meine };
+  diese.lauf = (async () => {
+    try {
+      const neu = await tokenHolen(meine);
+      if (!neu?.access_token) return;
+      if (sitzung !== meine) return;   // inzwischen abgemeldet oder jemand anderes
+      // Dasselbe Objekt behalten: Daran erkennt der Rest, dass es noch dieselbe Anmeldung ist
+      const { refresh_token: alt } = meine;
+      merken(Object.assign(meine, neu));
+      kanal?.postMessage({ alt, neu });
+    } catch (fehler) {
+      // Supabase lehnt ab (z. B. überall abgemeldet): vorbei. Bei Störung oder „zu viele Anfragen“ bleibt die Sitzung.
+      if ([400, 401, 403, 404].includes(fehler.status)) sitzungAbgelaufen(meine);
+    } finally {
+      if (erneuerung === diese) erneuerung = null;
+    }
+  })();
+  erneuerung = diese;
+  return diese.lauf;
+}
+
+const baldAbgelaufen = (s) => Boolean(s?.refresh_token && s.laeuftAb) && s.laeuftAb - Date.now() < RESERVE_MS;
+
 function sitzungAbgelaufen(meine) {
   if (meine && sitzung === meine) merken(null);
 }
 
-async function anfrage(pfad, { methode = "GET", koerper, kopf = {} } = {}) {
+// Schickt eine Anfrage mit gültiger Anmeldung. senden(token) liefert die Antwort. Ein 401 kommt, bevor der Server
+// etwas getan hat: Dann einmal erneuern und noch einmal senden. Klappt auch das nicht, ist die Sitzung vorbei.
+// Wechselt inzwischen die Person, bleibt deren Sitzung, und die Anfrage der alten wird nicht wiederholt.
+async function mitSitzung(senden) {
   const meine = sitzung;
-  const antwort = await holen(SUPABASE_URL + pfad, {
+  if (baldAbgelaufen(meine)) {
+    await erneuern(meine);
+    if (sitzung !== meine) throw new ApiFehler(ABGELAUFEN, 401, "keine_sitzung");
+  }
+  const token = meine?.access_token;
+  const antwort = await senden(token);
+  if (antwort.status !== 401 || !meine || sitzung !== meine) return antwort;
+  if (meine.refresh_token && meine.access_token === token) await erneuern(meine);
+  if (sitzung !== meine) return antwort;
+  if (meine.access_token === token) {
+    // Nicht erneuert. Mit refresh_token war es nur eine Störung: Die Sitzung bleibt für den nächsten Versuch.
+    if (!meine.refresh_token) sitzungAbgelaufen(meine);
+    return antwort;
+  }
+  const neues = meine.access_token;
+  const zweite = await senden(neues);
+  if (zweite.status === 401 && meine.access_token === neues) sitzungAbgelaufen(meine);
+  return zweite;
+}
+
+// 401 nach mitSitzung: Entweder ist die Sitzung vorbei, oder das Erneuern war gerade gestört. Der Text vom Server
+// („JWT expired“) hilft niemandem.
+function text401(antwort) {
+  if (antwort.status !== 401) return null;
+  if (!sitzung) return ABGELAUFEN;
+  return sitzung.refresh_token ? STOERUNG : null;
+}
+
+async function anfrage(pfad, { methode = "GET", koerper, kopf = {} } = {}) {
+  const antwort = await mitSitzung((token) => holen(SUPABASE_URL + pfad, {
     method: methode,
     headers: {
       apikey: SUPABASE_KEY,
       "Content-Type": "application/json",
-      ...(sitzung ? { Authorization: `Bearer ${sitzung.access_token}` } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...kopf,
     },
     body: koerper ? JSON.stringify(koerper) : undefined,
-  });
+  }));
   // Bricht die Verbindung mitten in einer erfolgreichen Antwort ab, darf das nicht wie „leer“ aussehen
   const text = await antwort.text().catch(() => {
     if (antwort.ok) throw new ApiFehler("Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.", 0);
@@ -69,9 +155,8 @@ async function anfrage(pfad, { methode = "GET", koerper, kopf = {} } = {}) {
   try { daten = text ? JSON.parse(text) : null; } catch { lesbar = false; }   // z. B. Fehlerseite eines Zwischen-Servers
   if (antwort.ok && !lesbar) throw new ApiFehler(STOERUNG, 0);
   if (!antwort.ok) {
-    if (antwort.status === 401) sitzungAbgelaufen(meine);
     // Unter 500 kommt der Text aus unserer Datenbank und ist für Menschen geschrieben, ab 500 ist es Technik
-    const meldung = (antwort.status < 500 && (daten?.message || daten?.msg || daten?.error_description)) || STOERUNG;
+    const meldung = text401(antwort) || (antwort.status < 500 && (daten?.message || daten?.msg || daten?.error_description)) || STOERUNG;
     throw new ApiFehler(meldung, antwort.status, daten?.error_code || daten?.code);
   }
   return daten;
@@ -127,6 +212,7 @@ export async function passwortLinkEinloesen(schluessel, gilt = immer) {
   const s = await authAnfrage("verify", { type: "recovery", token_hash: schluessel });
   if (!gehoertNochDazu(s, gilt)) return null;
   merken(null);
+  aktivVergessen();
   return s;
 }
 export const passwortSetzen = (token, passwort) => authAnfrage("user", { password: passwortNormal(passwort) }, { methode: "PUT", token });
@@ -139,8 +225,10 @@ export const sitzungBeenden = (token, bereich) => authAnfrage(`logout?scope=${be
 // Rückgabe: { andereAbgemeldet } oder null, wenn abgebrochen wurde oder inzwischen jemand anderes (oder niemand)
 // angemeldet ist. Fehler tragen schritt = "pruefen" oder "setzen"; die bisherige Sitzung bleibt dann.
 export async function passwortAendern(aktuell, neu, gilt = immer) {
+  // Zuerst erneuern, falls nötig: Danach ruht das Erneuern einige Minuten und kommt dem Ändern nicht in die Quere
+  if (baldAbgelaufen(sitzung)) await erneuern(sitzung);
   const vorher = sitzung;
-  // Nach etwa einer Stunde ist die Anmeldung abgelaufen, das Programm ist aber noch zu sehen
+  // Die Anmeldung kann inzwischen beendet sein (z. B. auf einem anderen Gerät), das Programm ist aber noch zu sehen
   if (!vorher?.user?.email) throw new ApiFehler("Keine Sitzung", 401, "keine_sitzung");
   const nochDieselbe = () => sitzung === vorher;
   const amSchritt = (schritt) => (fehler) => { fehler.schritt = schritt; throw fehler; };
@@ -161,12 +249,17 @@ export async function passwortAendern(aktuell, neu, gilt = immer) {
   return { andereAbgemeldet };
 }
 
-export async function abmelden() {
-  try {
-    await anfrage("/auth/v1/logout", { methode: "POST" });
-  } finally {
-    merken(null);
-  }
+// Hier sofort abgemeldet, danach beim Server. bereich wie bei sitzungBeenden
+export async function abmelden(bereich = "global") {
+  const s = sitzung;
+  merken(null);
+  aktivVergessen();
+  if (!s) return;
+  // Nach einer Pause („local“) nicht: Im anderen Tab kann noch gearbeitet werden
+  if (bereich === "global" && s.user?.id) kanal?.postMessage({ abgemeldet: s.user.id });
+  // Mit abgelaufenem Token nimmt Supabase das Abmelden nicht an: vorher erneuern
+  const token = baldAbgelaufen(s) ? (await tokenHolen(s)).access_token : s.access_token;
+  await sitzungBeenden(token, bereich);
 }
 
 export const lesen = (tabelle, abfrage = "select=*") => anfrage(`/rest/v1/${tabelle}?${abfrage}`);
@@ -195,16 +288,16 @@ const BUCKET = "personalakte";
 
 // Lädt eine Datei hoch. Vorhandene Dateien werden nie überschrieben (x-upsert: false).
 export async function hochladen(pfad, datei) {
-  const antwort = await holen(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${pfad}`, {
+  const antwort = await mitSitzung((token) => holen(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${pfad}`, {
     method: "POST",
     headers: {
       apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${sitzung?.access_token}`,
+      Authorization: `Bearer ${token}`,
       "Content-Type": datei.type,
       "x-upsert": "false",
     },
     body: datei,
-  });
+  }));
   if (!antwort.ok) {
     let meldung = "Hochladen hat nicht geklappt.";
     try { const d = await antwort.json(); if (d?.message) meldung = `Hochladen hat nicht geklappt: ${d.message}`; } catch { /* leer */ }
@@ -212,7 +305,7 @@ export async function hochladen(pfad, datei) {
     if ([400, 403].includes(antwort.status) && await funktion("demo_speicher_voll").catch(() => false) === true) {
       meldung = "In der Demo ist der Speicher voll (höchstens 50 Dateien oder 100 MB). Weitere Dateien sind nicht möglich.";
     }
-    throw new ApiFehler(meldung, antwort.status);
+    throw new ApiFehler(text401(antwort) || meldung, antwort.status);
   }
 }
 
@@ -229,22 +322,21 @@ export async function dateiLink(pfad, herunterladen = false) {
 // Unterschriftsmappe: die Edge Function erzeugt das PDF und legt es ab.
 // Fehler mit fehler.frist = true heißen: Dienstantritt zu knapp, Grund für dringende Anmeldung nötig.
 export async function mappe(aktion, daten) {
-  const meine = sitzung;
   let antwort;
   try {
-    antwort = await fetch(`${SUPABASE_URL}/functions/v1/mappe`, {
+    antwort = await mitSitzung((token) => fetch(`${SUPABASE_URL}/functions/v1/mappe`, {
       method: "POST",
-      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Authorization: `Bearer ${sitzung?.access_token}` },
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ aktion, ...daten }),
-    });
-  } catch {
+    }));
+  } catch (fehler) {
+    if (fehler instanceof ApiFehler) throw fehler;   // Anmeldung abgelaufen
     throw new ApiFehler("Keine Verbindung. Bitte Internet prüfen und noch einmal unterschreiben.", 0);
   }
   let d = null;
   try { d = await antwort.json(); } catch { /* leer */ }
   if (!antwort.ok) {
-    if (antwort.status === 401) sitzungAbgelaufen(meine);
-    const f = new ApiFehler(d?.meldung || d?.message || "Das Ablegen hat nicht geklappt.", antwort.status);
+    const f = new ApiFehler(text401(antwort) || d?.meldung || d?.message || "Das Ablegen hat nicht geklappt.", antwort.status);
     f.frist = Boolean(d?.frist);
     throw f;
   }
@@ -253,22 +345,21 @@ export async function mappe(aktion, daten) {
 
 // Personalanalyse als PDF: die Edge Function prüft das Recht, vermerkt den Download und liefert die Datei.
 export async function analysePdf(daten) {
-  const meine = sitzung;
   let antwort;
   try {
-    antwort = await fetch(`${SUPABASE_URL}/functions/v1/analyse`, {
+    antwort = await mitSitzung((token) => fetch(`${SUPABASE_URL}/functions/v1/analyse`, {
       method: "POST",
-      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Authorization: `Bearer ${sitzung?.access_token}` },
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(daten),
-    });
-  } catch {
+    }));
+  } catch (fehler) {
+    if (fehler instanceof ApiFehler) throw fehler;   // Anmeldung abgelaufen
     throw new ApiFehler("Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.", 0);
   }
   if (!antwort.ok) {
     let d = null;
     try { d = await antwort.json(); } catch { /* leer */ }
-    if (antwort.status === 401) sitzungAbgelaufen(meine);
-    throw new ApiFehler(d?.meldung || d?.message || "Das PDF konnte nicht erstellt werden.", antwort.status);
+    throw new ApiFehler(text401(antwort) || d?.meldung || d?.message || "Das PDF konnte nicht erstellt werden.", antwort.status);
   }
   const name = /filename="([^"]+)"/.exec(antwort.headers.get("content-disposition") || "")?.[1] || "Personalanalyse.pdf";
   return { datei: await antwort.blob(), name };

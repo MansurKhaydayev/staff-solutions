@@ -277,7 +277,7 @@ function haengend() {
   const antwort = new Promise((r) => { frei = r; });
   return { gefragt, frei, handler: () => { da(); return antwort; } };
 }
-const sitzungIm = (p) => p.evaluate(() => JSON.parse(Object.values({ ...sessionStorage })[0] || "null")?.access_token ?? null);
+const sitzungIm = (p) => p.evaluate(() => JSON.parse(sessionStorage.getItem("staff-solutions-sitzung"))?.access_token ?? null);
 
 // Abbrechen oder ein neuer Link, während noch etwas läuft: Die späte Antwort ändert nichts mehr
 async function teilAbbruch(browser) {
@@ -363,7 +363,7 @@ async function teilAbbruch(browser) {
   const g = await neu(browser, { profil: () => [], auth: { verify: () => NEU }, funktionen: { demo: () => ({ status: 500, body: {} }) } });
   await g.goto(`${ADRESSE}#bestaetigen=${SCHLUESSEL}`);
   await g.click("#bestaetigen-knopf");
-  await g.click("#vorbereiten-abmelden");
+  await Promise.all([g.waitForEvent("load"), g.click("#vorbereiten-abmelden")]);   // nach dem Abmelden lädt die Seite neu
   await warten(g, "anmelden");
   pruefe((await sitzungIm(g)) === null && g.anfragen.some((a) => a.pfad === "/auth/v1/logout" && a.kopf.authorization === "Bearer neu"), "Vorbereiten gescheitert: Abmelden beendet die Sitzung");
   sauber(g, "Abmelden nach Fehler");
@@ -377,7 +377,7 @@ async function teilAndereSitzung(browser) {
   await p.evaluate((h) => { location.hash = h; }, `#passwort=${SCHLUESSEL}`);
   await warten(p, "neu");
   pruefe(await p.isHidden("#ansicht-programm") && !p.url().includes("pkce_"), "Link bei offener App: Ansicht wechselt, Schlüssel weg");
-  pruefe(await p.evaluate(() => sessionStorage.length === 1), "andere Anmeldung bleibt, solange der Link nicht eingelöst ist");
+  pruefe(await p.evaluate(() => sessionStorage.getItem("staff-solutions-sitzung") !== null), "andere Anmeldung bleibt, solange der Link nicht eingelöst ist");
   await p.click("#neu-formular >> text=Abbrechen");
   await p.waitForSelector("#ansicht-programm:not([hidden])");
   pruefe(true, "Abbrechen: zurück ins Programm");
