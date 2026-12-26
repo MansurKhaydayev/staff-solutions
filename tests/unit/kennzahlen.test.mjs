@@ -181,3 +181,10 @@ test("heute in Wien, egal wo das Gerät steht", () => {
   assert.equal(heuteWien(new Date("2026-11-30T23:30:00Z")), "2026-12-01");
   assert.equal(heuteWien(new Date("2026-06-30T21:59:00Z")), "2026-06-30");
 });
+
+test("Personalkosten: offenes Brutto zählt weder in der Summe noch als „mit Betrag“", () => {
+  const a = dv("2026-01-01"), b = dv("2026-01-01"), c = dv("2026-01-01");
+  const e = (z, brutto, ab = "2026-01-01") => ({ dienstverhaeltnis_id: z.dienstverhaeltnis_id, brutto, gueltig_ab: ab, storniert_am: null });
+  assert.deepEqual(personalkosten([e(a, 2000), e(b, null), e(c, 1500), e(c, null, "2026-06-01")], [a, b, c], "2026-12-26"),
+    { summe: 2000, anzahl: 1 });
+});
