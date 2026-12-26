@@ -64,6 +64,11 @@ Die Rollen liegen in `.claude/agents/`, wann welche Rolle mitarbeitet, steht in
 `CLAUDE.md`. Grund: bessere Qualität durch Fachleute pro Thema und eine
 unabhängige Prüfung jeder Änderung.
 
+## 25.11.2026: Datensicherung erst nach Klärung einschalten
+
+Mansur wartet mit der Datensicherung, bis die Fragen mit der Chefin und zum Datenschutz geklärt sind. Bis dahin gibt es nur
+Demo-Daten. Am 26.12.2026 wurde sie fertig vorbereitet, aber nicht eingeschaltet (`docs/datensicherung.md`).
+
 ## 25.11.2026: Glas-Design in Blau
 
 Die App bekommt ein modernes Glas-Design in Blau statt des Papier-Looks. Lesbarkeit,
