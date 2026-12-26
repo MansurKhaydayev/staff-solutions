@@ -199,8 +199,10 @@ async function allesLeeren(beimServer, pause = false) {
 // Kommt inzwischen ein Link aus einer Mail (sein Schlüssel ginge verloren) oder meldet sich jemand an, entfällt es:
 // Bei einer anderen Person lädt start() die Seite neu.
 async function neuLadenSobaldErreichbar(pause) {
-  const erreichbar = await fetch(location.pathname, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(3000) })
-    .then(() => true, () => false);
+  const erreichbar = await Promise.race([
+    fetch(location.pathname, { method: "HEAD", cache: "no-store" }).then(() => true, () => false),
+    new Promise((r) => setTimeout(r, 3000, false)),
+  ]);
   if ($("#anmelde-formular").hidden || api.angemeldet()) return;
   if (!erreichbar) return setTimeout(neuLadenSobaldErreichbar, 5000, pause);
   if (pause) try { sessionStorage.setItem(PAUSE, "1"); } catch { /* dann ohne Hinweis */ }
