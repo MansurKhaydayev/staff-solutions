@@ -1,0 +1,10 @@
+[Unit]
+Description=Staff-Solutions Datensicherung
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/staff-solutions/sicherung/sicherung.sh
+TimeoutStartSec=2h
+PrivateTmp=yes

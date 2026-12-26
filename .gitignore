@@ -9,6 +9,13 @@ __pycache__/
 test*.docx
 *.pdf
 
+# Datensicherung: Zugangsdaten, Schlüssel und Sicherungen
+*.env
+sicherungs-schluessel*
+*.age
+*.crt
+zeitplaene.sql
+
 # Niemals echte Firmen- oder Mitarbeiterdaten einchecken
 privat/
 echt/
