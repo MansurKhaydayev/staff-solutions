@@ -174,7 +174,7 @@ async function anmelden(page, email) {
   await page.goto(ADRESSE);
   await page.fill('#anmelde-formular input[name="email"]', email);
   await page.fill('#anmelde-formular input[name="passwort"]', "x");
-  await page.click("text=Anmelden");
+  await page.click("#anmelde-formular button[type=submit]");   // „Anmelden“ heißt auch die Überschrift
   await page.waitForSelector("#ansicht-programm:not([hidden])");
 }
 

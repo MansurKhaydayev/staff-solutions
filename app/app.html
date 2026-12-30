@@ -16,21 +16,13 @@
 
   <!-- Anmeldung -->
   <main id="ansicht-anmeldung" class="anmeldung" hidden>
-    <section class="anmelde-willkommen">
-      <p class="anmelde-marke"><a class="anmelde-zurueck" href="index.html" aria-label="Zur Startseite von Staff-Solutions"><img class="marke-zeichen" src="logo.svg" alt="" width="40" height="48"><span class="marke-text"><span class="marke-staff">Staff</span><span class="marke-solutions">Solutions</span></span></a></p>
-      <h1 class="anmelde-gruss"><span id="tagesgruss">Schön, dass du da bist</span>.</h1>
-      <p class="anmelde-satz">Dienstzettel, Unterschriften und Personalakten deines Teams an einem Ort, und nichts geht mehr verloren.</p>
-      <ul class="anmelde-punkte">
-        <li><span aria-hidden="true">✓</span>Unterschreiben direkt am iPad</li>
-        <li><span aria-hidden="true">✓</span>Fristen und offene Punkte immer im Blick</li>
-        <li><span aria-hidden="true">✓</span>Jede Änderung bleibt nachvollziehbar</li>
-      </ul>
-    </section>
-    <!-- Eine Karte für alles vor dem Programm; zugang.js zeigt immer genau eine Ansicht -->
+    <h1 class="sr-only">Anmeldung bei Staff-Solutions</h1>
+    <!-- Bild mit Logo: am Handy oben, am Büro-Bildschirm links -->
+    <div class="anmelde-bild"><p class="anmelde-marke"><a class="anmelde-zurueck" href="index.html" aria-label="Zur Startseite von Staff-Solutions"><img class="marke-zeichen" src="logo.svg" alt="" width="40" height="48"><span class="marke-text"><span class="marke-staff">Staff</span><span class="marke-solutions">Solutions</span></span></a></p></div>
+    <!-- Ein Bereich für alles vor dem Programm; zugang.js zeigt immer genau eine Ansicht -->
     <div class="anmelde-karte">
       <form id="anmelde-formular" class="zugang" data-zugang="anmelden" novalidate>
-        <h2 class="anmelde-titel" tabindex="-1">Willkommen zurück</h2>
-        <p class="anmelde-text">Melde dich mit deinem Zugang an.</p>
+        <h2 class="anmelde-titel" tabindex="-1">Anmelden</h2>
         <p class="zugang-info" id="anmelde-info" role="status" hidden></p>
         <div class="feld">
           <label for="anmelde-email">E-Mail</label>
@@ -127,8 +119,8 @@
         </div>
       </section>
 
-      <p class="anmelde-recht"><a href="impressum.html">Impressum</a><span aria-hidden="true">·</span><a href="datenschutz.html">Datenschutz</a></p>
     </div>
+    <p class="anmelde-recht"><a href="impressum.html">Impressum</a><span aria-hidden="true">·</span><a href="datenschutz.html">Datenschutz</a></p>
   </main>
 
   <!-- Passwort ändern (Knopf in der Seitenleiste). Schließt nur mit X, „Abbrechen“ oder Esc -->

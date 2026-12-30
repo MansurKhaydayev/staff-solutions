@@ -23,6 +23,23 @@ async function teilAnmelden(browser) {
   const p = await neu(browser, { auth: { token: () => antwort, resend: (b) => { resend.push(b); return { body: {} }; } } });
   await p.goto(ADRESSE);
   pruefe((await sichtbar(p)) === "anmelden", "Start: nur „Anmelden“ sichtbar");
+  // Aufbau: Bild mit Logo, darunter (Handy) oder daneben (Büro) die Felder, Impressum und Datenschutz ganz unten
+  const groesse = p.viewportSize();
+  for (const [name, width, height] of [["Handy", 390, 844], ["kleines Handy", 320, 568], ["Handy quer", 844, 390], ["iPad hoch", 820, 1180], ["Büro", 1440, 900]]) {
+    await p.setViewportSize({ width, height });
+    const l = await p.evaluate(() => {
+      const k = (s) => document.querySelector(s).getBoundingClientRect();
+      const bild = k(".anmelde-bild"), marke = k(".anmelde-marke"), titel = k("#anmelde-formular h2"), demo = k(".anmelde-demo"), recht = k(".anmelde-recht");
+      return { breit: document.documentElement.scrollWidth, hoch: document.documentElement.scrollHeight, bildUnten: bild.bottom, bildRechts: bild.right,
+        markeOben: marke.top - bild.top, markeUnten: marke.bottom, titelOben: titel.top, titelLinks: titel.left, demoUnten: demo.bottom, rechtOben: recht.top, rechtUnten: recht.bottom };
+    });
+    pruefe(l.breit <= width, `${name}: nichts ragt seitlich hinaus (${l.breit})`);
+    pruefe(l.markeOben >= 0 && l.markeUnten <= l.bildUnten, `${name}: Logo ganz im Bild`);
+    pruefe(width > 900 ? l.titelLinks >= l.bildRechts : l.titelOben >= l.bildUnten, `${name}: Felder ${width > 900 ? "neben" : "unter"} dem Bild`);
+    pruefe(l.rechtOben >= l.demoUnten && Math.abs(l.hoch - l.rechtUnten) < 2, `${name}: Impressum und Datenschutz ganz unten`);
+  }
+  await p.setViewportSize(groesse);
+  pruefe((await p.getAttribute(".anmelde-demo a", "href")) === "index.html#demo", "Demo-Link bleibt auf der Anmeldeseite");
   pruefe((await p.locator("#anmelde-formular").getByLabel("Passwort", { exact: true }).count()) === 1, "Vorleser: Feld heißt nur „Passwort“");
   // Leer: nichts abschicken, Hinweis am Feld
   await p.click("#anmelde-formular button[type=submit]");

@@ -47,10 +47,3 @@ export function avatarFarbe(name) {
   return `av-${(n % 6) + 1}`;
 }
 
-// Tageszeit-Gruß
-export function tagesgruss(stunde = new Date().getHours()) {
-  if (stunde < 5) return "Gute Nacht";
-  if (stunde < 11) return "Guten Morgen";
-  if (stunde < 18) return "Schönen Tag";
-  return "Guten Abend";
-}

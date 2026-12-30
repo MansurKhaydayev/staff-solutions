@@ -4,6 +4,13 @@ Hier steht jede Entscheidung, die Mansur getroffen hat, mit Datum und Grund,
 die neueste oben. Gepflegt von der `projektleitung`. So geht nichts verloren, auch
 wenn ein Gespräch mit Claude endet. Jede Rolle liest diese Seite, bevor sie arbeitet.
 
+## 30.12.2026: Anmeldeseite schlanker
+
+Mansur hat ein Video mit Tipps für bessere Anmeldeseiten geschickt und dem Umbau zugestimmt: kein Begrüßungs- und
+Werbetext, kein Kasten, ein ruhiges Bild mit Logo, Felder und Knöpfe am Handy unten, Impressum und Datenschutz ganz unten.
+Anmelden mit Apple oder Google ist **nicht** eingebaut. Dafür bräuchte es eigene Konten dort und eine Prüfung zum
+Datenschutz; ob das kommt, ist offen. E-Mail und Passwort stehen darum gleich da, statt hinter einem zusätzlichen Knopf.
+
 ## 26.12.2026: Zugangscode bleibt, Mail-Versand später über Proton
 
 Der Zugangscode für die Demo bleibt vorerst: Er ist einfacher zu handhaben, und Bestätigungs-Mails sind gerade nicht
