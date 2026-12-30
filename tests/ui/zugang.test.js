@@ -35,9 +35,14 @@ async function teilAnmelden(browser) {
     });
     pruefe(l.breit <= width, `${name}: nichts ragt seitlich hinaus (${l.breit})`);
     pruefe(l.markeOben >= 0 && l.markeUnten <= l.bildUnten, `${name}: Logo ganz im Bild`);
-    pruefe(width > 900 ? l.titelLinks >= l.bildRechts : l.titelOben >= l.bildUnten, `${name}: Felder ${width > 900 ? "neben" : "unter"} dem Bild`);
+    const neben = width > height;
+    pruefe(neben ? l.titelLinks >= l.bildRechts : l.titelOben >= l.bildUnten, `${name}: Felder ${neben ? "neben" : "unter"} dem Bild`);
     pruefe(l.rechtOben >= l.demoUnten && Math.abs(l.hoch - l.rechtUnten) < 2, `${name}: Impressum und Datenschutz ganz unten`);
   }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  pruefe((await p.evaluate(() => document.documentElement.scrollWidth)) <= 390, "Handy mit doppelt großer Schrift: nichts ragt seitlich hinaus");
+  await p.evaluate(() => { document.documentElement.style.fontSize = ""; });
   await p.setViewportSize(groesse);
   pruefe((await p.getAttribute(".anmelde-demo a", "href")) === "index.html#demo", "Demo-Link bleibt auf der Anmeldeseite");
   pruefe((await p.locator("#anmelde-formular").getByLabel("Passwort", { exact: true }).count()) === 1, "Vorleser: Feld heißt nur „Passwort“");

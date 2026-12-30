@@ -46,4 +46,3 @@ export function avatarFarbe(name) {
   for (const z of String(name || "")) n = (n * 31 + z.charCodeAt(0)) % 997;
   return `av-${(n % 6) + 1}`;
 }
-
