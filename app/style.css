@@ -602,7 +602,7 @@ a.name:hover { text-decoration: underline; }
 tr.inaktiv th input, tr.inaktiv td { opacity: .6; }
 #onboarding-einstellungen input[type="text"] { min-width: 16rem; }
 #onboarding-einstellungen input[type="number"] { width: 5rem; }
-.klaerung-aktion { display: block !important; padding-left: 1.75rem; }
+.klaerung-aktion { display: block !important; }
 
 /* ---------------------------------------------------------------- Unterschriftsmappe (iPad) */
 .seite-mappe { max-width: 52rem; }
@@ -858,7 +858,8 @@ a.name { font-weight: 700; text-decoration: underline; text-underline-offset: 3p
 .fortschritt::-moz-progress-bar { background: linear-gradient(90deg, #7bbde8, #0a4174); border-radius: 999px; }
 .checkliste { gap: 0; }
 .checkliste li { border-top: 1px solid var(--linie); padding: .7rem 0; align-items: center; }
-.checkliste li:first-child { border-top: 0; }
+.checkliste li:first-child, .checkliste li.klaerung-aktion { border-top: 0; }
+.checkliste li.klaerung-aktion { padding: 0 0 .7rem 1.75rem; }
 .checkliste li > * { min-width: 0; overflow-wrap: anywhere; }
 .check-erledigt .check-zeichen::before, .check-geklaert .check-zeichen::before, .check-abgelehnt .check-zeichen::before { color: var(--tanne); }
 .check-status { font-weight: 600; }

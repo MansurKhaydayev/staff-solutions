@@ -39,7 +39,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-abschnitt { width: min(100% - 2.5rem, 76rem); margin: 0 auto; padding: clamp(3.5rem, 9vw, 6.5rem) 0 0; }
 .v-zeile { margin: 0 0 .75rem; font-size: 1.0625rem; font-weight: 700; color: var(--tinte-leise); }
 .v-abschnitt h2 { margin: 0; font-size: clamp(1.875rem, 4vw, 2.75rem); line-height: 1.1; font-weight: 800; letter-spacing: -.03em; max-width: 22ch; }
-.v-einleitung { margin: 1rem 0 0; max-width: 40rem; font-size: 1.125rem; color: var(--tinte-leise); }
+/* Text direkt auf dem Hintergrund (ohne Karte) in voller Tinte: die leise Farbe liegt am Lichtfleck unter 4,5 : 1 */
+.v-einleitung { margin: 1rem 0 0; max-width: 40rem; font-size: 1.125rem; }
 .v-klein { margin: 0; font-size: .9375rem; color: var(--tinte-leise); }
 .v-gross { min-height: 3.5rem; padding: .8rem 1.75rem; font-size: 1.0625rem; }
 
@@ -81,18 +82,24 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
   .v-karte-bild:not(.v-karte-gross) img { height: 16rem; object-fit: cover; object-position: top left; }
 }
 @media (max-width: 840px) { .v-hauptfunktionen { grid-template-columns: minmax(0, 1fr); } }
+/* iPad hoch: Text links, Bild rechts, damit die Bilder nicht riesig werden */
+@media (min-width: 621px) and (max-width: 840px) {
+  .v-karte-bild { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); grid-template-rows: auto 1fr; column-gap: 1.5rem; }
+  .v-karte-bild picture { grid-column: 2; grid-row: 1 / span 2; }
+  .v-karte-bild img { max-height: 20rem; object-fit: cover; object-position: top left; }
+}
 
 /* ---------- Schlichte Liste mit Trennlinien (weitere Funktionen, Sicherheit) ---------- */
 .v-liste { list-style: none; margin: 2.5rem 0 0; padding: 0; border-top: 1px solid var(--linie); }
-.v-liste li { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: .25rem 2rem; padding: 1.1rem 0; border-bottom: 1px solid var(--linie); }
+.v-liste li { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: .25rem 2rem; padding: 1.1rem 0; border-bottom: 1px solid var(--linie); align-items: baseline; }
 .v-liste h3 { margin: 0; font-size: 1.125rem; font-weight: 700; letter-spacing: -.01em; }
-.v-liste p { margin: 0; max-width: 46rem; color: var(--tinte-leise); }
+.v-liste p { margin: 0; max-width: 46rem; }
 @media (max-width: 840px) { .v-liste li { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Bild und Text nebeneinander ---------- */
 .v-zeigen { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 4rem); align-items: center; }
 .v-zeigen-andersrum .v-zeigen-text { order: 2; }
-.v-zeigen-text > p:not(.v-zeile) { margin: 1rem 0 0; font-size: 1.0625rem; color: var(--tinte-leise); }
+.v-zeigen-text > p { margin: 1rem 0 0; font-size: 1.0625rem; }
 .v-haken { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; gap: .6rem; font-weight: 600; }
 .v-haken li { position: relative; padding-left: 2rem; }
 .v-haken li::before {
@@ -108,7 +115,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-schritte { list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; counter-reset: none; }
 .v-schritte li { padding: 0 1.5rem 0 0; }
 .v-schritte h3 { margin: 1rem 0 .4rem; font-size: 1.125rem; }
-.v-schritte p { margin: 0; color: var(--tinte-leise); }
+.v-schritte p { margin: 0; }
 .v-nummer {
   display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
   font-weight: 800; background: #b8471d; color: #fff;   /* Kontrast 5,3 : 1 */

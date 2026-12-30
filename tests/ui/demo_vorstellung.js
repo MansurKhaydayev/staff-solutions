@@ -24,6 +24,7 @@ function neutral(w) {
   if (w && typeof w === "object") return Object.fromEntries(Object.entries(w).map(([k, v]) => [k, neutral(v)]));
   return w;
 }
+
 // Ausschnitt für die Karten unter „Funktionen“: Der Bereich füllt das Bild bis zum Rand (keine runden Ecken im Bild)
 async function ausschnitt(p, sel, name, farbe, { breite, hoehe, weg }) {
   await p.$$eval(weg, (e) => e.forEach((x) => { x.style.visibility = "hidden"; }));   // Nachbarn, die ins Bild ragen würden
@@ -38,6 +39,7 @@ async function ausschnitt(p, sel, name, farbe, { breite, hoehe, weg }) {
   await p.screenshot({ path: `${OUT}/${name}-${farbe === "light" ? "hell" : "dunkel"}.jpg`, type: "jpeg", quality: 82,
     clip: { x: kiste.x, y: kiste.y, width: breite, height: hoehe } });
 }
+
 const demoDaten = () => neutral(testDaten());
 // Auch die simulierten Antworten der Datenbank neutral ausgeben
 const neutralRpc = (rpc) => Object.fromEntries(Object.entries(rpc).map(([k, f]) => [k, async (...a) => neutral(await f(...a))]));
@@ -104,11 +106,6 @@ function alsWebp() {
       await p.evaluate(() => { location.hash = "#auswertung"; });
       await p.waitForTimeout(1200);
       await jpg(p, "start", farbe);
-      // Karte „Fristen und offene Punkte“
-      await p.evaluate(() => { location.hash = "#start"; });
-      await p.waitForSelector(".achtung-raster .achtung");
-      await p.waitForTimeout(500);
-      await ausschnitt(p, ".achtung-raster .achtung:has(h3:text('Noch nicht angemeldet'))", "fristen", farbe, { breite: 330, hoehe: 194, weg: ".achtung-raster .achtung ~ .achtung" });
       await p.setViewportSize({ width: 1440, height: 900 });   // Büro-Breite: Filter und Kontakte haben Platz
       await p.evaluate(() => { location.hash = "#mitarbeiter"; });
       await p.waitForSelector("#liste tr");
@@ -116,6 +113,17 @@ function alsWebp() {
       await p.waitForTimeout(1000);
       await jpg(p, "team", farbe);
       await p.close();
+
+      // Karte „Fristen und offene Punkte“ (eigene Seite, damit der kleine Ausschnitt scharf ist)
+      const s = await neueSeite(browser, d, { rpc: neutralRpc(startRpc(d)), groesse: { width: 1280, height: 820 }, skala: 3 });
+      await s.emulateMedia({ colorScheme: farbe });
+      await anmelden(s, "admin@demo.invalid");
+      await s.evaluate(() => { location.hash = "#start"; });
+      await s.waitForSelector(".achtung-raster .achtung");
+      await s.waitForTimeout(500);
+      await ausschnitt(s, ".achtung-raster .achtung:has(h3:text('Noch nicht angemeldet'))", "fristen", farbe,
+        { breite: 330, hoehe: 194, weg: ".achtung-raster .achtung ~ .achtung" });
+      await s.close();
 
       // Personalakte (Personalbüro)
       const a = neutral(daten());
@@ -138,29 +146,36 @@ function alsWebp() {
       await q.selectOption('[name="beschaeftigungsart"]', "teilzeit");
       await q.fill('#dienstzettel [name="wochenstunden"]', "25");
       await q.selectOption('[name="anrede"]', { index: 1 });
-      await q.evaluate(() => { document.activeElement.blur(); });
+      await q.evaluate(() => {
+        document.activeElement.blur();
+        // Abschnitte ohne Lücke und Rahmen, damit der Ausschnitt wie ein durchgehendes Formular aussieht
+        document.querySelector("#dienstzettel .formular").style.gap = "0";
+        document.querySelectorAll("#dienstzettel fieldset").forEach((f) => { f.style.cssText += ";border:0;border-radius:0;box-shadow:none"; });
+      });
       await ausschnitt(q, "#dienstzettel fieldset", "dienstzettel", farbe, { breite: 572, hoehe: 660, weg: "#dienstzettel .ableitung" });
       await q.close();
 
       // Unterschriftsmappe am Handy
-      const m = mappeStand();
-      const h = await neueSeite(browser, demoDaten(), { rpc: neutralRpc({ mappe_inhalt: () => m.mappe(), mitarbeiter_verzeichnis: () => [] }),
-        groesse: { width: 390, height: 844 }, skala: SKALA, handy: true });
-      await h.emulateMedia({ colorScheme: farbe });
-      await anmelden(h, "sl@demo.invalid");
-      await h.goto(`${ADRESSE}#mappe/d1`);
-      await h.waitForSelector("#mappe-blatt h2");
-      await h.check("#mappe-gelesen");
-      await h.$eval("#unterschrift-feld", (el) => el.scrollIntoView({ block: "center" }));
-      await h.evaluate(() => { document.body.style.paddingBottom = "120px"; scrollBy({ top: 48, behavior: "instant" }); });   // oben am Handy keine halbe Zeile zeigen
-      await h.waitForTimeout(300);
-      await unterschreiben(h);
-      await jpg(h, "mappe", farbe);
-      // Karte „Unterschreiben am iPad“: nur das Unterschriftsfeld
-      const feld = await h.$eval("#unterschrift-feld canvas", (c) => c.getBoundingClientRect().y);
-      await h.screenshot({ path: `${OUT}/unterschrift-${farbe === "light" ? "hell" : "dunkel"}.jpg`, type: "jpeg", quality: 82,
-        clip: { x: 0, y: feld - 40, width: 390, height: 300 } });
-      await h.close();
+      // Zweimal: ganzer Bildschirm für die Bühne, dann schärfer nur das Unterschriftsfeld für die Karte „Unterschreiben am iPad“
+      for (const [name, skala] of [["mappe", SKALA], ["unterschrift", 2.5]]) {
+        const m = mappeStand();
+        const h = await neueSeite(browser, demoDaten(), { rpc: neutralRpc({ mappe_inhalt: () => m.mappe(), mitarbeiter_verzeichnis: () => [] }),
+          groesse: { width: 390, height: 844 }, skala, handy: true });
+        await h.emulateMedia({ colorScheme: farbe });
+        await anmelden(h, "sl@demo.invalid");
+        await h.goto(`${ADRESSE}#mappe/d1`);
+        await h.waitForSelector("#mappe-blatt h2");
+        await h.check("#mappe-gelesen");
+        await h.$eval("#unterschrift-feld", (el) => el.scrollIntoView({ block: "center" }));
+        await h.evaluate(() => { document.body.style.paddingBottom = "120px"; scrollBy({ top: 48, behavior: "instant" }); });   // oben am Handy keine halbe Zeile zeigen
+        await h.waitForTimeout(300);
+        await unterschreiben(h);
+        if (name === "mappe") { await jpg(h, name, farbe); await h.close(); continue; }
+        const feld = await h.$eval("#unterschrift-feld canvas", (c) => c.getBoundingClientRect().y);
+        await h.screenshot({ path: `${OUT}/unterschrift-${farbe === "light" ? "hell" : "dunkel"}.jpg`, type: "jpeg", quality: 82,
+          clip: { x: 0, y: feld - 40, width: 390, height: 300 } });
+        await h.close();
+      }
     }
   } finally {
     await browser.close();

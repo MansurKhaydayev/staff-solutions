@@ -217,6 +217,9 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 .zu-tun-liste li { flex-wrap: wrap; }
 .zu-tun-liste li .was { white-space: normal; text-align: right; }
 .zu-tun-liste li.ueberfaellig .was { color: var(--fehler); font-weight: 600; }
+/* dunkel etwas heller, damit der Kontrast auch beim Darüberfahren über 4,5 : 1 liegt */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zu-tun-liste li.ueberfaellig .was { color: #ffe3df; } }
+:root[data-theme="dark"] .zu-tun-liste li.ueberfaellig .was { color: #ffe3df; }
 .zu-tun-liste li a { display: inline-flex; align-items: center; min-height: 48px; }
 .zu-tun-kasten .alle { display: inline-flex; align-items: center; min-height: 48px; margin-top: 4px; color: var(--sz-akzent); font-weight: 600; }
 /* „überfällig“ und „dringend“ lesbar (die Farbe der Zeile darf das Merkmal nicht überschreiben); Name links neben dem Merkmal */
