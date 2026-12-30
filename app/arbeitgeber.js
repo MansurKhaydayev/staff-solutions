@@ -129,11 +129,11 @@ async function unterschreibenOeffnen(li, e) {
       $("#ag-status").textContent = `Unterschrieben: ${name(e.typ)} ${e.nachname} ${e.vorname}.`;
       // Bei langsamem Netz kann schon ein anderes Dokument offen sein: Dessen Unterschrift bleibt stehen
       const anderes = document.querySelector("#ag-bereich");
-      if (!anderes || anderes === bereich) return await arbeitgeberZeigen();
+      if (!anderes || anderes.closest("li")?.dataset.dok === e.dokument_id) return await arbeitgeberZeigen();
       eintraege = eintraege.filter((x) => x.dokument_id !== e.dokument_id);
       document.querySelector(`#ag-liste [data-dok="${CSS.escape(e.dokument_id)}"]`)?.remove();
     } catch (fehler) {
-      if (!bereich.isConnected) $("#ag-status").textContent = `Nicht unterschrieben: ${name(e.typ)} ${e.nachname} ${e.vorname}. ${fehler.message}`;
+      if (!bereich.isConnected || $("#seite-unterschreiben").hidden) $("#ag-status").textContent = `Nicht unterschrieben: ${name(e.typ)} ${e.nachname} ${e.vorname}. ${fehler.message}`;
       meldung(fehler.message);
       knopf.disabled = false;
       knopf.textContent = "Als Arbeitgeber unterschreiben";

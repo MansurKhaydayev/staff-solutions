@@ -605,6 +605,7 @@ function doppeltZeigen(personen) {
     <p class="hinweis">Leg sie nur neu an, wenn es jemand anderes ist oder eine Wiedereinstellung.</p>
     <button type="button" class="knopf knopf-haupt">Trotzdem neu anlegen</button>`;
   el.querySelector("button").addEventListener("click", () => speichern(true));
+  el.focus({ preventScroll: true });   // der Speichern-Knopf ist jetzt weg
   el.scrollIntoView({ block: "nearest" });   // am Handy läge der Knopf sonst unter dem Bildschirmrand
 }
 

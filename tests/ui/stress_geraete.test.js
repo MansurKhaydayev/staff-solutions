@@ -138,6 +138,17 @@ async function teilArbeitgeberLangsam(browser) {
     const status = await p.textContent("#ag-status");
     pruefe(status === (gut ? "Unterschrieben: Dienstzettel Berger Anna." : "Nicht unterschrieben: Dienstzettel Berger Anna. Der Speicher ist voll."), `${was}: Meldung mit Name (${status})`);
     pruefe(Boolean(await p.$("[data-dok=z1]")) === !gut, `${was}: Liste stimmt`);
+    if (!gut) {   // Seite verlassen, bevor der Fehler kommt: Er steht beim Zurückkommen trotzdem da
+      await p.evaluate(() => { document.querySelector("#ag-status").textContent = ""; });
+      fertig = null;
+      await p.click("#ag-unterschreiben");
+      while (!fertig) await warte(20);
+      await zu(p, "start"); await warte(100);
+      fertig(); await warte(300);
+      await zu(p, "unterschreiben"); await warte(300);
+      const t = await p.textContent("#ag-status");
+      pruefe(t.startsWith("Nicht unterschrieben: Dienstzettel Zweig Bernd."), `Fehler nach dem Verlassen der Seite bleibt sichtbar (${t})`);
+    }
     sauber(p, `Arbeitgeber ${was}`);
     await p.close();
   }

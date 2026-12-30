@@ -96,6 +96,7 @@ async function teilDoppelt(browser) {
   pruefe(h.startsWith("Diese Person gibt es vielleicht schon. Gespeichert ist noch nichts. Anna <b>Berger, DemoFit Leoben, ab 01.02.2024, ausgetreten am 31.03.2025"), `Hinweis mit Name, Ort und Datum: ${h}`);
   pruefe((await p.getAttribute("#doppelt-hinweis", "role")) === "alert" && !(await p.isVisible("#speicher-fehler")) && !(await p.isVisible("#gespeichert")), "Hinweis wird vorgelesen, nichts gilt als gespeichert");
   pruefe(!(await p.isVisible("#speichern")), "nur ein Knopf: „Trotzdem neu anlegen“");
+  pruefe(await p.evaluate(() => document.activeElement.id === "doppelt-hinweis"), "Fokus steht auf dem Hinweis");
   // Der Speichern-Knopf stand am unteren Rand: Der ganze Hinweis samt Knopf muss trotzdem zu sehen sein
   for (const [breite, hoehe] of [[390, 844], [820, 1180], [1180, 820], [1440, 900]]) {
     await p.setViewportSize({ width: breite, height: hoehe });
