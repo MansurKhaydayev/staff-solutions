@@ -40,6 +40,13 @@ export const tageZwischen = (a, b) => Math.round((new Date(`${b}T00:00:00Z`) - n
 export const liste = (paare) =>
   `<dl class="angaben">${paare.filter(Boolean).map(([b, w]) => `<div><dt>${text(b)}</dt><dd>${w}</dd></div>`).join("")}</dl>`;
 
+// Anfangsbuchstaben für den Avatar: von jedem Namen das ganze erste Zeichen (ein Emoji besteht aus zwei Teilen)
+export const initialen = (...namen) => namen.map((n) => [...String(n ?? "").trim()][0] || "").join("").toUpperCase();
+
+// Mail-Adresse als HTML: Umbruch vor @ erlaubt, bei langen Teilen auch vor Punkten. <wbr> ist unsichtbar und wird nicht mitkopiert.
+export const mailUmbruch = (email) =>
+  String(email).split("@").map((teil) => (teil.length > 20 ? teil.split(".").map(text).join("<wbr>.") : text(teil))).join("<wbr>@");
+
 // Jede Person bekommt dauerhaft ihre eigene Avatar-Farbe (aus dem Namen berechnet), das macht Listen lebendiger
 export function avatarFarbe(name) {
   let n = 0;

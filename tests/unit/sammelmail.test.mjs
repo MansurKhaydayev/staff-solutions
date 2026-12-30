@@ -16,6 +16,12 @@ test("Dateiname: Sonderzeichen werden zu erlaubten Zeichen", () => {
   assert.match(n, /^[A-Za-z0-9_.-]+$/);
 });
 
+test("Dateiname: Name ohne lateinische Buchstaben ergibt „Mitarbeiter“", () => {
+  const n = (nachname, vorname) => dateiname({ datum: "2026-11-25", lohnverrechner: "Lohn", art: "anmeldung", nachname, vorname });
+  assert.equal(n("Шевченко", "Тарас"), "2026-11-25_Lohn_Anmeldung_Mitarbeiter.pdf");
+  assert.equal(n("Шевченко", "Taras"), "2026-11-25_Lohn_Anmeldung_Taras.pdf");
+});
+
 test("Betreff: Anzahl je Art, Einzahl und Mehrzahl, Datum", () => {
   const f = [fall(1), fall(2), fall(3), fall(4, "abmeldung")];
   assert.equal(betreff(f, "2026-11-25"), "Staff-Solutions: 3 Anmeldungen, 1 Abmeldung, 25.11.2026");

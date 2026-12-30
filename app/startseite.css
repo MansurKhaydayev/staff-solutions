@@ -1,4 +1,5 @@
-/* Startseite mit Kennzahlen.
+/* Startseite mit Kennzahlen. Schriftgrößen in rem und Umbruchpunkte in em, damit alles mit der Schriftgröße des
+   Browsers mitwächst (nur die Beschriftung in den Diagrammen nicht, sie würde sich überlappen).
    Eigene Datei. Die Farben kommen aus den globalen Variablen in style.css (Glas-Design); nur die Diagrammfarben
    und der gelbe Hinweis sind hier eigen, weil sie in hell und dunkel verschieden sein müssen. */
 .startseite {
@@ -47,13 +48,13 @@
 .seite.startseite { max-width: 1240px; }
 
 .start-kopf { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 8px; }
-.start-kopf h1 { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -.03em; }
+.start-kopf h1 { margin: 0; font-size: 2.125rem; font-weight: 800; letter-spacing: -.03em; }
 .start-kopf p { margin: 4px 0 0; color: var(--sz-leise); }
 .start-steuerung { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-.start-steuerung label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: var(--sz-leise); }
+.start-steuerung label { display: flex; flex-direction: column; gap: 4px; font-size: .875rem; font-weight: 600; color: var(--sz-leise); }
 .start-steuerung select {
   min-height: 48px; padding: 0 14px; border: 1px solid var(--sz-feldrand); border-radius: 16px;
-  background: var(--sz-feld); color: var(--sz-tinte); font: inherit; font-size: 16px; font-weight: 500;
+  background: var(--sz-feld); color: var(--sz-tinte); font: inherit; font-size: 1rem; font-weight: 500;
 }
 .start-steuerung .knopf-pdf {
   min-height: 48px; padding: 0 22px; border: 0; border-radius: 16px; cursor: pointer;
@@ -75,27 +76,27 @@
 }
 .demo-tipp p { margin: 0; flex: 1 1 320px; line-height: 1.5; }
 .demo-tipp .knopf { min-height: 48px; display: inline-flex; align-items: center; text-decoration: none; }
-@media (max-width: 600px) { .demo-tipp .knopf { width: 100%; justify-content: center; } }
+@media (max-width: 37.5em) { .demo-tipp .knopf { width: 100%; justify-content: center; } }
 .start-laden { color: var(--sz-leise); }
 
 .start-teil { margin-top: 28px; }
-.start-teil h2 { margin: 0 0 12px; font-size: 21px; letter-spacing: -.01em; }
-.start-teil h2 small { font-size: 14px; font-weight: 500; color: var(--sz-leise); margin-left: 6px; }
+.start-teil h2 { margin: 0 0 12px; font-size: 1.3125rem; letter-spacing: -.01em; }
+.start-teil h2 small { font-size: .875rem; font-weight: 500; color: var(--sz-leise); margin-left: 6px; }
 
 .karte, .kachel {
   background: var(--sz-karte); border: 1px solid var(--sz-rand); border-radius: var(--sz-radius);
   box-shadow: var(--sz-schatten); backdrop-filter: saturate(1.5); -webkit-backdrop-filter: saturate(1.5);
 }
-.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11.25rem, 100%), 1fr)); gap: 14px; }
 .kachel { padding: 20px 22px; }
-.kachel-titel { font-size: 14px; font-weight: 600; color: var(--sz-leise); }
-.kachel-wert { white-space: nowrap; font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.kachel-zusatz { font-size: 13px; color: var(--sz-leise); margin-top: 2px; }
+.kachel-titel { font-size: .875rem; font-weight: 600; color: var(--sz-leise); }
+.kachel-wert { white-space: nowrap; font-size: 2.375rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kachel-zusatz { font-size: .8125rem; color: var(--sz-leise); margin-top: 2px; }
 .kachel-betont { background: linear-gradient(135deg, #0A4174 0%, #1f6f94 100%); color: #fff; border-color: transparent; }
 .kachel-betont .kachel-titel, .kachel-betont .kachel-zusatz { color: #dcecf8; }
 .kachel-betont .kachel-wert { color: #fff; }
 
-.start-erklaerung { margin-top: 10px; color: var(--sz-leise); font-size: 14px; }
+.start-erklaerung { margin-top: 10px; color: var(--sz-leise); font-size: .875rem; }
 .start-erklaerung summary { cursor: pointer; font-weight: 600; color: var(--sz-akzent); min-height: 32px; }
 .start-erklaerung p { margin: 6px 0; max-width: 75ch; }
 
@@ -103,7 +104,7 @@
 .diagramm { margin: 0; padding: 16px 18px 8px; }
 .diagramm figcaption, .verteilung figcaption { font-weight: 600; margin-bottom: 4px; }
 .diagramm svg { width: 100%; height: auto; display: block; }
-.legende { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--sz-leise); }
+.legende { display: flex; gap: 8px; align-items: center; font-size: .8125rem; color: var(--sz-leise); }
 .punkt { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-left: 6px; }
 .punkt-ein { background: var(--sz-ein); }
 .punkt-aus { background: var(--sz-aus); }
@@ -123,36 +124,36 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 .start-tabelle caption { text-align: left; padding: 14px 16px 6px; font-weight: 600; }
 .start-tabelle th, .start-tabelle td { padding: 9px 16px; text-align: right; border-top: 1px solid var(--sz-trenn); }
 .start-tabelle th:first-child { text-align: left; }
-.start-tabelle thead th { font-size: 14px; color: var(--sz-leise); border-top: 0; }
+.start-tabelle thead th { font-size: .875rem; color: var(--sz-leise); border-top: 0; }
 .start-tabelle tr.gewaehlt { background: var(--sz-markierung); }
 .start-tabelle tfoot th, .start-tabelle tfoot td { font-weight: 700; }
 .startseite .leise { color: var(--sz-leise); }
 .start-tabelle td.leise { text-align: left; }
 
-.verteilungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px; margin-top: 14px; }
+.verteilungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17.5rem, 100%), 1fr)); gap: 14px; margin-top: 14px; }
 .verteilung { margin: 0; padding: 16px 18px; }
 /* Alle Zeilen teilen sich dieselben Spalten (subgrid), damit die Balken gleich beginnen und vergleichbar sind.
    Ältere Browser ohne subgrid nehmen die erste Angabe. */
-.verteilung ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(90px, 1.2fr) 2fr auto; gap: 8px 10px; }
-.verteilung li { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(90px, 1.2fr) 2fr auto; grid-template-columns: subgrid; gap: 10px; align-items: center; font-size: 14px; }
+.verteilung ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(5.625rem, 1.2fr) 2fr auto; gap: 8px 10px; }
+.verteilung li { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(5.625rem, 1.2fr) 2fr auto; grid-template-columns: subgrid; gap: 10px; align-items: center; font-size: .875rem; }
 .v-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v-balken { height: 10px; background: var(--sz-akzent-hell); border-radius: 999px; overflow: hidden; }
 .v-balken span { display: block; height: 100%; background: var(--sz-akzent); border-radius: 999px; }
 .v-zahl { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v-zahl small { font-weight: 400; color: var(--sz-leise); }
 
-.achtung-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.achtung-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 14px; }
 .achtung { padding: 16px 18px; }
-.achtung h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; gap: 8px; }
+.achtung h3 { margin: 0 0 8px; font-size: 1rem; display: flex; justify-content: space-between; gap: 8px; }
 .achtung .anzahl { min-width: 28px; text-align: center; border-radius: 999px; background: var(--sz-akzent-hell); color: var(--sz-akzent); padding: 0 8px; }
 /* Bricht der Titel um, bleibt die Zahl ein kleines Oval oben rechts (nicht auf die Titelhöhe gestreckt) */
 .achtung h3 .anzahl { align-self: flex-start; flex: 0 0 auto; }
 .personen { list-style: none; margin: 0; padding: 0; }
-.personen li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 0; border-top: 1px solid var(--sz-trenn); font-size: 14px; }
+.personen li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 0; border-top: 1px solid var(--sz-trenn); font-size: .875rem; }
 .personen li:first-child { border-top: 0; }
 .personen a { color: var(--sz-akzent); font-weight: 600; min-width: 0; }
 .personen li span { white-space: nowrap; color: var(--sz-leise); }
-.achtung p { margin: 4px 0 0; font-size: 14px; }
+.achtung p { margin: 4px 0 0; font-size: .875rem; }
 
 /* Startseite: vier Kernzahlen und der Weg zur Auswertung */
 .kacheln-vier { grid-template-columns: repeat(4, 1fr); }
@@ -161,57 +162,60 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
   display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px;
   min-height: 44px; padding: 16px 22px; text-decoration: none; color: inherit;
 }
-.zur-auswertung strong { display: block; color: var(--sz-akzent); font-size: 17px; }
-.zur-auswertung small { display: block; margin-top: 2px; color: var(--sz-leise); font-size: 14px; }
-.zur-auswertung .pfeil { font-size: 24px; font-weight: 700; color: var(--sz-akzent); transition: transform .15s; }
+.zur-auswertung strong { display: block; color: var(--sz-akzent); font-size: 1.0625rem; }
+.zur-auswertung small { display: block; margin-top: 2px; color: var(--sz-leise); font-size: .875rem; }
+.zur-auswertung .pfeil { font-size: 1.5rem; font-weight: 700; color: var(--sz-akzent); transition: transform .15s; }
 .zur-auswertung:hover .pfeil { transform: translateX(4px); }
 .zur-auswertung:focus-visible { outline: 3px solid var(--sz-akzent); outline-offset: 3px; }
 
 /* Auswertung */
-.start-unter { margin: 22px 0 12px; font-size: 17px; }
-.start-unter small { font-size: 14px; font-weight: 500; color: var(--sz-leise); margin-left: 6px; }
+.start-unter { margin: 22px 0 12px; font-size: 1.0625rem; }
+.start-unter small { font-size: .875rem; font-weight: 500; color: var(--sz-leise); margin-left: 6px; }
 .kacheln-zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: calc(50% + 7px); }
 .diagramme { margin-top: 0; }
 .diagramme svg { max-height: 240px; }
-.start-fuss { margin: 10px 4px 0; font-size: 14px; color: var(--sz-leise); }
+.start-fuss { margin: 10px 4px 0; font-size: .875rem; color: var(--sz-leise); }
 .start-fuss strong { color: var(--sz-tinte); }
 .start-tabelle .kurz { display: none; }
 
-@media (max-width: 900px) and (min-width: 601px) {
+@media (max-width: 56.25em) and (min-width: 37.5625em) {
   .kacheln-vier { grid-template-columns: repeat(2, 1fr); }
   .kacheln-zwei { max-width: none; }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 37.5em) {
   .seite.startseite { padding: 16px; border-radius: 0; }
   .kacheln, .kacheln-vier { grid-template-columns: repeat(2, 1fr); }
-  .kachel-wert { font-size: 28px; }
+  .kachel-wert { font-size: 1.75rem; }
   .start-steuerung { width: 100%; }
-  .start-steuerung label { flex: 1 1 120px; }
+  .start-steuerung label { flex: 1 1 7.5rem; }
   .kacheln-zwei { max-width: none; }
   .zur-auswertung { padding: 14px 18px; }
   /* Monatstabelle passt ohne seitliches Scrollen: kurze Spaltennamen und Monate */
-  .start-tabelle { min-width: 0; font-size: 14px; }
+  .start-tabelle { min-width: 0; font-size: .875rem; }
   .start-tabelle th, .start-tabelle td { padding: 8px 6px; }
   .start-tabelle th:first-child { padding-left: 14px; }
   .start-tabelle th:last-child, .start-tabelle td:last-child { padding-right: 14px; }
   .start-tabelle caption { padding: 12px 14px 4px; }
-  .start-tabelle thead th { font-size: 13px; }
+  .start-tabelle thead th { font-size: .8125rem; }
   .start-tabelle .lang { display: none; }
   .start-tabelle .kurz { display: inline; }
 }
 
 /* Sehr schmale Handys: lange Beträge bleiben in ihrer Kachel */
-@media (max-width: 360px) {
+@media (max-width: 22.5em) {
   .kachel { padding: 16px 14px; }
-  .kachel-wert { font-size: 22px; }
+  .kachel-wert { font-size: 1.375rem; }
 }
+
+/* Zugeklapptes Falt-Handy oder Handy mit doppelt so großer Schrift: eine Kachel je Zeile */
+@media (max-width: 17.5em) { .kacheln, .kacheln-vier, .kacheln-zwei { grid-template-columns: minmax(0, 1fr); } }
 
 .start-steuerung .knopf-pdf:disabled { opacity: .7; cursor: wait; }
 #start-pdf-meldung { margin: 8px 0 0; }
 
 /* Offene Punkte und Zu unterschreiben direkt auf der Startseite */
-.zu-tun-raster { display: grid; align-items: start; gap: 14px; margin-bottom: 14px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.zu-tun-raster { display: grid; align-items: start; gap: 14px; margin-bottom: 14px; grid-template-columns: repeat(auto-fit, minmax(min(18.75rem, 100%), 1fr)); }
 .zu-tun-kasten h3 a { color: inherit; text-decoration: none; }
 .zu-tun-kasten h3 a:hover { text-decoration: underline; }
 .zu-tun-liste li { flex-wrap: wrap; }
@@ -229,7 +233,7 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 /* Lange Wörter wie „Ø Betriebszugehörigkeit“ brechen um, statt die Kachel zu sprengen */
 .kachel-titel { overflow-wrap: anywhere; hyphens: auto; }
 .kachel { min-width: 0; }
-@media (max-width: 600px) {
+@media (max-width: 37.5em) {
   .zu-tun-liste li .was { flex-basis: 100%; text-align: left; }
 }
 
@@ -246,3 +250,17 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 }
 .personen li:hover { background: var(--sz-akzent-hell); }
 .personen li:hover a { text-decoration: underline; }
+
+/* Sehr schmal oder sehr große Schrift (siehe Ende von style.css): Namen, Datum und Zahlen bleiben ganz */
+@media (max-width: 17.5em) {
+  .personen li { flex-wrap: wrap; }
+  .personen li a { flex: 1 1 100%; }
+  .verteilung ul, .verteilung li { grid-template-columns: minmax(0, 1fr) auto; }
+  .verteilung .v-balken { display: none; }
+  .start-tabelle :is(th, td) { padding-inline: 3px; }
+  .start-tabelle th:first-child { padding-left: 10px; }
+  .start-tabelle :is(th, td):last-child { padding-right: 10px; }
+  .ableitung, .dialog, .akte-block, fieldset { padding-inline: .75rem; }
+  .hinweise { padding: .75rem; }
+  .knopf { padding-inline: .75rem; }
+}

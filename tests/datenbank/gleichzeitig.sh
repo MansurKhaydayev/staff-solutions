@@ -37,4 +37,15 @@ aus=$(gleichzeitig "$a" "$befehl" "$b" "$befehl")
 [[ "$aus" != *ERROR* ]] || fehler "$aus"
 [ "$(frage "select count(*) from public.dokument where dienstverhaeltnis_id = '$dv' and onboarding_unterlage_id = '$u'")" = 1 ] || fehler "doppelte Ablehnung"
 
+# 3. Derselbe Dienstzettel zweimal gleichzeitig (Antwort verloren, noch einmal gesendet): eine Person (Migration 054)
+befehl="select public.dienstzettel_speichern('00000000-0000-4000-8000-000000000054', jsonb_build_object(
+  'p_standort_id', 'de000000-0000-0000-0000-0000000000e1', 'p_funktion_id', 'de000000-0000-0000-0000-0000000000f1',
+  'p_vorname', 'Einmal', 'p_nachname', 'Gleichzeitig', 'p_eintritt', app.heute_wien() + 10, 'p_beschaeftigungsart', 'teilzeit',
+  'p_wochenstunden', 20, 'p_arbeitstage_woche', 5, 'p_netto', 1000, 'p_anrede', 'Frau', 'p_geburtsdatum', '1990-01-01',
+  'p_strasse', 'Testgasse 1', 'p_plz', '8010', 'p_ort', 'Graz', 'p_telefon', '+43 660 1234567', 'p_email', 'test@example.com',
+  'p_staatsangehoerigkeit', 'Österreich', 'p_iban', 'AT611904300234573201', 'p_sv_nummer_nachreichen', true))"
+aus=$(gleichzeitig "$a" "$befehl" "$a" "$befehl")
+[[ "$aus" == *wiederholt* ]] || fehler "zweites Senden: $aus"
+[ "$(frage "select count(*) from public.mitarbeiter where nachname = 'Gleichzeitig'")" = 1 ] || fehler "doppelter Dienstzettel"
+
 echo "alle Tests bestanden"
