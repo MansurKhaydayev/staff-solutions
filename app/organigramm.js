@@ -156,7 +156,7 @@ export async function organigrammZeigen(stand, verzeichnisLaden) {
   const b = stand.begriffe?.standort || { einzahl: "Studio", mehrzahl: "Studios" };
   const eigene = stand.recht?.reichweite === "eigene";
   $("#organigramm-einleitung").textContent = eigene
-    ? "Deine Vorgesetzten auf einen Blick."
+    ? "Deine Vorgesetzten."
     : stand.recht?.reichweite === "alle"
       ? "Wer leitet gerade was? Wechsel siehst du hier, sobald sie erfasst sind."
       : `Deine ${b.mehrzahl} mit ihren Leitungen, dazu Region und ${stand.begriffe?.zentrale?.einzahl || "Büro"}.`;

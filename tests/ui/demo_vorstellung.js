@@ -5,6 +5,7 @@ const { daten, rpcFuer } = require("./akte.test.js");
 const { startDaten, startRpc } = require("./demo_startseite.js");
 const { mappeStand } = require("./mappe.test.js");
 const fs = require("fs");
+process.env.LANGUAGE = "de";   // Datumsfelder im Bild auf Deutsch (tt.mm.jjjj)
 const { execFileSync } = require("child_process");
 
 const [APP = "app", OUT = "app/bilder"] = process.argv.slice(2);
@@ -22,6 +23,20 @@ function neutral(w) {
   if (Array.isArray(w)) return w.map(neutral);
   if (w && typeof w === "object") return Object.fromEntries(Object.entries(w).map(([k, v]) => [k, neutral(v)]));
   return w;
+}
+// Ausschnitt für die Karten unter „Funktionen“: Der Bereich füllt das Bild bis zum Rand (keine runden Ecken im Bild)
+async function ausschnitt(p, sel, name, farbe, { breite, hoehe, weg }) {
+  await p.$$eval(weg, (e) => e.forEach((x) => { x.style.visibility = "hidden"; }));   // Nachbarn, die ins Bild ragen würden
+  const kiste = await p.locator(sel).first().evaluate((el, w) => {
+    el.style.cssText += `;border:0;border-radius:0;box-shadow:none;width:${w}px;max-width:none`;
+    el.scrollIntoView({ block: "start", behavior: "instant" });
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y };
+  }, breite);
+  await p.mouse.move(0, 0);
+  await p.waitForTimeout(300);
+  await p.screenshot({ path: `${OUT}/${name}-${farbe === "light" ? "hell" : "dunkel"}.jpg`, type: "jpeg", quality: 82,
+    clip: { x: kiste.x, y: kiste.y, width: breite, height: hoehe } });
 }
 const demoDaten = () => neutral(testDaten());
 // Auch die simulierten Antworten der Datenbank neutral ausgeben
@@ -89,6 +104,11 @@ function alsWebp() {
       await p.evaluate(() => { location.hash = "#auswertung"; });
       await p.waitForTimeout(1200);
       await jpg(p, "start", farbe);
+      // Karte „Fristen und offene Punkte“
+      await p.evaluate(() => { location.hash = "#start"; });
+      await p.waitForSelector(".achtung-raster .achtung");
+      await p.waitForTimeout(500);
+      await ausschnitt(p, ".achtung-raster .achtung:has(h3:text('Noch nicht angemeldet'))", "fristen", farbe, { breite: 330, hoehe: 194, weg: ".achtung-raster .achtung ~ .achtung" });
       await p.setViewportSize({ width: 1440, height: 900 });   // Büro-Breite: Filter und Kontakte haben Platz
       await p.evaluate(() => { location.hash = "#mitarbeiter"; });
       await p.waitForSelector("#liste tr");
@@ -106,6 +126,20 @@ function alsWebp() {
       await q.evaluate(() => { location.hash = "#akte/d1/uebersicht"; });
       await q.waitForTimeout(1000);
       await jpg(q, "akte", farbe);
+      // Karte „Dienstzettel in Minuten“: Formular mit erfundenen Angaben
+      await q.setViewportSize({ width: 1180, height: 1300 });
+      await q.evaluate(() => { location.hash = "#erfassen"; });
+      await q.waitForSelector("#dienstzettel fieldset");
+      await q.selectOption('[name="funktion"]', { index: 2 });
+      await q.selectOption('#dienstzettel [name="standort"]', { index: 1 });
+      const beginn = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+      for (const [n, w] of [["eintritt", beginn], ["wochenstunden", "25"], ["arbeitstage", "5"], ["vorname", "Lena"], ["nachname", "Hofer"],
+        ["geburtsdatum", "1998-05-14"], ["strasse", "Hauptplatz 7"], ["plz", "8700"], ["ort", "Leoben"]]) await q.fill(`#dienstzettel [name="${n}"]`, w);
+      await q.selectOption('[name="beschaeftigungsart"]', "teilzeit");
+      await q.fill('#dienstzettel [name="wochenstunden"]', "25");
+      await q.selectOption('[name="anrede"]', { index: 1 });
+      await q.evaluate(() => { document.activeElement.blur(); });
+      await ausschnitt(q, "#dienstzettel fieldset", "dienstzettel", farbe, { breite: 572, hoehe: 660, weg: "#dienstzettel .ableitung" });
       await q.close();
 
       // Unterschriftsmappe am Handy
@@ -122,6 +156,10 @@ function alsWebp() {
       await h.waitForTimeout(300);
       await unterschreiben(h);
       await jpg(h, "mappe", farbe);
+      // Karte „Unterschreiben am iPad“: nur das Unterschriftsfeld
+      const feld = await h.$eval("#unterschrift-feld canvas", (c) => c.getBoundingClientRect().y);
+      await h.screenshot({ path: `${OUT}/unterschrift-${farbe === "light" ? "hell" : "dunkel"}.jpg`, type: "jpeg", quality: 82,
+        clip: { x: 0, y: feld - 40, width: 390, height: 300 } });
       await h.close();
     }
   } finally {

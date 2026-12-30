@@ -298,7 +298,7 @@ async function teilRuhig(browser) {
   const kontext = await browser.newContext({ javaScriptEnabled: false, viewport: BUERO });
   const o = await kontext.newPage();
   await o.goto(WURZEL);
-  const zu = await o.$$eval(".v-abschnitt, .v-karte, .v-held-text, .v-band, .v-zeigen-bild, .v-schritte li", (t) => t.filter((e) => getComputedStyle(e).opacity !== "1" || !e.getBoundingClientRect().height).length);
+  const zu = await o.$$eval(".v-abschnitt, .v-karte, .v-held-text, .v-liste li, .v-zeigen-bild, .v-schritte li", (t) => t.filter((e) => getComputedStyle(e).opacity !== "1" || !e.getBoundingClientRect().height).length);
   pruefe(zu === 0 && await o.isVisible("#ansicht-start .v-schirm img") && await o.isVisible("h1"), `ohne JavaScript ist alles sichtbar, die erste Ansicht steht da (${zu})`);
   pruefe(!(await o.isVisible(".v-auswahl")), "ohne JavaScript keine Knöpfe, die nichts tun");
   await o.screenshot({ path: `${OUT}/buehne-ohne-js.png` });

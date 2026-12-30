@@ -70,7 +70,7 @@
   display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between;
   margin: 16px 0 0; padding: 14px 18px; border-radius: 18px;
   background: var(--sz-karte); color: var(--sz-tinte);
-  border: 1px solid var(--sz-rand); border-left: 4px solid var(--sz-akzent);
+  border: 1px solid var(--sz-rand);
   box-shadow: var(--sz-schatten);
 }
 .demo-tipp p { margin: 0; flex: 1 1 320px; line-height: 1.5; }
@@ -216,8 +216,6 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 .zu-tun-kasten h3 a:hover { text-decoration: underline; }
 .zu-tun-liste li { flex-wrap: wrap; }
 .zu-tun-liste li .was { white-space: normal; text-align: right; }
-.zu-tun-liste li.ueberfaellig { border-left: 4px solid var(--fehler); }
-.personen.zu-tun-liste li.ueberfaellig { padding-left: 6px; }
 .zu-tun-liste li.ueberfaellig .was { color: var(--fehler); font-weight: 600; }
 .zu-tun-liste li a { display: inline-flex; align-items: center; min-height: 48px; }
 .zu-tun-kasten .alle { display: inline-flex; align-items: center; min-height: 48px; margin-top: 4px; color: var(--sz-akzent); font-weight: 600; }
@@ -235,7 +233,7 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
 
 /* Namen in den Karten: die ganze Zeile ist antippbar (mindestens 44 px), kleiner Pfeil rechts */
 /* Etwas Innenabstand für Hover-Fläche und Fokusrahmen; der negative Rand hält den Text bündig mit der Überschrift */
-.personen li { position: relative; align-items: center; min-height: 44px; margin: 0 -10px; padding-left: 10px; padding-right: 28px; border-radius: 10px; }
+.personen li { position: relative; align-items: center; min-height: 44px; margin: 0 -10px; padding-left: 10px; padding-right: 28px; }
 .personen li a { text-decoration: none; }
 .personen li a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
 .personen li a:focus-visible { outline: none; box-shadow: none; }
@@ -244,5 +242,5 @@ svg .punkt-stand { fill: var(--sz-linie); stroke: var(--sz-feld); stroke-width: 
   content: ""; position: absolute; right: 10px; top: 50%; width: 8px; height: 8px; margin-top: -4px; pointer-events: none;
   border-right: 2px solid var(--sz-leise); border-top: 2px solid var(--sz-leise); transform: rotate(45deg);
 }
-.personen li:hover { background: var(--sz-akzent-hell); }
+.personen li:hover { background: var(--sz-akzent-hell); border-radius: 10px; }
 .personen li:hover a { text-decoration: underline; }
