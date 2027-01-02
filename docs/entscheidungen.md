@@ -14,6 +14,8 @@ bräuchte eigene Konten bei Apple und Google, und bei Personaldaten ist ein Anbi
 Mansur hat ein Video mit Tipps für bessere Anmeldeseiten geschickt und dem Umbau zugestimmt: kein Begrüßungs- und
 Werbetext, kein Kasten, ein ruhiges Bild mit Logo, Felder und Knöpfe am Handy unten, Impressum und Datenschutz ganz unten.
 E-Mail und Passwort stehen gleich da, statt hinter einem zusätzlichen Knopf.
+Am 02.01.2027 fand Mansur die linke Seite am großen Bildschirm mit dem Logo allein zu leer. Dort ist jetzt ein Ausschnitt
+des Programms zu sehen.
 
 ## 26.12.2026: Zugangscode bleibt, Mail-Versand später über Proton
 

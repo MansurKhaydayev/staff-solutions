@@ -44,6 +44,18 @@ async function teilAnmelden(browser) {
   pruefe((await p.evaluate(() => document.documentElement.scrollWidth)) <= 390, "Handy mit doppelt großer Schrift: nichts ragt seitlich hinaus");
   await p.evaluate(() => { document.documentElement.style.fontSize = ""; });
   await p.setViewportSize(groesse);
+  // Blick ins Programm: nur am großen Bildschirm, unter dem Logo, und am Handy gar nicht erst geladen
+  const bilder = [];
+  const h = await neueSeite(browser, demoDaten(), { groesse: { width: 390, height: 844 } });
+  h.on("request", (r) => { if (r.url().includes("/bilder/")) bilder.push(r.url()); });
+  await h.goto(ADRESSE);
+  await h.waitForLoadState("networkidle");
+  pruefe(await h.isHidden(".anmelde-blick") && bilder.length === 0, `Handy: Programmbild weder sichtbar noch geladen (${bilder.join(", ")})`);
+  const geladen = h.waitForResponse((r) => r.url().endsWith("bilder/start-hell.webp"));
+  await h.setViewportSize({ width: 1440, height: 900 });
+  pruefe((await geladen).ok(), "Büro: Programmbild wird geladen");
+  pruefe(await h.evaluate(() => document.querySelector(".anmelde-blick").getBoundingClientRect().top > document.querySelector(".anmelde-marke").getBoundingClientRect().bottom), "Büro: Programmbild unter dem Logo");
+  await h.close();
   pruefe((await p.getAttribute(".anmelde-demo a", "href")) === "index.html#demo", "Demo-Link bleibt auf der Anmeldeseite");
   pruefe((await p.locator("#anmelde-formular").getByLabel("Passwort", { exact: true }).count()) === 1, "Vorleser: Feld heißt nur „Passwort“");
   // Leer: nichts abschicken, Hinweis am Feld

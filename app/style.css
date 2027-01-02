@@ -973,12 +973,24 @@ textarea, .baustein textarea, .text-zeile textarea, .mappe-dringend textarea {
 .anmelde-marke .anmelde-zurueck .marke-zeichen { width: min(3rem, 16vw); }
 /* Fokusring am Hauptknopf: sein Schatten überschreibt sonst den blauen Außenring */
 .anmelde-karte .knopf-haupt:focus-visible { box-shadow: 0 0 0 6px var(--tanne); }
-/* Dunkel am Büro-Bildschirm: das Bild läuft nach rechts weich aus, sonst stünde dort eine harte Kante */
+/* Büro und iPad quer: Logo oben, darunter geht das Programm am Horizont auf. Das Bild lädt nur hier, nicht am Handy. */
+.anmelde-blick { display: none; }
+@media (min-width: 901px) {
+  .anmelde-bild { --horizont: 34%; }
+  .anmelde-marke { top: clamp(2rem, 6vh, 4rem); left: clamp(2.5rem, 5vw, 5rem); right: auto; }
+  .anmelde-blick {
+    display: block; position: absolute; z-index: 1; top: 27%; left: clamp(2.5rem, 5vw, 5rem); height: 92%; aspect-ratio: 1920 / 1230; border-radius: 18px;
+    background: #9bcdec url("bilder/start-hell.webp") left top / cover no-repeat;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .35), 0 -10px 70px rgba(255, 170, 120, .35), 0 30px 80px rgba(0, 0, 0, .5);
+  }
+}
 @media (min-width: 901px) and (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .anmelde-bild { -webkit-mask-image: linear-gradient(90deg, #000 66%, transparent); mask-image: linear-gradient(90deg, #000 66%, transparent); }
+  :root:not([data-theme="light"]) .anmelde-blick { background-color: #0a2b50; background-image: url("bilder/start-dunkel.webp"); }
+  :root:not([data-theme="light"]) .anmelde-bild { box-shadow: 1px 0 0 rgba(255, 255, 255, .12); }
 }
 @media (min-width: 901px) {
-  :root[data-theme="dark"] .anmelde-bild { -webkit-mask-image: linear-gradient(90deg, #000 66%, transparent); mask-image: linear-gradient(90deg, #000 66%, transparent); }
+  :root[data-theme="dark"] .anmelde-blick { background-color: #0a2b50; background-image: url("bilder/start-dunkel.webp"); }
+  :root[data-theme="dark"] .anmelde-bild { box-shadow: 1px 0 0 rgba(255, 255, 255, .12); }
 }
 }
 

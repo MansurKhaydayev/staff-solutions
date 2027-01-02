@@ -28,7 +28,7 @@ eingesetzt werden und warum.
 | Unterschrift | Unterschriftsfeld fest weiß, volle Breite, mindestens 180 px hoch |
 | Dunkelmodus | Folgt dem Gerät, eigene dunkle Palette. Ausnahme: Die Bühne oben auf der öffentlichen Startseite ist immer dunkel und hat eigene helle Schriftfarben (`--b-…` in `buehne.css`) |
 | Form | Karten 26 bis 30 px Rundung, Knöpfe als Pillen, Felder 16 px Rundung |
-| Anmeldeseite | Kein Kasten, kein Begrüßungs- oder Werbetext. Bild mit Horizont und Logo (immer dunkel, steht still), Felder daneben oder am Handy darunter, Impressum und Datenschutz ganz unten (wird getestet) |
+| Anmeldeseite | Kein Kasten, kein Begrüßungs- oder Werbetext. Bild mit Horizont und Logo (steht still, Grund immer dunkel), am großen Bildschirm dazu ein Ausschnitt der Auswertung mit erfundenen Zahlen und ohne Personennamen. Felder daneben oder am Handy darunter, Impressum und Datenschutz ganz unten (wird getestet) |
 | Schrift | Plus Jakarta Sans, vom eigenen Server (`app/schrift/`), nie von Google oder anderen fremden Servern |
 
 ## Geräte, auf denen jede Änderung geprüft wird
