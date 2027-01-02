@@ -303,11 +303,11 @@
               </label>
               <label class="feld">
                 <span>Vorname</span>
-                <input name="vorname" autocomplete="off" required>
+                <input name="vorname" maxlength="100" autocomplete="off" required>
               </label>
               <label class="feld">
                 <span>Nachname</span>
-                <input name="nachname" autocomplete="off" required>
+                <input name="nachname" maxlength="100" autocomplete="off" required>
               </label>
               <label class="feld">
                 <span>Geburtsdatum</span>
@@ -317,7 +317,7 @@
             <div class="reihe">
               <label class="feld breit">
                 <span>Straße und Hausnummer</span>
-                <input name="strasse" autocomplete="off" required>
+                <input name="strasse" maxlength="120" autocomplete="off" required>
               </label>
               <label class="feld schmal">
                 <span>PLZ</span>
@@ -325,21 +325,21 @@
               </label>
               <label class="feld">
                 <span>Ort</span>
-                <input name="ort" autocomplete="off" required>
+                <input name="ort" maxlength="80" autocomplete="off" required>
               </label>
             </div>
             <div class="reihe">
               <label class="feld">
                 <span>Telefon</span>
-                <input type="tel" name="telefon" autocomplete="off" placeholder="+43 660 1234567" required>
+                <input type="tel" name="telefon" maxlength="30" autocomplete="off" placeholder="+43 660 1234567" required>
               </label>
               <label class="feld">
                 <span>E-Mail</span>
-                <input type="email" name="email" autocomplete="off" required>
+                <input type="email" name="email" maxlength="254" autocomplete="off" required>
               </label>
               <label class="feld">
                 <span>Staatsangehörigkeit</span>
-                <input name="staatsangehoerigkeit" list="staaten" autocomplete="off" placeholder="Bitte wählen" required>
+                <input name="staatsangehoerigkeit" maxlength="60" list="staaten" autocomplete="off" placeholder="Bitte wählen" required>
               </label>
               <datalist id="staaten">
                 <option>Österreich</option><option>Deutschland</option><option>Ungarn</option>
@@ -383,7 +383,7 @@
               </label>
               <label class="feld schmal">
                 <span>BIC, freiwillig</span>
-                <input name="bic" autocomplete="off">
+                <input name="bic" maxlength="20" autocomplete="off">
               </label>
             </div>
             <label class="ankreuzen">
@@ -404,6 +404,7 @@
             <div><dt>Einzelvereinbarungen</dt><dd id="a-vereinbarungen"><span class="leer">keine</span></dd></div>
           </dl>
           <p class="fehler" id="speicher-fehler" role="alert" hidden></p>
+          <div id="doppelt-hinweis" role="alert" tabindex="-1" hidden></div>
           <button type="submit" class="knopf knopf-haupt" id="speichern">Dienstzettel speichern</button>
         </aside>
       </form>

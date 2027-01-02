@@ -1,6 +1,6 @@
 import * as api from "./api.js";
 import { fristende, datumAT, euro } from "./fristen.js";
-import { dienstzettelPruefen, heuteIso, normalisiert, tageVersetzt } from "./pruefungen.js";
+import { dienstzettelPruefen, heuteIso, normalisiert, saeubern, tageVersetzt } from "./pruefungen.js";
 import { einstellungenZeigen } from "./einstellungen.js";
 import { akteZeigen, akteVergessen } from "./akte.js";
 import { offenePunkteZeigen } from "./offene_punkte.js";
@@ -10,7 +10,7 @@ import { startseiteZeigen } from "./startseite.js";
 import { auswertungZeigen } from "./auswertung.js";
 import { organigrammZeigen } from "./organigramm.js";
 import { menueEinrichten } from "./menue.js";
-import { avatarFarbe, text } from "./hilfen.js";
+import { avatarFarbe, initialen, mailUmbruch, text } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
 import { fehlerzeilenAnlegen, feldMeldungSetzen } from "./feldfehler.js";
 import { sucheEinrichten, normalisieren } from "./suche.js";
@@ -55,8 +55,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const form = $("#dienstzettel");
   fehlerzeilenAnlegen(form);
-  form.addEventListener("input", aktualisieren);
+  form.addEventListener("input", () => { doppeltZeigen(null); aktualisieren(); });
+  form.addEventListener("reset", () => { doppeltZeigen(null); vorgang = null; });
   form.addEventListener("change", (e) => {
+    doppeltZeigen(null);
     beruehrt.add(e.target.name);
     if (e.target.name === "funktion") standorteFuellen();
     aktualisieren();
@@ -65,10 +67,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.target.name) beruehrt.add(e.target.name);
     aktualisieren();
   });
-  form.addEventListener("submit", speichern);
+  form.addEventListener("submit", (e) => { e.preventDefault(); speichern(); });
   $("#liste-export").addEventListener("click", listeExportieren);
   $("#naechster").addEventListener("click", neuesFormular);
-  document.querySelector('[data-ziel="erfassen"]').addEventListener("click", formularBereit);   // auch wenn die Seite schon offen ist
+  document.querySelector('[data-ziel="erfassen"]').addEventListener("click", () => {
+    if (!$("#seite-erfassen").hidden) formularBereit();   // Seite schon offen: Die Adresse ändert sich nicht
+  });
 
   // Enter in Such- und Auswahlfeldern lädt die Seite nicht neu (onsubmit im HTML sperrt die Sicherheitsregel)
   for (const id of ["#filter", "#aw-steuerung", "#organigramm-filter"]) $(id).addEventListener("submit", (e) => e.preventDefault());
@@ -106,8 +110,9 @@ async function start(vorbereitet = false) {
     if (!api.angemeldet()) return ansicht("anmeldung");   // Sitzung ist inzwischen abgelaufen
     if (demoBis && demoBis <= new Date()) {
       await api.abmelden().catch(() => {});
-      anmeldeFehler(`Deine Demo ist am ${demoBis.toLocaleDateString("de-AT")} abgelaufen. ` +
-        "Die Demo-Firma wird gelöscht. Für einen echten Zugang melde dich bitte bei uns.");
+      anmeldeFehler(`Deine Demo ist am ${tagInWien(demoBis)} abgelaufen. ` +
+        "Die Demo-Firma wird gelöscht. Eine neue Demo mit derselben E-Mail-Adresse ist etwa eine Stunde nach dem Ablauf möglich. " +
+        "Für einen echten Zugang melde dich bitte bei uns.");
       return ansicht("anmeldung");
     }
     await stammdatenLaden();
@@ -140,12 +145,14 @@ async function demoEnde() {
   }
 }
 
+const tagInWien = (zeitpunkt) => zeitpunkt.toLocaleDateString("de-AT", { timeZone: "Europe/Vienna" });
+
 function demoHinweisZeigen(bis) {
   const el = $("#demo-hinweis");
   el.hidden = !bis;
   if (!bis) return;
   const tage = Math.max(1, Math.ceil((bis - new Date()) / 86400000));
-  el.textContent = `Demo bis ${bis.toLocaleDateString("de-AT")} · noch ${tage === 1 ? "1 Tag" : `${tage} Tage`}`;
+  el.textContent = `Demo bis ${tagInWien(bis)} · noch ${tage === 1 ? "1 Tag" : `${tage} Tage`}`;
 }
 
 // Solange weder Anmeldung noch Programm zu sehen sind, sagt eine Zeile, was gerade passiert
@@ -557,8 +564,55 @@ function vorschauZeigen(w, { standort, funktion }) {
 
 // ------------------------------------------------------------------ Speichern
 
-async function speichern(ereignis) {
-  ereignis.preventDefault();
+// Nummer für genau diese Angaben: Noch einmal gesendet erkennt die Datenbank sie wieder und legt nichts doppelt an
+let vorgang = null;   // { inhalt, nummer, gefragt: der Hinweis auf eine mögliche doppelte Person war zu sehen }
+function vorgangFuer(parameter) {
+  const inhalt = JSON.stringify(parameter);
+  if (vorgang?.inhalt !== inhalt) vorgang = { inhalt, nummer: crypto.randomUUID(), gefragt: false };
+  return vorgang;
+}
+
+// Rückgabe: { dienstverhaeltnis_id } oder { doppelt: [...] } (dann ist nichts gespeichert)
+async function dienstzettelSenden(parameter, trotzdem) {
+  const meiner = vorgangFuer(parameter);
+  try {
+    // „Trotzdem“ gilt nur für die Angaben, zu denen der Hinweis kam
+    const antwort = await api.funktion("dienstzettel_speichern",
+      { p_vorgang: meiner.nummer, p_angaben: parameter, p_trotzdem: trotzdem && meiner.gefragt });
+    if (antwort.doppelt) meiner.gefragt = true;
+    return antwort;
+  } catch (fehler) {
+    if (fehler.status !== 404) throw fehler;
+    // Datenbank noch ohne Migration 054: speichern wie bisher
+    return { dienstverhaeltnis_id: await api.funktion("dienstzettel_erfassen", parameter) };
+  }
+}
+
+// Hinweis beim Speichern-Knopf: Diese Person könnte es schon geben (null = ausblenden)
+function doppeltZeigen(personen) {
+  const el = $("#doppelt-hinweis");
+  el.hidden = !personen;
+  $("#speichern").hidden = Boolean(personen);   // noch einmal speichern brächte nur denselben Hinweis
+  if (!personen) { el.innerHTML = ""; return; }
+  const heute = heuteIso();
+  el.innerHTML = `
+    <p><strong>Diese Person gibt es vielleicht schon. Gespeichert ist noch nichts.</strong></p>
+    <ul class="hinweise">${personen.map((p) => `<li><a href="#akte/${text(p.dienstverhaeltnis_id)}/uebersicht">${text(`${p.vorname} ${p.nachname}`)}</a>, ${
+      text(p.arbeitsort)}, ab ${datumAT(p.eintritt)}${
+      p.austritt ? `, ${p.austritt < heute ? "ausgetreten" : "Austritt"} am ${datumAT(p.austritt)}` : ""}</li>`).join("")}</ul>
+    <p class="hinweis">Leg sie nur neu an, wenn es jemand anderes ist oder eine Wiedereinstellung.</p>
+    <button type="button" class="knopf knopf-haupt">Trotzdem neu anlegen</button>`;
+  el.querySelector("button").addEventListener("click", () => speichern(true));
+  el.focus({ preventScroll: true });   // der Speichern-Knopf ist jetzt weg
+  el.scrollIntoView({ block: "nearest" });   // am Handy läge der Knopf sonst unter dem Bildschirmrand
+}
+
+const UNGEWISS = "Die Verbindung ist abgebrochen. Vielleicht ist der Dienstzettel trotzdem schon gespeichert. " +
+  "Sieh bitte zuerst in der Mitarbeiterliste nach. Steht die Person dort nicht, speichere noch einmal.";
+// Keine Antwort (0), oder ein Zwischen-Server hat aufgegeben: Die Datenbank kann trotzdem gespeichert haben
+const antwortVerloren = (status) => status === 0 || status === 502 || status === 504 || (status >= 520 && status <= 524);
+
+async function speichern(trotzdem = false) {
   absendenVersucht = true;
   const fehler = aktualisieren();
   const fehlerEl = $("#speicher-fehler");
@@ -573,12 +627,12 @@ async function speichern(ereignis) {
   }
 
   const w = formWerte();
-  const leerZuNull = (v) => (String(v).trim() === "" ? null : String(v).trim());
+  const leerZuNull = (v) => saeubern(v) || null;
   const parameter = {
     p_standort_id: w.standort,
     p_funktion_id: w.funktion,
-    p_vorname: w.vorname.trim(),
-    p_nachname: w.nachname.trim(),
+    p_vorname: normalisiert("vorname", w.vorname),
+    p_nachname: normalisiert("nachname", w.nachname),
     p_eintritt: w.eintritt,
     p_beschaeftigungsart: w.beschaeftigungsart,
     p_wochenstunden: Number(w.wochenstunden),
@@ -586,26 +640,30 @@ async function speichern(ereignis) {
     p_netto: Number(w.netto),
     p_anrede: w.anrede,
     p_geburtsdatum: w.geburtsdatum,
-    p_strasse: w.strasse.trim(),
-    p_plz: w.plz.trim(),
-    p_ort: w.ort.trim(),
-    p_telefon: w.telefon.trim(),
-    p_email: w.email.trim(),
-    p_staatsangehoerigkeit: w.staatsangehoerigkeit.trim(),
+    p_strasse: normalisiert("strasse", w.strasse),
+    p_plz: normalisiert("plz", w.plz),
+    p_ort: normalisiert("ort", w.ort),
+    p_telefon: normalisiert("telefon", w.telefon),
+    p_email: normalisiert("email", w.email),
+    p_staatsangehoerigkeit: normalisiert("staatsangehoerigkeit", w.staatsangehoerigkeit),
     p_iban: normalisiert("iban", w.iban),
     p_sv_nummer: w.svNachreichen ? null : leerZuNull(normalisiert("sv_nummer", w.svNummer)),
     p_sv_nummer_nachreichen: w.svNachreichen,
-    p_bic: leerZuNull(w.bic),
+    p_bic: leerZuNull(normalisiert("bic", w.bic)),
     p_sonderzahlung: w.sonderzahlung,
     p_leiterzulage_netto: leerZuNull(w.leiterzulage) === null ? null : Number(w.leiterzulage),
     p_dringend_grund: w.dringend ? leerZuNull(w.dringendGrund) : null,
   };
 
   const knopf = $("#speichern");
+  if (knopf.disabled) return;
+  doppeltZeigen(null);
+  fehlerEl.hidden = true;
   knopf.disabled = true;
   knopf.textContent = "Wird gespeichert …";
   try {
-    const dvId = await api.funktion("dienstzettel_erfassen", parameter);
+    const { dienstverhaeltnis_id: dvId, doppelt } = await dienstzettelSenden(parameter, trotzdem);
+    if (doppelt) return doppeltZeigen(doppelt);
     // Nur für den Satz in der Bestätigung: Klappt das Nachlesen nicht, ist der Dienstzettel trotzdem gespeichert
     const [dv] = await api.lesen("dienstverhaeltnis", `select=befristet_bis&id=eq.${dvId}`).catch(() => []);
     const studio = stand.standorte.find((s) => s.id === parameter.p_standort_id);
@@ -617,19 +675,25 @@ async function speichern(ereignis) {
     $("#mappe-oeffnen").href = `#mappe/${dvId}`;
     $("#dienstzettel").hidden = true;
     $("#gespeichert").hidden = false;
+    bestaetigungGesehen = !$("#seite-erfassen").hidden;
     $("#gespeichert").focus();
   } catch (fehler) {
-    fehlerEl.textContent = `Nicht gespeichert: ${fehler.message}`;
+    fehlerEl.textContent = antwortVerloren(fehler.status) ? UNGEWISS : `Nicht gespeichert: ${fehler.message}`;
     fehlerEl.hidden = false;
+    fehlerEl.scrollIntoView({ block: "nearest" });
   } finally {
     knopf.disabled = false;
     knopf.textContent = "Dienstzettel speichern";
   }
 }
 
-// „Neuer Mitarbeiter“ nach einem gespeicherten Dienstzettel: leeres Formular statt der alten Bestätigung
+// „Neuer Mitarbeiter“ nach einem gespeicherten Dienstzettel: leeres Formular statt der alten Bestätigung.
+// War beim Speichern gerade eine andere Seite offen, ist die Bestätigung hier zum ersten Mal zu sehen und bleibt.
+let bestaetigungGesehen = false;
 function formularBereit() {
-  if (!$("#gespeichert").hidden) neuesFormular();
+  if ($("#gespeichert").hidden) return;
+  if (bestaetigungGesehen) neuesFormular();
+  else bestaetigungGesehen = true;
 }
 
 function neuesFormular() {
@@ -678,6 +742,10 @@ async function verzeichnisLaden() {
 async function listeLaden() {
   stand.angezeigt = null;   // bis die neue Liste da ist, gibt es keinen Export
   $("#liste-export").disabled = true;
+  if (!$("#liste").childElementCount) {
+    $("#liste-leer").textContent = "Wird geladen …";
+    $("#liste-leer").hidden = false;
+  }
   try {
     await verzeichnisLaden();
     listeZeigen();
@@ -694,6 +762,7 @@ async function listeLaden() {
 const tageBis = (iso, heute) => Math.round((new Date(`${iso}T00:00:00Z`) - new Date(`${heute}T00:00:00Z`)) / 86400000);
 
 function listeZeigen() {
+  if (!stand.listeGeladenAm) return;   // lädt noch: „Keine Mitarbeiter“ wäre falsch
   const f = $("#filter").elements;
   const suche = normalisieren(f.suche.value);
   const heute = heuteIso();
@@ -784,7 +853,7 @@ function listeZeigen() {
     const imTeam = d.eintritt > heute ? `ab ${datumAT(d.eintritt)}` : `seit ${datumAT(d.eintritt)}`;
     const name = p ? `${p.nachname} ${p.vorname}` : "–";
     return `<tr>
-      <td class="name-zelle" data-label="Name"><span class="avatar ${avatarFarbe(name)}" data-i="${text(p ? `${(p.nachname || "")[0] || ""}${(p.vorname || "")[0] || ""}`.toUpperCase() : "–")}" aria-hidden="true"></span><span class="name-block"><a class="name" href="#akte/${text(d.id)}/uebersicht">${text(name)}</a><span class="zeile-unter">${text(wo || "–")}</span>${merkmale.length ? `<span class="chip-reihe">${merkmale.join("")}</span>` : ""}</span></td>
+      <td class="name-zelle" data-label="Name"><span class="avatar ${avatarFarbe(name)}" data-i="${text(p ? initialen(p.nachname, p.vorname) : "–")}" aria-hidden="true"></span><span class="name-block"><a class="name" href="#akte/${text(d.id)}/uebersicht">${text(name)}</a><span class="zeile-unter">${text(wo || "–")}</span>${merkmale.length ? `<span class="chip-reihe">${merkmale.join("")}</span>` : ""}</span></td>
       ${r.sieht_kontakt ? `<td class="kontakt${d.telefon || d.email ? "" : " ohne-wert"}" data-label="Kontakt">${kontakt(d)}</td>` : ""}
       ${r.sieht_personendaten ? `<td data-label="Arbeitszeit"><span class="wert">${text(`${Number(d.wochenstunden).toLocaleString("de-DE")} Std. pro Woche`)}<span class="zeile-unter">${text(art[d.beschaeftigungsart] || "")}</span></span></td>` : ""}
       <td data-label="Im Team"><span class="wert">${imTeam}</span></td>
@@ -798,11 +867,6 @@ function kontakt(d) {
   if (d.telefon) teile.push(`<a href="tel:${text(d.telefon.replace(/[^+0-9]/g, ""))}">${text(d.telefon)}</a>`);
   if (d.email) teile.push(`<a href="mailto:${text(d.email)}">${mailUmbruch(d.email)}</a>`);
   return teile.join("<br>") || "–";
-}
-
-// Erlaubt den Umbruch vor @, bei langen Teilen auch vor Punkten. <wbr> ist unsichtbar und wird nicht mitkopiert.
-function mailUmbruch(email) {
-  return email.split("@").map((teil) => (teil.length > 20 ? teil.split(".").map(text).join("<wbr>.") : text(teil))).join("<wbr>@");
 }
 
 // ------------------------------------------------------------------ Export der Mitarbeiterliste

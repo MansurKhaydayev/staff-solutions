@@ -93,7 +93,8 @@ const treffer = (p) => p.$$eval("#schnellsuche-treffer [data-id]", (o) => o.map(
       await anmelden(p, "hr@demo.invalid");
       await p.fill("#schnellsuche", "müller");
       await p.waitForSelector("#schnellsuche-treffer [data-id]");
-      await p.click("#abmelden");
+      // Nach dem Abmelden lädt die Seite neu: darauf warten, sonst kommt das nächste Öffnen dazwischen
+      await Promise.all([p.waitForEvent("load"), p.click("#abmelden")]);
       await p.waitForSelector("#anmelde-formular");
       liste = [];
       await anmelden(p, "sl@demo.invalid");
