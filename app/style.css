@@ -979,8 +979,9 @@ textarea, .baustein textarea, .text-zeile textarea, .mappe-dringend textarea {
   .anmelde-bild { --horizont: 34%; }
   .anmelde-marke { top: clamp(2rem, 6vh, 4rem); left: clamp(2.5rem, 5vw, 5rem); right: auto; }
   .anmelde-blick {
-    display: block; position: absolute; z-index: 1; top: 27%; left: clamp(2.5rem, 5vw, 5rem); height: 92%; aspect-ratio: 1920 / 1230; border-radius: 18px;
-    background: #9bcdec url("bilder/start-hell.webp") left top / cover no-repeat;
+    display: block; position: absolute; z-index: 1; top: max(26%, calc(clamp(2rem, 6vh, 4rem) + 4.5rem)); left: clamp(2.5rem, 5vw, 5rem);
+    width: max(100%, 95vh); aspect-ratio: 1450 / 1230; border-radius: 18px 0 0;   /* ohne Menüleiste: Es soll ein Bild sein, kein Programm zum Antippen */
+    background: #9bcdec url("bilder/start-hell.webp") right top / auto 100% no-repeat;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, .35), 0 -10px 70px rgba(255, 170, 120, .35), 0 30px 80px rgba(0, 0, 0, .5);
   }
 }
