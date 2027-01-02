@@ -5,7 +5,7 @@ import * as api from "./api.js";
 import { $, text, datum } from "./hilfen.js";
 import { heuteWien } from "./frist.js";
 import { blatt, base64 } from "./mappe.js";
-import { unterschriftsFeld } from "./unterschrift.js";
+import { unterschriftsFeld, unterschriftsMeldungen } from "./unterschrift.js";
 
 let eintraege = [];
 const NAME = { dienstzettel: "Dienstzettel", dienstvertrag: "Dienstvertrag" };
@@ -98,19 +98,21 @@ async function unterschreibenOeffnen(li, e) {
       <div id="unterschrift-feld" class="unterschrift-feld"></div>
       <div class="unterschrift-unter"><span>Arbeitgeber</span>
         <button type="button" class="knopf knopf-leise" id="ag-loeschen">Unterschrift löschen</button></div>
-      <p id="unterschrift-hinweis" class="hinweis" hidden>Die Bildschirmgröße hat sich geändert. Bitte erneut unterschreiben.</p>
-      <p id="ag-meldung" class="fehler" role="alert"></p>
+      <div class="unterschrift-meldungen">
+        <p id="unterschrift-hinweis" class="hinweis" hidden>Die Bildschirmgröße hat sich geändert. Bitte erneut unterschreiben.</p>
+        <p id="ag-meldung" class="fehler" role="alert"></p>
+      </div>
       <div class="knopf-reihe">
         <button type="button" class="knopf knopf-haupt" id="ag-unterschreiben">Als Arbeitgeber unterschreiben</button>
         <button type="button" class="knopf knopf-leise" id="ag-abbrechen">Abbrechen</button>
       </div>
     </section>`;
-  const hinweis = bereich.querySelector("#unterschrift-hinweis");
-  const feld = unterschriftsFeld(bereich.querySelector("#unterschrift-feld"), { beiGroessenwechsel: () => { hinweis.hidden = false; } });
-  const meldung = (t) => { bereich.querySelector("#ag-meldung").textContent = t; };
-  bereich.querySelector("#ag-loeschen").addEventListener("click", () => { feld.loeschen(); hinweis.hidden = true; });
+  // Immer im eigenen Bereich suchen: Eine früher geöffnete Mappe hat ein Feld mit derselben id
+  const flaeche = bereich.querySelector("#unterschrift-feld");
+  const { melden: meldung, hinweis } = unterschriftsMeldungen(bereich.querySelector(".unterschrift-meldungen"), flaeche);
+  const feld = unterschriftsFeld(flaeche, { beiGroessenwechsel: () => hinweis(true) });
+  bereich.querySelector("#ag-loeschen").addEventListener("click", () => { feld.loeschen(); hinweis(false); });
   bereich.querySelector("#ag-abbrechen").addEventListener("click", () => bereich.remove());
-  bereich.querySelector("#unterschrift-feld").addEventListener("pointerdown", () => { hinweis.hidden = true; meldung(""); });
 
   let sendet = false;
   const knopf = bereich.querySelector("#ag-unterschreiben");
@@ -125,8 +127,13 @@ async function unterschreibenOeffnen(li, e) {
     try {
       await api.mappe("arbeitgeber", { dokument_id: e.dokument_id, fassung: a.fassung, png_base64: await base64(await feld.png()) });
       $("#ag-status").textContent = `Unterschrieben: ${name(e.typ)} ${e.nachname} ${e.vorname}.`;
-      await arbeitgeberZeigen();
+      // Bei langsamem Netz kann schon ein anderes Dokument offen sein: Dessen Unterschrift bleibt stehen
+      const anderes = document.querySelector("#ag-bereich");
+      if (!anderes || anderes.closest("li")?.dataset.dok === e.dokument_id) return await arbeitgeberZeigen();
+      eintraege = eintraege.filter((x) => x.dokument_id !== e.dokument_id);
+      document.querySelector(`#ag-liste [data-dok="${CSS.escape(e.dokument_id)}"]`)?.remove();
     } catch (fehler) {
+      if (!bereich.isConnected || $("#seite-unterschreiben").hidden) $("#ag-status").textContent = `Nicht unterschrieben: ${name(e.typ)} ${e.nachname} ${e.vorname}. ${fehler.message}`;
       meldung(fehler.message);
       knopf.disabled = false;
       knopf.textContent = "Als Arbeitgeber unterschreiben";

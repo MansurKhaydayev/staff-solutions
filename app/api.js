@@ -39,13 +39,38 @@ export class ApiFehler extends Error {
 const ABGELAUFEN = "Deine Anmeldung ist abgelaufen. Bitte lade die Seite neu und melde dich noch einmal an.";
 const STOERUNG = "Das hat gerade nicht geklappt. Bitte versuche es in ein paar Minuten noch einmal.";
 
-// fetch mit verständlicher Meldung, wenn keine Verbindung zustande kommt (Status 0)
-async function holen(url, optionen) {
+const OFFLINE = "Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.";
+const ZU_LANGE = "Das dauert zu lange. Bitte Internet prüfen und noch einmal versuchen.";
+
+// Zeitgrenzen in Millisekunden. PDFs und Demo-Firmen brauchen auf dem Server länger, Dateien im Handynetz am längsten.
+const GRENZE = 60 * 1000;
+const GRENZE_PDF = 120 * 1000;
+const GRENZE_DATEI = 5 * 60 * 1000;
+
+// fetch samt Inhalt der Antwort, mit Zeitgrenze und verständlicher Meldung (Status 0), wenn nichts ankommt.
+// Rückgabe: { ok, status, headers, inhalt }. inhalt = null: Die Verbindung brach mitten in der Antwort ab.
+// als(antwort) sagt, wie der Inhalt gelesen wird.
+async function holen(url, optionen, { grenze = GRENZE, als = (a) => a.text(), offline = OFFLINE } = {}) {
+  const abbruch = new AbortController();   // nicht AbortSignal.timeout: das fehlt auf älteren Geräten
+  let uhr;
+  const zuSpaet = new Promise((_, nein) => {
+    uhr = setTimeout(() => { nein(new ApiFehler(ZU_LANGE, 0, "zeit")); abbruch.abort(); }, grenze);
+  });
+  const arbeit = async () => {
+    const antwort = await fetch(url, { ...optionen, signal: abbruch.signal }).catch(() => { throw new ApiFehler(offline, 0); });
+    const { ok, status, headers } = antwort;
+    return { ok, status, headers, inhalt: await als(antwort).catch(() => null) };
+  };
   try {
-    return await fetch(url, optionen);
-  } catch {
-    throw new ApiFehler("Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.", 0);
+    return await Promise.race([arbeit(), zuSpaet]);
+  } finally {
+    clearTimeout(uhr);
   }
+}
+
+// JSON lesen; null, wenn es leer oder keines ist (z. B. Fehlerseite eines Zwischen-Servers)
+function alsJson(text) {
+  try { return JSON.parse(text); } catch { return null; }
 }
 
 // ------------------------------------------------------------------ Angemeldet bleiben
@@ -147,12 +172,9 @@ async function anfrage(pfad, { methode = "GET", koerper, kopf = {} } = {}) {
     body: koerper ? JSON.stringify(koerper) : undefined,
   }));
   // Bricht die Verbindung mitten in einer erfolgreichen Antwort ab, darf das nicht wie „leer“ aussehen
-  const text = await antwort.text().catch(() => {
-    if (antwort.ok) throw new ApiFehler("Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.", 0);
-    return "";
-  });
-  let daten = null, lesbar = true;
-  try { daten = text ? JSON.parse(text) : null; } catch { lesbar = false; }   // z. B. Fehlerseite eines Zwischen-Servers
+  if (antwort.ok && antwort.inhalt === null) throw new ApiFehler(OFFLINE, 0);
+  const daten = alsJson(antwort.inhalt);
+  const lesbar = !antwort.inhalt || daten !== null || antwort.inhalt.trim() === "null";
   if (antwort.ok && !lesbar) throw new ApiFehler(STOERUNG, 0);
   if (!antwort.ok) {
     // Unter 500 kommt der Text aus unserer Datenbank und ist für Menschen geschrieben, ab 500 ist es Technik
@@ -170,7 +192,7 @@ async function authAnfrage(pfad, koerper, { methode = "POST", token } = {}) {
     headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: koerper ? JSON.stringify(koerper) : undefined,
   });
-  const d = await antwort.json().catch(() => null);
+  const d = alsJson(antwort.inhalt);
   if (!antwort.ok) throw new ApiFehler(d?.msg || d?.message || STOERUNG, antwort.status, d?.error_code || d?.code);
   return d;
 }
@@ -287,7 +309,9 @@ export async function anlegen(tabelle, werte) {
 const BUCKET = "personalakte";
 
 // Lädt eine Datei hoch. Vorhandene Dateien werden nie überschrieben (x-upsert: false).
-export async function hochladen(pfad, datei) {
+// schonGesendet: Derselbe Pfad mit derselben Datei wurde schon einmal gesendet, nur die Antwort kam nicht an.
+// Dann heißt „gibt es schon“: Sie ist oben. (Supabase meldet das mit HTTP 400 oder 409.)
+export async function hochladen(pfad, datei, { schonGesendet = false } = {}) {
   const antwort = await mitSitzung((token) => holen(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${pfad}`, {
     method: "POST",
     headers: {
@@ -297,10 +321,13 @@ export async function hochladen(pfad, datei) {
       "x-upsert": "false",
     },
     body: datei,
-  }));
+  }, { grenze: GRENZE_DATEI }));
   if (!antwort.ok) {
-    let meldung = "Hochladen hat nicht geklappt.";
-    try { const d = await antwort.json(); if (d?.message) meldung = `Hochladen hat nicht geklappt: ${d.message}`; } catch { /* leer */ }
+    const d = alsJson(antwort.inhalt);
+    const gibtEsSchon = antwort.status === 409 || (antwort.status === 400
+      && (String(d?.statusCode) === "409" || d?.error === "Duplicate" || /already exists/i.test(d?.message || "")));
+    if (schonGesendet && gibtEsSchon) return;
+    let meldung = d?.message ? `Hochladen hat nicht geklappt: ${d.message}` : "Hochladen hat nicht geklappt.";
     // Abgelehnt: In einer Demo kann der Speicher voll sein (höchstens 50 Dateien, 100 MB). Das klar sagen.
     if ([400, 403].includes(antwort.status) && await funktion("demo_speicher_voll").catch(() => false) === true) {
       meldung = "In der Demo ist der Speicher voll (höchstens 50 Dateien oder 100 MB). Weitere Dateien sind nicht möglich.";
@@ -322,19 +349,12 @@ export async function dateiLink(pfad, herunterladen = false) {
 // Unterschriftsmappe: die Edge Function erzeugt das PDF und legt es ab.
 // Fehler mit fehler.frist = true heißen: Dienstantritt zu knapp, Grund für dringende Anmeldung nötig.
 export async function mappe(aktion, daten) {
-  let antwort;
-  try {
-    antwort = await mitSitzung((token) => fetch(`${SUPABASE_URL}/functions/v1/mappe`, {
-      method: "POST",
-      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ aktion, ...daten }),
-    }));
-  } catch (fehler) {
-    if (fehler instanceof ApiFehler) throw fehler;   // Anmeldung abgelaufen
-    throw new ApiFehler("Keine Verbindung. Bitte Internet prüfen und noch einmal unterschreiben.", 0);
-  }
-  let d = null;
-  try { d = await antwort.json(); } catch { /* leer */ }
+  const antwort = await mitSitzung((token) => holen(`${SUPABASE_URL}/functions/v1/mappe`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ aktion, ...daten }),
+  }, { grenze: GRENZE_PDF, offline: "Keine Verbindung. Bitte Internet prüfen und noch einmal unterschreiben." }));
+  const d = alsJson(antwort.inhalt);
   if (!antwort.ok) {
     const f = new ApiFehler(text401(antwort) || d?.meldung || d?.message || "Das Ablegen hat nicht geklappt.", antwort.status);
     f.frist = Boolean(d?.frist);
@@ -345,40 +365,28 @@ export async function mappe(aktion, daten) {
 
 // Personalanalyse als PDF: die Edge Function prüft das Recht, vermerkt den Download und liefert die Datei.
 export async function analysePdf(daten) {
-  let antwort;
-  try {
-    antwort = await mitSitzung((token) => fetch(`${SUPABASE_URL}/functions/v1/analyse`, {
-      method: "POST",
-      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify(daten),
-    }));
-  } catch (fehler) {
-    if (fehler instanceof ApiFehler) throw fehler;   // Anmeldung abgelaufen
-    throw new ApiFehler("Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.", 0);
-  }
+  const antwort = await mitSitzung((token) => holen(`${SUPABASE_URL}/functions/v1/analyse`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(daten),
+  }, { grenze: GRENZE_PDF, als: (a) => (a.ok ? a.blob() : a.text()) }));
   if (!antwort.ok) {
-    let d = null;
-    try { d = await antwort.json(); } catch { /* leer */ }
+    const d = alsJson(antwort.inhalt);
     throw new ApiFehler(text401(antwort) || d?.meldung || d?.message || "Das PDF konnte nicht erstellt werden.", antwort.status);
   }
+  if (!antwort.inhalt) throw new ApiFehler(OFFLINE, 0);
   const name = /filename="([^"]+)"/.exec(antwort.headers.get("content-disposition") || "")?.[1] || "Personalanalyse.pdf";
-  return { datei: await antwort.blob(), name };
+  return { datei: antwort.inhalt, name };
 }
 
 // Edge Function "demo": Demo-Firma für 7 Tage. token nur für „starten“
 async function demo(daten, token) {
-  let antwort;
-  try {
-    antwort = await fetch(`${SUPABASE_URL}/functions/v1/demo`, {
-      method: "POST",
-      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify(daten),
-    });
-  } catch {
-    throw new ApiFehler("Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.", 0);
-  }
-  let d = null;
-  try { d = await antwort.json(); } catch { /* leer */ }
+  const antwort = await holen(`${SUPABASE_URL}/functions/v1/demo`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(daten),
+  }, { grenze: GRENZE_PDF });
+  const d = alsJson(antwort.inhalt);
   if (!antwort.ok) {
     const f = new ApiFehler(d?.meldung || "Die Demo konnte gerade nicht angelegt werden. Bitte später noch einmal versuchen.", antwort.status);
     f.feld = d?.feld || null;   // Formularfeld, zu dem die Meldung gehört

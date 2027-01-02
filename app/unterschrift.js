@@ -1,11 +1,29 @@
 // Unterschriftsfeld für Finger, Stift und Maus (iPad im Studio).
 // Ändert sich die Größe des Felds (z. B. iPad gedreht), wird die Unterschrift gelöscht –
 // sonst wäre sie verzerrt. Dann erscheint „Bitte erneut unterschreiben“.
+// Hinweis und Meldung stehen in einem Behälter unter dem Feld (unterschriftsMeldungen).
 
 const LINIE = 2.5;
 const MIN_PUNKTE = 30;
 const MIN_BREITE = 40;
 const MIN_HOEHE = 15;
+
+// Hinweis und Meldung unter dem Feld. Beim Ansetzen verschwinden sie. Würde die Seite dabei kürzer, rutschte das Feld
+// unter dem Finger weg (ganz unten auf der Seite). Darum behält der Behälter seine Höhe bis zur nächsten Meldung.
+export function unterschriftsMeldungen(platz, feld) {
+  const hinweis = platz.querySelector(".hinweis");
+  const meldung = platz.querySelector(".fehler");
+  const loslassen = () => { platz.style.minHeight = ""; };
+  feld.addEventListener("pointerdown", () => {
+    platz.style.minHeight = `${platz.getBoundingClientRect().height}px`;   // vor dem Leeren messen
+    hinweis.hidden = true;
+    meldung.textContent = "";
+  });
+  return {
+    melden: (t) => { if (t) loslassen(); meldung.textContent = t; },
+    hinweis: (zeigen) => { if (zeigen) loslassen(); hinweis.hidden = !zeigen; },
+  };
+}
 
 export function unterschriftsFeld(ziel, { beiGroessenwechsel } = {}) {
   ziel.innerHTML = "";

@@ -21,6 +21,7 @@ eingesetzt werden und warum.
 | Felder und Tabellen | Fast deckender Grund (über 90 %), nur Karten und Rahmen durchscheinend |
 | Status | Nie nur durch Farbe, immer auch mit Text |
 | Größe | Knöpfe, Felder und Menüpunkte mindestens 48 px hoch (iPad) |
+| Umbruch und Schrift | Umbruchpunkte nach Breite in `em`, Schriftgrößen in `rem`: So passt die Seite auch, wenn im Browser eine große Schrift eingestellt ist |
 | Fokus | Gut sichtbarer Fokusrahmen. Nach einem Seitenwechsel steht der Fokus auf der Überschrift, der Reiter im Browser nennt die Seite (nie einen Personennamen) |
 | Transparenz | Bei `prefers-reduced-transparency` oder Geräten ohne Unschärfe feste Karten |
 | Unschärfe | Karten, Tabellen, Reiter und Knöpfe in der Seite nur durchscheinend (mit Farbverstärkung `saturate`), **ohne** `blur`. Grund: Chrome und Edge unter Windows zeichnen bei Unschärfe beim Darüberfahren mit der Maus helle senkrechte Streifen. Unschärfe nur bei Leisten, unter denen Inhalt durchläuft (z. B. feste Leiste oben auf der Startseite) und beim Hintergrund von Dialogen. Die Lichtflecken im Hintergrund liegen auf einer einzigen Fläche über das ganze Fenster (wird getestet) |

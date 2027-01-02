@@ -281,8 +281,11 @@ export function hochladenDialog(bereich, vorgabe, kopf, stand, fertig, checklist
   };
   e.kategorie.addEventListener("change", sichtbarkeit);
   sichtbarkeit();
-  form.querySelector("[data-aktion=abbrechen]").addEventListener("click", () => { bereich.innerHTML = ""; });
+  const abbrechen = form.querySelector("[data-aktion=abbrechen]");
+  abbrechen.addEventListener("click", () => { bereich.innerHTML = ""; });
+  const sperren = (ja) => { for (const el of e) el.disabled = ja; };
 
+  let versuch = null;  // letzter Versuch: { hash, kategorie, typ, pfad }
   let offen = null;  // hochgeladen, aber noch nicht eingetragen: { pfad, hash, parameter }
   const eintragen = async () => {
     try {
@@ -294,15 +297,19 @@ export function hochladenDialog(bereich, vorgabe, kopf, stand, fertig, checklist
       bereich.innerHTML = "";
       await fertig();
     } catch (fehler) {
+      // Die Felder bleiben gesperrt: „Erneut versuchen“ trägt genau das ein, was dort steht
       meldung(`Die Datei ist hochgeladen, aber noch nicht eingetragen: ${fehler.message}`);
-      form.querySelector("[data-aktion=erneut]").hidden = false;
+      const erneut = form.querySelector("[data-aktion=erneut]");
+      erneut.hidden = false;
+      erneut.disabled = false;
+      abbrechen.disabled = false;
     }
   };
   form.querySelector("[data-aktion=erneut]").addEventListener("click", async (ev) => {
     ev.target.disabled = true;
+    abbrechen.disabled = true;
     meldung("");
     await eintragen();
-    ev.target.disabled = false;
   });
 
   form.querySelector("[data-aktion=vermerk]")?.addEventListener("click", async () => {
@@ -325,21 +332,31 @@ export function hochladenDialog(bereich, vorgabe, kopf, stand, fertig, checklist
     const problem = dateiPruefen(datei);
     if (problem) return meldung(problem);
 
+    const ergebnis = onb ? e.ergebnis.value : null;
     const knopf = form.querySelector("button[type=submit]");
-    knopf.disabled = true;
+    knopf.textContent = "Wird hochgeladen …";
+    sperren(true);
     try {
-      const pfad = dateiPfad(stand.profil.organisation_id, kopf.dienstverhaeltnis_id, kategorie, datei.type);
-      await api.hochladen(pfad, datei);
-      offen = { pfad, hash: await sha256(datei), papier, parameter: {
+      const hash = await sha256(datei).catch(() => {
+        throw new Error("Die Datei konnte nicht gelesen werden. Bitte wähle sie noch einmal aus.");
+      });
+      // Dieselbe Datei noch einmal: gleicher Pfad, damit sie nicht doppelt abgelegt wird, falls sie doch schon oben ist
+      const nochmal = versuch?.hash === hash && versuch.kategorie === kategorie && versuch.typ === datei.type;
+      if (!nochmal) {
+        versuch = { hash, kategorie, typ: datei.type, pfad: dateiPfad(stand.profil.organisation_id, kopf.dienstverhaeltnis_id, kategorie, datei.type) };
+      }
+      await api.hochladen(versuch.pfad, datei, { schonGesendet: nochmal });
+      offen = { pfad: versuch.pfad, hash, papier, parameter: {
         p_kategorie: kategorie, p_bezeichnung: bezeichnung, p_dienstverhaeltnis_id: kopf.dienstverhaeltnis_id,
         p_dokument_id: vorgabe.dokumentId || null,
         p_onboarding_unterlage_id: onb ? unterlage.unterlage_id : null,
-        p_onboarding_ergebnis: onb ? e.ergebnis.value : null } };
+        p_onboarding_ergebnis: ergebnis } };
       knopf.hidden = true;
       await eintragen();
     } catch (fehler) {
       meldung(fehler.message);
-      knopf.disabled = false;
+      knopf.textContent = "Hochladen";
+      sperren(false);
     }
   });
 }

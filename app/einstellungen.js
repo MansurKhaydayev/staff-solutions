@@ -167,11 +167,15 @@ export function einstellungenZeigen(s, nachAenderung) {
     if (hatText(el) && !wartend.some((a) => a.feld === feldName(el))) el.value = el.defaultValue;
   }
   zeichnen({ frisch: true });
-  onboardingLaden();
-  bausteineLaden();
-  vertragLaden();
-  austrittLaden({ frisch: true });
+  // Beim ersten Öffnen sind einige Tabellen noch leer: sagen, dass sie kommen
+  if (!geladen) meldung(LAEDT);
+  Promise.allSettled([onboardingLaden(), bausteineLaden(), vertragLaden(), austrittLaden({ frisch: true })]).then(() => {
+    geladen = true;
+    if ($("#einstellungen-status").textContent === LAEDT) meldung("");
+  });
 }
+const LAEDT = "Wird geladen …";
+let geladen = false;
 
 // ---------------------------------------------------------------- Austritt: Abmeldefrist, Mail-Adressen, Austrittsarten
 export const mailGueltig = (t) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);

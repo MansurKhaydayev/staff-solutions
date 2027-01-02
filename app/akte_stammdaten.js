@@ -1,7 +1,7 @@
 // Stammdaten in der Akte: Reiter „Lohnverrechnung“ und „Änderung eintragen“ (auch für Personendaten).
 // Es gibt kein freies Bearbeiten: Jede Änderung wird mit altem Wert, Grund und Nachweis gespeichert.
 import * as api from "./api.js";
-import { stammdatenFeldPruefen, heuteIso, normalisiert } from "./pruefungen.js";
+import { stammdatenFeldPruefen, heuteIso, normalisiert, saeubern, LAENGEN } from "./pruefungen.js";
 import { hochladenDialog } from "./akte_dokumente.js";
 import { fehlerzeilenBeobachten, feldMeldungSetzen } from "./feldfehler.js";
 import { $, text, datum, einmal } from "./hilfen.js";
@@ -88,7 +88,9 @@ export function aenderungDialog(bereich, stufe, aktuell, kopf, stand, fertig) {
         `<option value="${o}"${o === wert ? " selected" : ""}>${o || "–"}</option>`).join("")}</select>`;
     }
     const anzeigeWert = f === "iban" ? ibanText(wert) : f === "sv_nummer" ? svText(wert) : wert;
-    return `<input type="${typ || "text"}" name="${f}" value="${text(anzeigeWert)}" autocomplete="off">`;
+    // BIC: Platz für Leerzeichen, die beim Einfügen mitkommen (sie zählen nicht)
+    const platz = f === "bic" ? 20 : LAENGEN[f];
+    return `<input type="${typ || "text"}" name="${f}" value="${text(anzeigeWert)}"${platz ? ` maxlength="${platz}"` : ""} autocomplete="off">`;
   };
   bereich.innerHTML = `
     <form class="dialog" id="aenderung-form" novalidate>
@@ -124,7 +126,7 @@ export function aenderungDialog(bereich, stufe, aktuell, kopf, stand, fertig) {
       if (m) fehler[f] = m; else werte[f] = neu;
     }
     if (!e.gueltig_ab.value) fehler.gueltig_ab = "Bitte angeben, ab wann die Änderung gilt.";
-    if (!e.grund.value.trim()) fehler.grund = "Bitte einen Grund angeben.";
+    if (!saeubern(e.grund.value)) fehler.grund = "Bitte einen Grund angeben.";
     form.querySelectorAll("[data-fehler]").forEach((el) => {
       feldMeldungSetzen(e[el.dataset.fehler], el, fehler[el.dataset.fehler]);
     });
@@ -137,7 +139,7 @@ export function aenderungDialog(bereich, stufe, aktuell, kopf, stand, fertig) {
     knopf.disabled = true;
     try {
       const dokumentId = await api.funktion("stammdaten_aendern", { p_mitarbeiter_id: kopf.mitarbeiter_id,
-        p_werte: werte, p_gueltig_ab: e.gueltig_ab.value, p_grund: e.grund.value.trim() });
+        p_werte: werte, p_gueltig_ab: e.gueltig_ab.value, p_grund: saeubern(e.grund.value) });
       gespeichert(bereich, stufe, dokumentId, Object.keys(werte), kopf, stand, fertig);
     } catch (f) {
       meldung.textContent = f.message;

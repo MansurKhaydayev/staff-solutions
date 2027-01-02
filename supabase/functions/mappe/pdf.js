@@ -94,9 +94,13 @@ export async function pdfErstellen(lib, inhalt, unterschriften = {}, schrift) {
   const spalte = 130;
   for (const [bez, wert] of inhalt.felder || []) {
     const zeilen = umbrechen(wert, normal, SCHRIFT, breite - spalte);
-    platz(ZEILE * zeilen.length + 4);
+    // Ein Feld bleibt zusammen auf einer Seite. Nur wenn es allein nicht auf eine Seite passt, läuft es auf der nächsten weiter.
+    const hoehe = ZEILE * zeilen.length + 4;
+    const zuLang = hoehe > A4[1] - RAND - 40 - (RAND + FUSS);   // 40 = Kopf mit Firma und Adresse
+    platz(zuLang ? ZEILE * 3 : hoehe);
     seite.drawText(text(bez, fett), { x: RAND, y, size: SCHRIFT, font: fett });
     for (const z of zeilen) {
+      if (zuLang) platz(ZEILE);
       seite.drawText(z, { x: RAND + spalte, y, size: SCHRIFT, font: normal });
       y -= ZEILE;
     }
@@ -114,10 +118,12 @@ export async function pdfErstellen(lib, inhalt, unterschriften = {}, schrift) {
   // Unterschriften: alle Zeilen nebeneinander, gemeinsam auf einer Seite
   const zeilen = inhalt.unterschrift_zeilen || [];
   if (zeilen.length) {
-    const hoehe = 120;
+    const spaltenBreite = breite / zeilen.length;
+    // Eine lange Beschriftung (Name) bricht in ihrer Spalte um, statt in die Nachbarspalte zu laufen
+    const beschriftungen = zeilen.map((z) => umbrechen(z.beschriftung, normal, 9, spaltenBreite - 10));
+    const hoehe = 120 + 12 * (Math.max(...beschriftungen.map((b) => b.length)) - 1);
     platz(hoehe);
     y -= 10;
-    const spaltenBreite = breite / zeilen.length;
     for (const [i, z] of zeilen.entries()) {
       const x = RAND + i * spaltenBreite;
       const u = unterschriften[z.rolle];
@@ -135,7 +141,7 @@ export async function pdfErstellen(lib, inhalt, unterschriften = {}, schrift) {
         seite.drawText("noch nicht unterschrieben", { x, y: unten + 20, size: 9, font: normal, color: grau });
       }
       seite.drawLine({ start: { x, y: unten }, end: { x: x + spaltenBreite - 24, y: unten }, thickness: 0.7, color: schwarz });
-      seite.drawText(text(z.beschriftung), { x, y: unten - 12, size: 9, font: normal });
+      beschriftungen[i].forEach((b, n) => seite.drawText(b, { x, y: unten - 12 * (n + 1), size: 9, font: normal }));
     }
     y -= hoehe;
   }
