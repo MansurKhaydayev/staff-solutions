@@ -183,22 +183,6 @@ mark {
 .marke-klein { font-size: 1.125rem; }
 
 /* ---------- Anmeldung ---------- */
-.anmeldung {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-}
-.anmelde-karte {
-  width: 100%;
-  max-width: 22rem;
-  background: var(--papier);
-  border: 1px solid var(--linie);
-  border-radius: var(--radius);
-  padding: 2rem 1.75rem;
-  display: grid;
-  gap: 1rem;
-}
 .anmelde-text { margin: 0; color: var(--tinte-leise); }
 
 /* ---------- Rahmen: Seitenleiste (breit) oder Menüleiste oben (schmal) ---------- */
@@ -698,7 +682,7 @@ tr.inaktiv th input, tr.inaktiv td { opacity: .6; }
 
 /* ================================================================ Glas-Design: Karten, Knöpfe, Felder */
 /* Karten: durchscheinend mit Unschärfe, Text bleibt dunkel auf hellem Grund */
-.anmelde-karte, fieldset, .ableitung, .tabelle-rahmen, .akte-block, .dialog, .hinweise, .ag-eintrag,
+fieldset, .ableitung, .tabelle-rahmen, .akte-block, .dialog, .hinweise, .ag-eintrag,
 .baustein, .gespeichert, .mappe-fortschritt li, .einstellung .tabelle-rahmen {
   background: var(--papier);
   -webkit-backdrop-filter: saturate(1.5);
@@ -706,7 +690,7 @@ tr.inaktiv th input, tr.inaktiv td { opacity: .6; }
   border: 1px solid var(--kante);
   box-shadow: 0 12px 40px var(--schatten), inset 0 1px 0 rgba(255, 255, 255, .5);
 }
-.anmelde-karte, fieldset, .ableitung, .tabelle-rahmen, .akte-block, .dialog, .ag-eintrag, .gespeichert {
+fieldset, .ableitung, .tabelle-rahmen, .akte-block, .dialog, .ag-eintrag, .gespeichert {
   border-radius: var(--radius-gross);
 }
 .hinweise, .baustein { border-radius: 20px; }
@@ -722,7 +706,7 @@ legend { font-size: 1.1875rem; font-weight: 700; padding: 0 .5rem; margin-left: 
 @media (prefers-reduced-transparency: reduce) {
   :root { --papier: #ffffff; }
   :root[data-theme="dark"] { --papier: #14233b; }
-  .anmelde-karte, fieldset, .ableitung, .tabelle-rahmen, .akte-block, .dialog, .hinweise, .ag-eintrag,
+  fieldset, .ableitung, .tabelle-rahmen, .akte-block, .dialog, .hinweise, .ag-eintrag,
   .baustein, .gespeichert, .mappe-fortschritt li { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
@@ -952,65 +936,79 @@ textarea, .baustein textarea, .text-zeile textarea, .mappe-dringend textarea {
 #seite-mitarbeiter .tabelle td .merkmal-frist { margin: 0 0 .15rem; }
 #seite-mitarbeiter .tabelle td .merkmal-frist + .zeile-unter { margin-top: .1rem; }
 
-/* ---------- Anmeldeseite: herzlich statt Formular-Kasten ---------- */
+/* ---------- Anmeldeseite: Bild mit Logo, daneben (Büro) oder darunter (Handy, iPad hochkant) die Felder ---------- */
+/* Kein Kasten und kein Werbetext. Am Handy sitzt alles unten, wo der Daumen hinkommt; Impressum und Datenschutz ganz unten. */
 .anmeldung {
-  padding: 0; min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); place-items: stretch;
+  min-height: 100vh; min-height: 100dvh; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1.15fr) minmax(0, 1fr);
+  background: linear-gradient(160deg, #f1f7fc 0%, #dcebf5 100%);
 }
-.anmelde-willkommen {
-  position: relative; overflow: hidden; color: #fff; padding: clamp(2rem, 6vw, 5rem); display: flex; flex-direction: column; justify-content: center; gap: 1.25rem;
-  background: linear-gradient(160deg, #001d39 0%, #0a3a69 60%, #14507c 100%);
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .anmeldung { background: #001d39; } }
+:root[data-theme="dark"] .anmeldung { background: #001d39; }
+/* Horizont im Morgenlicht: ::before ist der Schein, ::after der dunkle Bogen davor. Nur Dekoration, steht still. */
+.anmelde-bild {
+  --horizont: 46%;
+  grid-row: 1 / -1; position: relative; overflow: hidden; color: #fff; background: linear-gradient(180deg, #000d1c 0%, #001d39 45%, #0a3a69 100%);
 }
-/* Morgenrot unten links: nur Dekoration, liegt hinter dem Text und weit unter den Zeilen */
-.anmelde-willkommen::before {
-  content: ""; position: absolute; left: -18%; bottom: -34%; width: 90%; height: 62%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(255, 140, 90, .9), rgba(255, 140, 90, 0));
+.anmelde-bild::before, .anmelde-bild::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); pointer-events: none; }
+.anmelde-bild::before {
+  top: calc(var(--horizont) - 13rem); width: min(120%, 60rem); height: 26rem;
+  background:
+    radial-gradient(18% 14% at 50% 50%, rgba(255, 236, 214, .95), rgba(255, 190, 150, .45) 45%, rgba(255, 155, 106, 0)),
+    radial-gradient(50% 50% at 50% 50%, rgba(255, 155, 106, .5), rgba(255, 155, 106, 0));
 }
-.anmelde-willkommen::after {
-  content: ""; position: absolute; left: -14%; bottom: -46%; width: 76%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
-  border: 2px solid rgba(255, 255, 255, .22); outline: 2px solid rgba(255, 255, 255, .12); outline-offset: 46px;
+.anmelde-bild::after {
+  top: var(--horizont); width: max(260%, 90rem); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle farthest-side at 50% 50%, #001d39 0%, #001d39 88%, #00162c 100%);
+  border-top: 2px solid rgba(255, 226, 200, .9); box-shadow: 0 -6px 30px rgba(255, 170, 120, .45);
 }
-.anmelde-willkommen > * { position: relative; z-index: 1; }
-.anmelde-marke { display: flex; align-items: center; gap: .75rem; margin: 0 0 clamp(1rem, 6vh, 3.5rem); font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; }
-.anmelde-gruss { margin: 0; font-size: clamp(2.5rem, 5.4vw, 4.5rem); line-height: 1.02; font-weight: 800; letter-spacing: -.04em; max-width: 12ch; }
-.anmelde-satz { margin: 0; max-width: 34rem; font-size: 1.1875rem; line-height: 1.55; color: #fff; }
-.anmelde-punkte { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .6rem; font-weight: 600; }
-.anmelde-punkte span {
-  display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; margin-right: .75rem; border-radius: 50%;
-  background: rgba(255, 255, 255, .2); font-size: .875rem;
+.anmelde-marke {
+  position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--horizont) + 4rem); margin: 0; display: flex; justify-content: center;
+  font-weight: 800; font-size: 1.5rem; letter-spacing: -.02em;
 }
-.anmelde-karte {
-  align-self: center; justify-self: center; width: min(100% - 3rem, 26rem); max-width: none; padding: 2.25rem 2rem; gap: 1.1rem;
-}
-.anmeldung { background: linear-gradient(160deg, #f1f7fc 0%, #dcebf5 100%); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .anmeldung { background: var(--himmel); } }
-:root[data-theme="dark"] .anmeldung { background: var(--himmel); }
+.anmelde-karte { align-self: center; justify-self: center; width: min(100% - 3rem, 24rem); padding: 2rem 0; }
 .anmelde-titel { margin: 0; font-size: 1.875rem; font-weight: 800; letter-spacing: -.03em; }
 .anmelde-karte .knopf-haupt { min-height: 3.25rem; font-size: 1.0625rem; }
 @media (max-width: 56.25em) {
-  /* Handy und iPad hochkant: eine ganze Fläche statt Kasten + Streifen. Begrüßung oben, Karte darunter, Morgenrot unten. */
-  html .anmeldung, :root:not([data-theme="light"]) .anmeldung, :root[data-theme="dark"] .anmeldung {
-    display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; min-height: 100vh; min-height: 100dvh; padding: 2rem 0;
-    background:
-      radial-gradient(70% 38% at 18% 104%, rgba(255, 140, 90, .75), rgba(255, 140, 90, 0)),
-      linear-gradient(165deg, #001d39 0%, #0a3a69 62%, #14507c 100%);
+  .anmeldung { grid-template: minmax(11rem, 1fr) auto auto / minmax(0, 1fr); }
+  .anmelde-bild { grid-row: 1; }
+  .anmelde-marke { top: auto; bottom: 1.75rem; }
+  .anmelde-karte { padding: 1.75rem 0 .5rem; }
+  .anmelde-recht { padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (max-width: 30em) { .anmelde-titel { font-size: 1.5rem; } }
+/* Handy quer: zu wenig Höhe für Bild und Felder untereinander, darum nebeneinander wie im Büro */
+@media (min-width: 37.5em) and (max-width: 56.25em) and (max-height: 500px) {
+  .anmeldung { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.4fr); }
+  .anmelde-bild { grid-row: 1 / -1; }
+  .anmelde-marke { top: calc(var(--horizont) + 3rem); bottom: auto; }
+  .anmelde-karte { padding: 1rem 0 0; }
+  .anmelde-karte .zugang { gap: .6rem; }
+}
+/* Sehr große Schrift am Handy: nichts ragt seitlich hinaus */
+.anmelde-recht { flex-wrap: wrap; }
+.anmelde-marke { font-size: min(1.5rem, 8vw); }
+.anmelde-marke .anmelde-zurueck .marke-zeichen { width: min(3rem, 16vw); }
+/* Fokusring am Hauptknopf: sein Schatten überschreibt sonst den blauen Außenring */
+.anmelde-karte .knopf-haupt:focus-visible { box-shadow: 0 0 0 6px var(--tanne); }
+/* Büro und iPad quer: Logo oben, darunter geht das Programm am Horizont auf. Das Bild lädt nur hier, nicht am Handy. */
+.anmelde-blick { display: none; }
+@media (min-width: 56.3125em) {
+  .anmelde-bild { --horizont: 34%; }
+  .anmelde-marke { top: clamp(2rem, 6vh, 4rem); left: clamp(2.5rem, 5vw, 5rem); right: auto; }
+  .anmelde-blick {
+    display: block; position: absolute; z-index: 1; top: max(26%, calc(clamp(2rem, 6vh, 4rem) + 4.5rem)); left: clamp(2.5rem, 5vw, 5rem);
+    width: max(100%, 95vh); aspect-ratio: 1450 / 1230; border-radius: 18px 0 0;   /* ohne Menüleiste: Es soll ein Bild sein, kein Programm zum Antippen */
+    background: #9bcdec url("bilder/start-hell.webp") right top / auto 100% no-repeat;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .35), 0 -10px 70px rgba(255, 170, 120, .35), 0 30px 80px rgba(0, 0, 0, .5);
   }
-  .anmelde-willkommen { background: none; overflow: visible; padding: 0 max(1.5rem, calc(50% - 13rem)); gap: .75rem; flex: 0 0 auto; }
-  .anmelde-willkommen::before, .anmelde-willkommen::after { display: none; }
-  .anmelde-marke { margin-bottom: 1.5rem; }
-  .anmelde-gruss { font-size: clamp(2.5rem, 9vw, 3.5rem); max-width: none; }
-  .anmelde-punkte { display: none; }
-  .anmelde-satz { font-size: 1.0625rem; max-width: 26rem; color: rgba(255, 255, 255, .88); }
-  .anmelde-karte { align-self: center; width: min(100% - 2rem, 26rem); margin: 0 auto; padding: 1.75rem 1.5rem; }
 }
-@media (max-width: 56.25em) {
-  .anmelde-karte { background: rgba(255, 255, 255, .96); backdrop-filter: none; }
+@media (min-width: 56.3125em) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .anmelde-blick { background-color: #0a2b50; background-image: url("bilder/start-dunkel.webp"); }
+  :root:not([data-theme="light"]) .anmelde-bild { box-shadow: 1px 0 0 rgba(255, 255, 255, .12); }
 }
-@media (max-width: 56.25em) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .anmelde-karte { background: var(--papier); } }
-@media (max-width: 56.25em) { :root[data-theme="dark"] .anmelde-karte { background: var(--papier); } }
-@media (max-width: 30em) {
-  .anmelde-satz { display: none; }
-  .anmelde-willkommen { padding: 0 1.5rem; }
-  .anmelde-titel { font-size: 1.5rem; }
+@media (min-width: 56.3125em) {
+  :root[data-theme="dark"] .anmelde-blick { background-color: #0a2b50; background-image: url("bilder/start-dunkel.webp"); }
+  :root[data-theme="dark"] .anmelde-bild { box-shadow: 1px 0 0 rgba(255, 255, 255, .12); }
 }
 }
 

@@ -10,7 +10,7 @@ import { startseiteZeigen } from "./startseite.js";
 import { auswertungZeigen } from "./auswertung.js";
 import { organigrammZeigen } from "./organigramm.js";
 import { menueEinrichten } from "./menue.js";
-import { avatarFarbe, initialen, mailUmbruch, tagesgruss, text } from "./hilfen.js";
+import { avatarFarbe, initialen, mailUmbruch, text } from "./hilfen.js";
 import { statusEtikett, imDienst } from "./akte_austritt.js";
 import { fehlerzeilenAnlegen, feldMeldungSetzen } from "./feldfehler.js";
 import { sucheEinrichten, normalisieren } from "./suche.js";
@@ -52,8 +52,6 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#abmelden").addEventListener("click", abmelden);
   passwortAendernEinrichten();
   menueEinrichten();
-  const gruss = $("#tagesgruss");
-  if (gruss) gruss.textContent = tagesgruss();
 
   const form = $("#dienstzettel");
   fehlerzeilenAnlegen(form);
