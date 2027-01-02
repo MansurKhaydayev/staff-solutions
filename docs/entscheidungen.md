@@ -4,6 +4,14 @@ Hier steht jede Entscheidung, die Mansur getroffen hat, mit Datum und Grund,
 die neueste oben. Gepflegt von der `projektleitung`. So geht nichts verloren, auch
 wenn ein Gespräch mit Claude endet. Jede Rolle liest diese Seite, bevor sie arbeitet.
 
+## 02.01.2027: Zeiterfassung, Dienstplan und Mitarbeiter-App kommen doch
+
+Mansur möchte Zeiterfassung, Dienstplan und eine Mitarbeiter-App einbauen, auch wenn der Aufwand groß ist. Es gibt keinen
+Zeitdruck, bis zur Veröffentlichung dürfen es noch 6 Monate sein. Grund: Das Programm soll die Arbeit in möglichst vielen
+Bereichen vereinfachen, dabei kinderleicht zu bedienen sein und Kunden halten. Verkauft wird es in drei Paketen.
+Noch nicht von Mansur entschieden, nur Vorschlag: Reihenfolge (zuerst Mitarbeiter-App mit Urlaub und Krankenstand), Inhalt
+und Preise der Pakete. Entwurf für den ersten Teil: `docs/superpowers/specs/2027-01-02-mitarbeiter-app-stufe-1-design.md`.
+
 ## 26.12.2026: Zugangscode bleibt, Mail-Versand später über Proton
 
 Der Zugangscode für die Demo bleibt vorerst: Er ist einfacher zu handhaben, und Bestätigungs-Mails sind gerade nicht
