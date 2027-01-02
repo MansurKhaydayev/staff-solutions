@@ -75,7 +75,7 @@ function teilKernzahlen(zeilen, heute) {
   const name = MONATE[monat - 1];
   const geplant = (n) => (n ? `dazu ${zahl(n)} geplant` : "");
   return `<section class="start-teil" aria-labelledby="t-kern">
-    <h2 id="t-kern">Personal auf einen Blick <small>${text(`${name} ${jahr}`)}</small></h2>
+    <h2 id="t-kern">Personalstand <small>${text(`${name} ${jahr}`)}</small></h2>
     <div class="kacheln kacheln-vier">
       ${kachel("Im Dienst heute", zahl(m.standEnde), `am Monatsanfang ${zahl(m.standAnfang)}`)}
       ${kachel(`Eintritte im ${name}`, zahl(m.eintritte), geplant(m.eintritteGeplant))}

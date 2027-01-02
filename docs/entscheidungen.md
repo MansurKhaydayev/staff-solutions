@@ -4,6 +4,14 @@ Hier steht jede Entscheidung, die Mansur getroffen hat, mit Datum und Grund,
 die neueste oben. Gepflegt von der `projektleitung`. So geht nichts verloren, auch
 wenn ein Gespräch mit Claude endet. Jede Rolle liest diese Seite, bevor sie arbeitet.
 
+## 30.12.2026: Weniger „KI-Look“ auf Startseite und im Programm
+
+Mansur möchte, dass das Design nicht nach KI-Vorlage aussieht, und hat alle Vorschläge der Prüfung freigegeben.
+Startseite: drei Hauptfunktionen mit echten Bildern statt acht gleicher Karten mit Symbol, der Rest als schlichte Liste,
+keine Kleinzeilen in Großbuchstaben, keine Häkchen-Leiste. Programm: keine Punkte ohne Bedeutung, keine Farbstreifen an
+runden Kästen, keine Kästchen in Karten, kein Lichtfleck im Kopf der Akte. Glas-Design in Blau und 3D-Bühne bleiben.
+Die Regeln stehen in `docs/design-richtlinien.md`.
+
 ## 26.12.2026: Zugangscode bleibt, Mail-Versand später über Proton
 
 Der Zugangscode für die Demo bleibt vorerst: Er ist einfacher zu handhaben, und Bestätigungs-Mails sind gerade nicht

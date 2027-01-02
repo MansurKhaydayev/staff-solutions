@@ -318,7 +318,7 @@ function buehneStarten() {
 // ---------------------------------------------------------------- Effekte beim Scrollen
 function scrollEffekte() {
   if (ruhig.matches || !("IntersectionObserver" in window)) return;
-  const teile = [...document.querySelectorAll(".v-band, .v-abschnitt > .v-zeile, .v-abschnitt > h2, .v-einleitung, .v-raster > .v-karte, .v-zeigen-text, .v-zeigen-bild, .v-schritte > li, .v-aufruf, .v-fragen details")]
+  const teile = [...document.querySelectorAll(".v-abschnitt > h2, .v-einleitung, .v-hauptfunktionen > .v-karte, .v-liste > li, .v-zeigen-text, .v-zeigen-bild, .v-schritte > li, .v-aufruf, .v-fragen details")]
     .filter((el) => el.getBoundingClientRect().top > innerHeight);   // was schon zu sehen ist, bleibt, wie es ist
   const zeigen = (el) => {
     el.classList.remove("v-kommt", "v-strich-kommt");
@@ -330,7 +330,7 @@ function scrollEffekte() {
     zeigen(x.target);
   }), { rootMargin: "100000px 0px -8% 0px" });   // alles oberhalb zählt mit: Ein Sprung meldet Übersprungenes sonst nie
   for (const el of teile) {
-    if (el.matches(".v-raster > *, .v-schritte > li")) el.style.setProperty("--nr", String([...el.parentElement.children].indexOf(el) % 4));
+    if (el.matches(".v-hauptfunktionen > *, .v-schritte > li")) el.style.setProperty("--nr", String([...el.parentElement.children].indexOf(el) % 4));
     el.classList.add("v-kommt");
     if (el.matches(".v-schritte > li")) el.classList.add("v-strich-kommt");
     void el.offsetWidth;

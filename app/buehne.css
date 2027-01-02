@@ -157,11 +157,10 @@
 .v-hinweise { list-style: none; margin: 0; padding: 0; }
 .v-hinweise li { position: absolute; }
 .v-hinweise li > span {
-  display: block; padding: .6rem 1rem .6rem 2.1rem; border-radius: 999px; font-size: .9375rem; font-weight: 700; white-space: nowrap; color: var(--b-text);
+  display: block; padding: .6rem 1rem; border-radius: 999px; font-size: .9375rem; font-weight: 700; white-space: nowrap; color: var(--b-text);
   background: linear-gradient(180deg, rgba(24, 72, 118, .95), rgba(8, 40, 74, .95)); border: 1px solid rgba(190, 222, 248, .42);
   box-shadow: 0 18px 40px rgba(0, 10, 25, .45), inset 0 1px 0 rgba(255, 255, 255, .16);
 }
-.v-hinweise li > span::before { content: ""; position: absolute; left: 1rem; top: 50%; width: .5rem; height: .5rem; margin-top: -.25rem; border-radius: 50%; background: var(--b-warm); box-shadow: 0 0 0 .22rem rgba(255, 195, 163, .22); }
 .v-hinweise li:nth-child(1) { right: -1%; top: 7%; }
 .v-hinweise li:nth-child(2) { left: 0; bottom: 17%; }
 [data-ansicht="mappe"] .v-hinweise li:nth-child(1) { right: 3%; top: 20%; }
@@ -233,7 +232,7 @@
 @media (max-width: 620px) {
   .v-held-innen { padding-top: 5.75rem; row-gap: .5rem; }
   .v-held h1 { font-size: 2.25rem; }
-  .v-held .v-zeile { font-size: .8125rem; }
+  .v-held .v-zeile { font-size: .9375rem; }
   .v-held .v-satz { margin-top: .75rem; font-size: 1rem; line-height: 1.5; }
   .v-held .v-klein { margin-top: .6rem; }
   .v-ansicht-titel { color: var(--b-text); }
@@ -242,9 +241,8 @@
   .v-held .v-held-knoepfe .knopf-leise { display: none; }   /* die Funktionen kommen hier gleich beim Weiterscrollen */
   .v-wahlen { grid-template-columns: 1fr 1fr; }
   .v-wahl { justify-content: flex-start; gap: .5rem; padding-left: .75rem; }
-  .v-wahl[aria-selected="true"]::after { left: auto; right: .9rem; bottom: 50%; width: .5rem; height: .5rem; margin: 0 0 -.25rem; background: #b8471d; }
-  .v-hinweise li > span { padding: .4rem .75rem .4rem 1.6rem; font-size: .8125rem; }
-  .v-hinweise li > span::before { left: .7rem; }
+  .v-wahl[aria-selected="true"]::after { display: none; }   /* die weiße Fläche zeigt die Auswahl schon */
+  .v-hinweise li > span { padding: .4rem .75rem; font-size: .8125rem; }
   .v-szene { min-height: calc(var(--e0) * 62 + 3rem); }
   [data-ansicht="mappe"] { --faktor: 1.3; --gx: 28%; }
   [data-ansicht="mappe"] .v-hinweise li:nth-child(1) { right: -2%; top: 24%; }
@@ -274,7 +272,7 @@
 .v-schritte li { position: relative; }
 .v-nummer { position: relative; z-index: 1; }
 .v-schritte li:not(:last-child)::after {
-  content: ""; position: absolute; z-index: 1; left: 4.4rem; top: 2.7rem; width: calc(100% - 2.3rem); height: 2px; border-radius: 2px;
+  content: ""; position: absolute; z-index: 1; left: 3.25rem; top: 1.2rem; width: calc(100% - 3rem); height: 2px; border-radius: 2px;
   background: linear-gradient(90deg, var(--warm), var(--tanne)); transform-origin: 0 0; transition: transform .7s ease-in-out .35s;
 }
 .v-schritte li:nth-child(2)::after { transition-delay: .95s; }
@@ -282,10 +280,10 @@
 @media (min-width: 841px) { .v-schritte { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 840px) {
   .v-schritte { grid-template-columns: minmax(0, 1fr); }
-  .v-schritte li { padding-left: 5.25rem; }
-  .v-schritte .v-nummer { position: absolute; left: 1.5rem; top: 1.35rem; }
+  .v-schritte li { padding: 0 0 0 3.75rem; }
+  .v-schritte .v-nummer { position: absolute; left: 0; top: 0; }
   .v-schritte h3 { margin-top: 0; }
-  .v-schritte li:not(:last-child)::after { left: calc(2.75rem - 1px); top: 4.25rem; width: 2px; height: calc(100% - 2.2rem); background: linear-gradient(180deg, var(--warm), var(--tanne)); }
+  .v-schritte li:not(:last-child)::after { left: calc(1.25rem - 1px); top: 3rem; width: 2px; height: calc(100% - 2.5rem); background: linear-gradient(180deg, var(--warm), var(--tanne)); }
   .v-schritte li.v-strich-kommt::after { transform: scaleY(0); }
 }
 

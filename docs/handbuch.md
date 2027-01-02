@@ -645,7 +645,7 @@ Nach der Anmeldung kommt die **Startseite**. Sie zeigt bewusst wenig, damit man 
 **Startseite**
 - **Was ansteht (30 Tage):** die ersten 5 offenen Punkte (überfällige zuerst), „Zu unterschreiben“, noch nicht angemeldet,
   kommende Dienstantritte, Probezeit endet, Befristung endet.
-- **Personal auf einen Blick:** genau vier Zahlen für den laufenden Monat: im Dienst heute, Eintritte, Austritte,
+- **Personalstand:** genau vier Zahlen für den laufenden Monat: im Dienst heute, Eintritte, Austritte,
   Fluktuation der letzten 12 Monate. Darunter der Link „Alle Zahlen in der Auswertung“.
 - Keine Auswahl von Jahr, Monat oder Arbeitsort, keine Diagramme, kein PDF-Knopf.
 
@@ -777,7 +777,7 @@ Die Bilder liegen in `app/bilder/` und entstehen aus erfundenen Daten:
 `NODE_PATH=$(npm root -g) node tests/ui/demo_vorstellung.js app app/bilder`. Das Skript macht aus jedem
 JPG zusätzlich ein kleineres WebP (braucht `python3` mit Pillow); die Startseite nimmt WebP und fällt sonst auf JPG
 zurück. Die neutralen Namen auf den Bildern („Muster Gruppe“, „Filialleitung“) setzt nur dieses Skript (Liste `NEUTRAL`),
-die Testdaten bleiben unverändert. Fehlt ein Feld im Demo-Dialog, steht die Meldung direkt unter diesem Feld (roter Rahmen).
+die Testdaten bleiben unverändert. Auch die drei Ausschnitte unter „Funktionen“ (`dienstzettel`, `unterschrift`, `fristen`) macht dieses Skript. Fehlt ein Feld im Demo-Dialog, steht die Meldung direkt unter diesem Feld (roter Rahmen).
 
 **3D-Bühne (seit 25.12.2026):** Oben auf der Startseite steht das Programm auf vier drehbaren Geräten: Kennzahlen am
 Laptop, Personalakte am iPad, Unterschrift am Handy, Team am Bildschirm. Die Bühne ist in hell und dunkel immer dunkel.

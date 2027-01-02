@@ -27,6 +27,14 @@ async function teilStartseite(browser) {
     pruefe(namen.every((t) => /kostenlos testen/i.test(t)), `${name}: alle Demo-Knöpfe heißen gleich (${namen.join(" | ")})`);
     const bilder = await p.$$eval("img", (i) => i.filter((e) => e.complete && e.naturalWidth === 0 && e.loading !== "lazy").length);
     pruefe(bilder === 0, `${name}: Bilder geladen`);
+    // Kein Baukasten-Look (Entscheidung 30.12.2026): drei Karten mit echtem Bild, der Rest als Liste
+    pruefe((await p.$$("#funktionen .v-karte")).length === 3 && (await p.$$("#funktionen .v-karte img")).length === 3
+      && (await p.$$("#funktionen .v-liste li")).length === 5, `${name}: drei Hauptfunktionen mit Bild, fünf als Liste`);
+    pruefe((await p.$$(".v-abschnitt .v-zeile, .v-symbol, .v-band")).length === 0, `${name}: keine Kleinzeilen, Symbol-Kacheln oder Häkchen-Leiste`);
+    for (const b of await p.$$("#funktionen .v-karte img")) await b.scrollIntoViewIfNeeded();
+    pruefe(await p.waitForFunction(() => [...document.querySelectorAll("#funktionen .v-karte img")].every((e) => e.complete && e.naturalWidth > 0), null, { timeout: 5000 })
+      .then(() => true, () => false), `${name}: Bilder der Hauptfunktionen geladen`);
+    await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await p.screenshot({ path: `${OUT}/vorstellung-${name}.png`, fullPage: true });
     pruefe(p.jsFehler.length === 0, `${name}: keine JS-Fehler (${p.jsFehler.join("; ")})`);
     await p.close();

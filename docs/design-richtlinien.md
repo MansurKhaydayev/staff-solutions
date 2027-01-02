@@ -1,6 +1,6 @@
 # Design-Richtlinien von Staff-Solutions
 
-Gepflegt vom `web-designer`. Stand: 25.12.2026.
+Gepflegt vom `web-designer`. Stand: 30.12.2026.
 Diese Seite ist die Messlatte für jede Änderung, die man in der App sieht.
 Die Farben selbst stehen als Variablen oben in `app/style.css`; hier steht, wie sie
 eingesetzt werden und warum.
@@ -30,6 +30,15 @@ eingesetzt werden und warum.
 | Dunkelmodus | Folgt dem Gerät, eigene dunkle Palette. Ausnahme: Die Bühne oben auf der öffentlichen Startseite ist immer dunkel und hat eigene helle Schriftfarben (`--b-…` in `buehne.css`) |
 | Form | Karten 26 bis 30 px Rundung, Knöpfe als Pillen, Felder 16 px Rundung |
 | Schrift | Plus Jakarta Sans, vom eigenen Server (`app/schrift/`), nie von Google oder anderen fremden Servern |
+
+## Was wir vermeiden (sieht nach KI-Vorlage aus, freigegeben am 30.12.2026)
+
+- Gleiche Karten in Reihe mit Symbol, Überschrift und Absatz. Besser: das Wichtigste groß mit echtem Bild, der Rest als Liste mit Trennlinien.
+- Kleine Zeilen in Großbuchstaben über Überschriften, die nur wiederholen, was darunter steht.
+- Punkte, Lichtflecken und Farbstreifen ohne Bedeutung. Ein Punkt im Menü sieht aus wie eine neue Nachricht. Der Lichtfleck im Seitenhintergrund bleibt.
+- Umrandete Kästchen innerhalb einer Karte. Besser: Zeilen mit Trennlinien.
+- Farbstreifen am Rand runder Kästen. Dringendes zeigt ein Merkmal mit Text („überfällig“) und rote Schrift.
+- Floskeln wie „auf einen Blick“ oder „an einem Ort“ mehrfach auf einer Seite. Besser sagen, was man konkret sieht.
 
 ## Geräte, auf denen jede Änderung geprüft wird
 
