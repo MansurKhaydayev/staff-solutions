@@ -30,9 +30,10 @@ const datumDe = (iso) => {
   return j && m && t ? `${t}.${m}.${j}` : "";
 };
 
+// Namen ganz ohne lateinische Buchstaben ergeben nichts: dann steht „Mitarbeiter“ da
 export function dateiname({ datum, lohnverrechner, art, nachname, vorname }) {
   const bez = ART[art]?.[0] ?? art;
-  return `${String(datum).slice(0, 10)}_${teil(lohnverrechner)}_${teil(bez)}_${teil(`${nachname} ${vorname}`)}.pdf`;
+  return `${String(datum).slice(0, 10)}_${teil(lohnverrechner)}_${teil(bez)}_${teil(`${nachname} ${vorname}`) || "Mitarbeiter"}.pdf`;
 }
 
 export function betreff(faelle, datum) {

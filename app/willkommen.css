@@ -28,8 +28,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-leiste-knoepfe { display: flex; gap: .5rem; }
 .v-leiste .knopf { min-height: 3rem; padding: .5rem 1.25rem; }
 
-@media (max-width: 960px) { .v-abschnitte { display: none; } .v-leiste-knoepfe { margin-left: auto; } }
-@media (max-width: 520px) {
+@media (max-width: 60em) { .v-abschnitte { display: none; } .v-leiste-knoepfe { margin-left: auto; } }
+@media (max-width: 32.5em) {
   .v-leiste { gap: .5rem; padding-left: .8rem; }
   .v-leiste .marke-text { display: none; }
   .v-leiste .knopf { padding: .5rem 1rem; font-size: .9375rem; }
@@ -75,15 +75,15 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-karte-bild img {
   display: block; width: 100%; height: auto; border: 1px solid var(--linie); border-bottom: 0; border-radius: 16px 16px 0 0;
 }
-@media (min-width: 841px) {
+@media (min-width: 52.5625em) {
   .v-karte-gross { grid-row: span 2; }
   .v-karte-gross picture { flex: 1; min-height: 0; position: relative; }
   .v-karte-gross img { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: top left; }
   .v-karte-bild:not(.v-karte-gross) img { height: 16rem; object-fit: cover; object-position: top left; }
 }
-@media (max-width: 840px) { .v-hauptfunktionen { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 52.5em) { .v-hauptfunktionen { grid-template-columns: minmax(0, 1fr); } }
 /* iPad hoch: Text links, Bild rechts, damit die Bilder nicht riesig werden */
-@media (min-width: 621px) and (max-width: 840px) {
+@media (min-width: 38.8125em) and (max-width: 52.5em) {
   .v-karte-bild { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); grid-template-rows: auto 1fr; column-gap: 1.5rem; }
   .v-karte-bild picture { grid-column: 2; grid-row: 1 / span 2; }
   .v-karte-bild img { max-height: 20rem; object-fit: cover; object-position: top left; }
@@ -94,7 +94,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-liste li { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: .25rem 2rem; padding: 1.1rem 0; border-bottom: 1px solid var(--linie); align-items: baseline; }
 .v-liste h3 { margin: 0; font-size: 1.125rem; font-weight: 700; letter-spacing: -.01em; }
 .v-liste p { margin: 0; max-width: 46rem; }
-@media (max-width: 840px) { .v-liste li { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 52.5em) { .v-liste li { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Bild und Text nebeneinander ---------- */
 .v-zeigen { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 4rem); align-items: center; }
@@ -106,13 +106,13 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
   content: "✓"; position: absolute; left: 0; top: .1rem; width: 1.4rem; height: 1.4rem; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; background: var(--warm-hell); color: var(--warm-tinte);
 }
-@media (max-width: 900px) {
+@media (max-width: 56.25em) {
   .v-zeigen { grid-template-columns: 1fr; }
   .v-zeigen-andersrum .v-zeigen-text { order: 0; }
 }
 
 /* ---------- Ablauf ---------- */
-.v-schritte { list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; counter-reset: none; }
+.v-schritte { list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem; counter-reset: none; }
 .v-schritte li { padding: 0 1.5rem 0 0; }
 .v-schritte h3 { margin: 1rem 0 .4rem; font-size: 1.125rem; }
 .v-schritte p { margin: 0; }
@@ -204,7 +204,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 
 /* Oberer Knopf: kurzer Text auf schmalen Bildschirmen */
 .v-kurz { display: none; }
-@media (max-width: 520px) { .v-lang { display: none; } .v-kurz { display: inline; } }
+@media (max-width: 32.5em) { .v-lang { display: none; } .v-kurz { display: inline; } }
 /* Nummern im Ablauf: dunkel auf warmem Grund (Kontrast über 4,5 : 1) */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .v-nummer { background: var(--warm); } }
 :root[data-theme="dark"] .v-nummer { background: var(--warm); }
@@ -213,3 +213,22 @@ html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
 .v-dialog .v-links { text-align: left; }
 .v-dialog .v-fehler-haken { margin-top: -.5rem; font-weight: 600; }
 .v-dialog .ankreuzen:has(input[aria-invalid="true"]) input { outline: 2px solid var(--fehler); outline-offset: 2px; }
+
+/* Große Schrift: Die Leiste unter der Bühne bricht um, statt über den Rand zu laufen */
+@media (max-width: 56.25em) { .v-held .v-auswahl, .v-held .v-wahlen { flex-wrap: wrap; } }
+@media (max-width: 38.75em) { .v-held .v-wahlen { grid-template-columns: 1fr 1fr; } }   /* 620px, wie in buehne.css */
+/* 17.5em = 280px bei normaler Schrift: zugeklapptes Falt-Handy, oder ein Handy mit doppelt so großer Schrift */
+@media (max-width: 17.5em) {
+  .v-leiste { gap: .35rem; padding-left: .6rem; }
+  .v-leiste-knoepfe { gap: .35rem; }
+  .v-leiste .knopf { padding-inline: .7rem; }
+  .v-held .v-auswahl { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "zurueck . weiter" "dreid dreid dreid" "wahlen wahlen wahlen"; }
+  .v-held .v-wahlen { grid-template-columns: minmax(0, 1fr); }
+  .v-held h1 { font-size: 1.875rem; }
+  .v-seite :is(h1, h2, h3, p, li) { overflow-wrap: anywhere; hyphens: auto; }
+}
+/* Nur bei großer Schrift: Leiste zweizeilig. Sie ist dann hoch und bleibt darum nicht mehr oben stehen */
+@media (max-width: 17em) {
+  .v-leiste { position: relative; top: 0; flex-wrap: wrap; border-radius: 28px; }
+  .v-leiste-knoepfe { flex-wrap: wrap; }
+}

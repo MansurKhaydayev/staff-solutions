@@ -16,7 +16,7 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 
 QUELLE = "dejavu-fonts-ttf@2.37.3 (npm)"
-BEREICHE = ("U+0020-007E,U+00A0-024F,U+0300-036F,U+0370-03FF,U+0400-04FF,U+1E00-1EFF,"
+BEREICHE = ("U+0020-007E,U+00A0-024F,U+0259,U+02BB,U+02BC,U+0300-036F,U+0370-03FF,U+0400-04FF,U+1E00-1EFF,"
             "U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2713,U+2714,U+2717")
 ZIEL = Path(__file__).resolve().parent.parent / "supabase" / "functions" / "mappe" / "schrift.js"
 

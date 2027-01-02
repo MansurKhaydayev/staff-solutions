@@ -4,15 +4,22 @@
 import * as api from "./api.js";
 import { $, text, datum } from "./hilfen.js";
 import { heuteWien } from "./frist.js";
-import { unterschriftsFeld } from "./unterschrift.js";
+import { unterschriftsFeld, unterschriftsMeldungen } from "./unterschrift.js";
 import { fehlendText } from "./vertrag.js";
 
 let lauf = 0;  // verhindert, dass eine ältere Antwort eine neuere Ansicht überschreibt
+let gezeigt = { dvId: null, schritt: null };  // welche Mappe und welcher Schritt gerade dastehen
+const gescheitert = new Map();  // Ablegen gescheitert, als schon eine andere Mappe offen war: dvId → { name, grund }
 
 const ziel = () => $("#mappe-inhalt");
+// Nur in der Mappe suchen: „Zu unterschreiben“ hat ein Unterschriftsfeld mit derselben id und bleibt im Dokument stehen
+const inMappe = (sel) => $(sel, ziel());
+const offeneMappe = (dvId) => gezeigt.dvId === dvId && location.hash.split("/").slice(0, 2).join("/") === `#mappe/${dvId}`;
 
 export async function mappeZeigen(stand, dvId) {
   const meinLauf = ++lauf;
+  gezeigt = { dvId, schritt: null };
+  gescheitert.delete(dvId);  // diese Mappe ist jetzt offen und zeigt selbst, was noch fehlt
   ziel().innerHTML = '<p class="leer-zustand">Mappe wird geladen …</p>';
   let m;
   try {
@@ -21,12 +28,35 @@ export async function mappeZeigen(stand, dvId) {
     if (meinLauf !== lauf) return;
     ziel().innerHTML = `<p class="fehler">Die Mappe konnte nicht geladen werden: ${text(fehler.message)}</p>
       <p><a href="#mitarbeiter">Zur Mitarbeiterliste</a></p>`;
+    gescheitertZeigen();
     return;
   }
   if (meinLauf !== lauf) return;
   const offen = m.schritte.findIndex((s) => s.status === "offen");
   if (offen < 0) fertigZeigen(m, dvId);
   else schrittZeigen(stand, m, offen, dvId);
+  gescheitertZeigen();
+}
+
+// Oben in der Mappe: Unterlagen anderer Personen, die nicht abgelegt wurden. Der Hinweis bleibt, bis deren Mappe wieder
+// offen ist. Ist das Unterschriftsfeld gerade im Bild, darf es nicht wegrutschen: Die Seite rollt genau so weit mit.
+function gescheitertZeigen() {
+  let kasten = inMappe("#mappe-gescheitert");
+  if (!gescheitert.size) return kasten?.remove();
+  const feld = inMappe("#unterschrift-feld");
+  const vorher = feld?.getBoundingClientRect();
+  const imBild = vorher && vorher.height > 0 && vorher.bottom > 0 && vorher.top < innerHeight;
+  if (!kasten) {
+    kasten = document.createElement("div");
+    kasten.id = "mappe-gescheitert";
+    kasten.className = "mappe-gescheitert";
+    kasten.setAttribute("role", "alert");
+    ziel().prepend(kasten);
+  }
+  kasten.innerHTML = [...gescheitert].map(([id, { name, grund }]) =>
+    `<p class="fehler">Die Unterlage von ${text(name)} wurde nicht abgelegt: ${text(/[.!?]$/.test(grund) ? grund : `${grund}.`)}
+      <a href="#mappe/${text(id)}">Bitte diese Mappe noch einmal öffnen.</a></p>`).join("");
+  if (imBild) scrollBy({ top: feld.getBoundingClientRect().top - vorher.top, behavior: "instant" });
 }
 
 const TITEL = { dienstzettel: "Dienstzettel", dienstvertrag: "Dienstvertrag", onboarding: "Onboarding" };
@@ -65,6 +95,8 @@ export function blatt(inhalt) {
 function schrittZeigen(stand, m, index, dvId) {
   const s = m.schritte[index];
   const onboarding = s.art === "onboarding";
+  const schritt = `${s.art}/${s.unterlage_id || ""}`;
+  gezeigt = { dvId, schritt };
   const zeile = (s.inhalt?.unterschrift_zeilen || []).find((z) => z.rolle === "mitarbeiter");
   const fristOffen = s.art === "dienstzettel" && m.frist?.verletzt;
   const freiwillig = s.pflicht === false;
@@ -87,13 +119,15 @@ function schrittZeigen(stand, m, index, dvId) {
         <span>${text(zeile?.beschriftung || "Unterschrift")}</span>
         <button type="button" class="knopf knopf-leise" id="unterschrift-loeschen">Unterschrift löschen</button>
       </div>
-      <p id="unterschrift-hinweis" class="hinweis" hidden>Die Bildschirmgröße hat sich geändert. Bitte erneut unterschreiben.</p>
+      <div class="unterschrift-meldungen">
+        <p id="unterschrift-hinweis" class="hinweis" hidden>Die Bildschirmgröße hat sich geändert. Bitte erneut unterschreiben.</p>
+        <p id="mappe-meldung" class="fehler" role="alert"></p>
+      </div>
       <div id="mappe-dringend" class="mappe-dringend"${fristOffen ? "" : " hidden"}>
         <label class="feld"><span>Grund für die dringende Anmeldung</span><textarea rows="2" maxlength="300"></textarea></label>
         <p class="hinweis">Der Dienstantritt liegt vor dem frühesten Termin. Mit dem Grund übernimmst du die Verantwortung,
           dass die Anmeldung rechtzeitig erledigt wird. Das Personalbüro sieht den Grund.</p>
       </div>
-      <p id="mappe-meldung" class="fehler" role="alert"></p>
       <div class="knopf-reihe">
         <button type="button" class="knopf knopf-haupt" id="mappe-unterschreiben">Unterschreiben</button>
         <button type="button" class="knopf knopf-leise" id="mappe-ablehnen"${onboarding ? "" : " hidden"}>Lehnt ab</button>
@@ -103,28 +137,30 @@ function schrittZeigen(stand, m, index, dvId) {
       </div>
     </section>`;
 
-  const hinweis = $("#unterschrift-hinweis");
-  const feld = unterschriftsFeld($("#unterschrift-feld"), { beiGroessenwechsel: () => { hinweis.hidden = false; } });
-  const meldung = (t) => { $("#mappe-meldung").textContent = t; };
-  const dringend = $("#mappe-dringend");
-  const knoepfe = () => ziel().querySelectorAll("#mappe-unterschreiben, #mappe-ablehnen, #mappe-ablehnen-ja");
+  // Alles hier holen: Nach dem Ablegen kann schon eine andere Mappe dastehen
+  const flaeche = inMappe("#unterschrift-feld");
+  const { melden: meldung, hinweis } = unterschriftsMeldungen(inMappe(".unterschrift-meldungen"), flaeche);
+  const feld = unterschriftsFeld(flaeche, { beiGroessenwechsel: () => hinweis(true) });
+  const dringend = inMappe("#mappe-dringend");
+  const gelesen = inMappe("#mappe-gelesen");
+  const knopf = inMappe("#mappe-unterschreiben");
+  const knoepfe = ziel().querySelectorAll("#mappe-unterschreiben, #mappe-ablehnen, #mappe-ablehnen-ja");
+  const meinLauf = lauf;
   let sendet = false;
 
   ziel().querySelectorAll("[data-abschnitt]").forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();
-    const ziel_ = $(`#mappe-abschnitt-${a.dataset.abschnitt}`);
+    const ziel_ = inMappe(`#mappe-abschnitt-${a.dataset.abschnitt}`);
     ziel_.scrollIntoView({ behavior: "smooth", block: "start" });
     ziel_.focus({ preventScroll: true });
   }));
-  if (fehlend.length) $("#mappe-unterschreiben").disabled = true;
+  if (fehlend.length) knopf.disabled = true;
 
-  $("#unterschrift-loeschen").addEventListener("click", () => { feld.loeschen(); hinweis.hidden = true; });
-  $("#unterschrift-feld").addEventListener("pointerdown", () => { hinweis.hidden = true; meldung(""); });
+  inMappe("#unterschrift-loeschen").addEventListener("click", () => { feld.loeschen(); hinweis(false); });
 
   async function senden(ergebnis) {
     sendet = true;
-    knoepfe().forEach((k) => { k.disabled = true; });
-    const knopf = $("#mappe-unterschreiben");
+    knoepfe.forEach((k) => { k.disabled = true; });
     const vorher = knopf.textContent;
     knopf.textContent = "Wird abgelegt …";
     meldung("");
@@ -135,30 +171,44 @@ function schrittZeigen(stand, m, index, dvId) {
       const grund = dringend.hidden ? "" : dringend.querySelector("textarea").value.trim();
       if (grund) daten.dringend_grund = grund;
       await api.mappe("mitarbeiter", daten);
-      await mappeZeigen(stand, dvId);
     } catch (fehler) {
+      if (meinLauf !== lauf || !offeneMappe(dvId)) return gescheitertMerken(fehler.message);
       if (fehler.frist) {
         dringend.hidden = false;
         dringend.querySelector("textarea").focus();
       }
       meldung(fehler.message);
-      knoepfe().forEach((k) => { k.disabled = false; });
+      knoepfe.forEach((k) => { k.disabled = false; });
       knopf.textContent = vorher;
       sendet = false;
+      return;
     }
+    // Weiter nur, wenn noch derselbe Schritt dasteht. Ist inzwischen eine andere Mappe oder Seite offen, bleibt sie stehen.
+    if (offeneMappe(dvId) && [schritt, null].includes(gezeigt.schritt)) await mappeZeigen(stand, dvId);
   }
 
-  $("#mappe-unterschreiben").addEventListener("click", () => {
+  // Beim Ablegen gescheitert, aber inzwischen steht etwas anderes da
+  function gescheitertMerken(grund) {
+    if (offeneMappe(dvId)) {  // dieselbe Mappe, neu geöffnet: Der Schritt steht wieder offen da
+      const platz = inMappe("#mappe-meldung");
+      if (platz) platz.textContent = grund;
+      return;
+    }
+    gescheitert.set(dvId, { name: m.name, grund });
+    gescheitertZeigen();
+  }
+
+  knopf.addEventListener("click", () => {
     if (sendet || fehlend.length) return;
-    if (!$("#mappe-gelesen").checked) return meldung("Bitte bestätigen, dass der Text gelesen wurde.");
+    if (!gelesen.checked) return meldung("Bitte bestätigen, dass der Text gelesen wurde.");
     if (feld.leer()) return meldung("Bitte unterschreiben.");
     if (!dringend.hidden && !dringend.querySelector("textarea").value.trim()) {
       return meldung("Bitte einen Grund für die dringende Anmeldung angeben.");
     }
     senden("unterschrieben");
   });
-  $("#mappe-ablehnen").addEventListener("click", () => { $("#mappe-ablehnen-frage").hidden = false; });
-  $("#mappe-ablehnen-ja").addEventListener("click", () => { if (!sendet) senden("abgelehnt"); });
+  inMappe("#mappe-ablehnen").addEventListener("click", () => { inMappe("#mappe-ablehnen-frage").hidden = false; });
+  inMappe("#mappe-ablehnen-ja").addEventListener("click", () => { if (!sendet) senden("abgelehnt"); });
 }
 
 function fertigZeigen(m, dvId) {
@@ -180,7 +230,7 @@ function fertigZeigen(m, dvId) {
     </section>`;
   ziel().querySelectorAll("[data-uebergabe]").forEach((k) => k.addEventListener("click", async () => {
     const art = k.dataset.uebergabe;
-    const meldung = $("#uebergabe-meldung");
+    const meldung = inMappe("#uebergabe-meldung");
     ziel().querySelectorAll("[data-uebergabe]").forEach((x) => { x.disabled = true; });
     meldung.className = "hinweis";
     meldung.textContent = "Wird gespeichert …";

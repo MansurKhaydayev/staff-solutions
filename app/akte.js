@@ -3,7 +3,7 @@
 // (akte_kopf liefert nur, was die Rolle sehen darf); die Reiter richten sich danach.
 import * as api from "./api.js";
 import { heuteIso } from "./pruefungen.js";
-import { $, text, ART, stunden, geld, datum, tageZwischen, liste, avatarFarbe } from "./hilfen.js";
+import { $, text, ART, stunden, geld, datum, tageZwischen, liste, avatarFarbe, initialen, mailUmbruch } from "./hilfen.js";
 import { austrittZeigen, statusEtikett, etikettHtml, imDienst } from "./akte_austritt.js";
 import { aktivenZeigen } from "./reiter.js";
 
@@ -117,7 +117,7 @@ const darfMappe = (k, stand) => k.rechte.zentrale || (k.rechte.dokumente && stan
 function kopfZeichnen(k, stand) {
   const aktiv = imDienst(k.status, k.austritt, heuteIso());
   $("#akte-kopf").innerHTML = `
-    <span class="avatar avatar-gross ${avatarFarbe(`${k.nachname} ${k.vorname}`)}" data-i="${text(`${(k.nachname || "")[0] || ""}${(k.vorname || "")[0] || ""}`.toUpperCase())}" aria-hidden="true"></span>
+    <span class="avatar avatar-gross ${avatarFarbe(`${k.nachname} ${k.vorname}`)}" data-i="${text(initialen(k.nachname, k.vorname))}" aria-hidden="true"></span>
     <h1 class="seitentitel">${text(`${k.nachname} ${k.vorname}`)}</h1>
     <p class="akte-unterzeile">${text([k.funktion, k.arbeitsort, k.gesellschaft].filter(Boolean).join(", "))}</p>
     <p class="akte-status">${text(status(k, heuteIso()))}
@@ -164,7 +164,7 @@ async function uebersichtZeichnen(ziel, k, stand, neuLaden) {
   if (r.kontakt) {
     teile.push(`<section class="akte-block"><h2>Kontakt</h2>${liste([
       ["Telefon", k.telefon ? `<a href="tel:${text(k.telefon.replace(/[^+0-9]/g, ""))}">${text(k.telefon)}</a>` : "–"],
-      ["E-Mail", k.email ? `<a href="mailto:${text(k.email)}">${text(k.email)}</a>` : "–"],
+      ["E-Mail", k.email ? `<a href="mailto:${text(k.email)}">${mailUmbruch(k.email)}</a>` : "–"],
     ])}</section>`);
   }
   if (r.personendaten && k.stand) {

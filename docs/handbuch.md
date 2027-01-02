@@ -290,6 +290,10 @@ Typische Meldungen:
 | „Das Zurücksetzen per E-Mail ist noch nicht eingeschaltet“ | Der Schalter `MAIL_VERSAND` ist aus (siehe `docs/mail-versand-einrichten.md`) |
 | „Diese Änderung ist für deinen Zugang nicht erlaubt“ | Die Datenbank hat die Änderung abgelehnt, weil die Rolle das Recht nicht hat |
 | „Du bist für dieses Studio nicht zuständig“ | Bei Leitungen fehlt die Zuordnung in `zustaendigkeit` |
+| „Die Verbindung ist abgebrochen. Vielleicht ist der Dienstzettel trotzdem schon gespeichert.“ | Die Antwort kam nicht an. Zuerst in der Mitarbeiterliste nachsehen, dann erst noch einmal speichern |
+| „Diese Person gibt es vielleicht schon“ | Name (und Geburtsdatum) oder Versicherungsnummer gibt es schon, siehe Abschnitt 8 |
+| „Bitte in lateinischen Buchstaben schreiben, wie im Reisepass“ | Das Zeichen (z. B. arabisch, chinesisch, Emoji) lässt sich im PDF nicht drucken |
+| „Das dauert zu lange“ | Der Server hat nicht geantwortet: nach 1 Minute, bei PDFs nach 2 und beim Hochladen nach 5 Minuten |
 | Brutto „nicht in der Tabelle“ | Für diesen Netto-Betrag und diese Tarifzone gibt es keine Zeile in `brutto_tabelle` |
 
 ---
@@ -345,6 +349,11 @@ Es gibt kein freies Überschreiben. Stattdessen **Änderung eintragen** (Übersi
 Kontakt, Reiter Lohnverrechnung für Bank und Versicherungsnummer): neuer Wert, gültig ab, Grund.
 Der alte Wert bleibt sichtbar („bis 12.11.2026: …“). Danach den Nachweis hochladen.
 Rückwirkend geht das höchstens 3 Monate, in die Zukunft gar nicht.
+
+**Längen und Schrift (ab Migration 054 auch in der Datenbank):** Vor- und Nachname je 100 Zeichen, Straße 120, Ort 80,
+Telefon 30, E-Mail 254, Staatsangehörigkeit 60, BIC 11. Erlaubt sind lateinische Buchstaben mit allen Akzenten, Griechisch
+und Kyrillisch, weil nur diese im PDF gedruckt werden können. Unsichtbare Zeichen, die beim Kopieren mitkommen, entfernt
+die App. Ältere Einträge bleiben, wie sie sind, bis jemand genau dieses Feld ändert.
 
 Eine **nachgereichte Versicherungsnummer** ist keine Änderung: Reiter Lohnverrechnung →
 **Nummer eintragen**. Dafür braucht es keinen Nachweis.
@@ -423,6 +432,10 @@ umbrochen; sehr lange Einträge dort können weiterhin über den Rand laufen.
 
 1. **Dienstzettel erfassen** (Leitung oder Büro). Danach erscheint der Knopf **Unterschriftsmappe öffnen**.
    Die Mappe ist auch später über die Akte erreichbar (Knopf **Unterschriftsmappe**).
+   Gibt es die Person vielleicht schon, kommt vor dem Speichern ein Hinweis mit Link zur Akte. Verglichen wird der Name,
+   wo die Rolle Personendaten sieht auch das Geburtsdatum, und wo sie die Lohnverrechnung sieht die Versicherungsnummer.
+   Bei einer Wiedereinstellung: **Trotzdem neu anlegen**. Liegt die Akte außerhalb der eigenen Zuständigkeit, kommt kein
+   Hinweis. Wird derselbe Dienstzettel nach einem Verbindungsabbruch noch einmal gesendet, entsteht er nur einmal.
 2. **Mappe am iPad**: Zuerst der Dienstzettel, dann jede Onboarding-Unterlage. Der Mitarbeiter liest,
    setzt das Häkchen „gelesen“ und unterschreibt mit dem Finger oder Stift. Onboarding-Unterlagen kann er
    auch ablehnen („Lehnt ab“). **Später fortsetzen** ist jederzeit möglich.
@@ -435,6 +448,10 @@ umbrochen; sehr lange Einträge dort können weiterhin über den Rand laufen.
 
 Die Leitung sieht den vollständigen Dienstzettel (auch Entgelt) nur **bis zur Unterschrift**. Danach
 nur noch „unterschrieben“.
+
+**Einspielen:** Hinweis und Schutz vor doppelten Dienstzetteln brauchen Migration `054_dienstzettel_einmal`
+(`dienstzettel_speichern`, DB-Test 31). Bis sie eingespielt ist, speichert die App wie bisher, ohne beides.
+Die Zeichenbereiche und Längen stehen doppelt (`app/pruefungen.js` und Migration 054); ein Einheitstest vergleicht sie.
 
 ### Fristregel und dringende Anmeldung
 

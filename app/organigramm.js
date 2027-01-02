@@ -4,7 +4,7 @@
 // Die Ebene (Geschäftsführung, Abteilung im Büro, Region, Studio) steht je Funktion in den Einstellungen.
 // Ist Migration 047 noch nicht eingespielt, rechnet die App wie bisher aus der Mitarbeiterliste.
 // Der reine Teil (organigrammAufbauen, leitungsEbene, wechsel, passt) wird mit Node getestet.
-import { $, text, datum, avatarFarbe, tageZwischen } from "./hilfen.js";
+import { $, text, datum, avatarFarbe, initialen, mailUmbruch, tageZwischen } from "./hilfen.js";
 import { normalisieren } from "./suche.js";
 import { heuteIso } from "./pruefungen.js";
 import * as api from "./api.js";
@@ -200,14 +200,13 @@ export function ebenenText(stand) {
 // ebene: Bezeichnung über der Liste; heißt die Funktion gleich, steht sie nicht noch einmal da
 function personHtml(p, { mitOrt = false, ebene = "" } = {}) {
   const name = `${p.vorname} ${p.nachname}`.trim();
-  const initialen = `${p.vorname[0] || ""}${p.nachname[0] || ""}`.toUpperCase();
   const kontakt = [
     p.telefon ? `<a href="tel:${text(p.telefon.replace(/[^\d+]/g, ""))}">${text(p.telefon)}</a>` : "",
-    p.email ? `<a href="mailto:${text(p.email)}" title="${text(p.email)}">${text(p.email)}</a>` : "",
+    p.email ? `<a href="mailto:${text(p.email)}" title="${text(p.email)}">${mailUmbruch(p.email)}</a>` : "",
   ].filter(Boolean).join("");
   const unter = mitOrt ? [p.funktion, p.wo].filter(Boolean).join(" · ") : klein(p.funktion) !== klein(ebene) ? p.funktion : "";
   return `<li class="org-person${p.wechsel ? ` org-${p.wechsel.art}` : ""}">
-    <span class="avatar ${avatarFarbe(name)}" data-i="${text(initialen)}" aria-hidden="true"></span>
+    <span class="avatar ${avatarFarbe(name)}" data-i="${text(initialen(p.vorname, p.nachname))}" aria-hidden="true"></span>
     <span class="org-person-text">
       ${p.akte ? `<a class="name" href="#akte/${text(p.id)}/uebersicht">${text(name)}</a>` : `<span class="name">${text(name)}</span>`}
       ${unter ? `<span class="zeile-unter">${text(unter)}</span>` : ""}

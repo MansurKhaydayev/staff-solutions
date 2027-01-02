@@ -3,6 +3,21 @@ import { fruehesterDienstantritt, fristMeldung, heuteWien } from "./frist.js";
 // Prüfregeln für den Dienstzettel. Dieselben Regeln prüft auch die Datenbank;
 // hier stehen sie, damit Fehler schon beim Tippen auffallen.
 
+// ------------------------------------------------------------------ Texte säubern, druckbare Zeichen, Längen
+
+const UNSICHTBAR = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
+
+// Unsichtbare Zeichen (kommen beim Kopieren mit) weg, jeder Leerraum wird ein Leerzeichen, Akzente zusammengesetzt
+export const saeubern = (wert) => String(wert ?? "").normalize("NFC").replace(UNSICHTBAR, "").replace(/\s+/g, " ").trim();
+
+// Zeichen, die das PDF der Mappe drucken kann: Latein mit allen Akzenten, Griechisch, Kyrillisch, Satzzeichen.
+// WICHTIG: Dieselben Bereiche und Längen stehen in der Datenbank (Migration 054, app.druckbar und app.laenge_und_schrift).
+export const ZEICHEN = String.raw`\u0020-\u007E\u00A0-\u00AC\u00AE-\u024F\u0259\u02BB\u02BC\u0300-\u034E\u0370-\u0377\u037A-\u037F\u0384-\u038A\u038C\u038E-\u03A1\u03A3-\u04FF\u1E00-\u1EFB\u2000-\u200A\u2010-\u2027\u202F-\u205F\u20AC\u2122`;
+const NICHT_DRUCKBAR = new RegExp(`[^${ZEICHEN}]`);
+export const druckbar = (wert) => !NICHT_DRUCKBAR.test(String(wert ?? ""));
+
+export const LAENGEN = { vorname: 100, nachname: 100, strasse: 120, ort: 80, telefon: 30, email: 254, staatsangehoerigkeit: 60, bic: 11 };
+
 export function svNummerGueltig(nr) {
   const s = String(nr).replace(/\s+/g, "");
   if (!/^\d{10}$/.test(s)) return false;
@@ -26,10 +41,8 @@ export function alterAm(geburtIso, stichtagIso) {
   return sj - gj - (sm < gm || (sm === gm && st < gt) ? 1 : 0);
 }
 
-export function heuteIso() {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
+// Der heutige Tag in Wien, auch wenn das Gerät auf eine andere Zeitzone eingestellt ist
+export const heuteIso = () => heuteWien();
 
 export function tageVersetzt(iso, tage) {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -82,7 +95,7 @@ const GEBURT_ZUKUNFT = "Das Geburtsdatum liegt in der Zukunft. Bitte das Jahr pr
 export function dienstzettelPruefen(w, regeln, auswahl, jetzt = new Date(), begriffe = {}) {
   const f = {};
   const pflicht = (name, wert, meldung) => {
-    if (wert === null || wert === undefined || String(wert).trim() === "") f[name] = meldung;
+    if (wert === null || wert === undefined || saeubern(wert) === "") f[name] = meldung;
   };
 
   pflicht("funktion", w.funktion, "Bitte eine Funktion wählen.");
@@ -129,7 +142,7 @@ export function dienstzettelPruefen(w, regeln, auswahl, jetzt = new Date(), begr
     else if (w.eintritt > tageVersetzt(heute, 365)) f.eintritt = "Liegt mehr als 1 Jahr in der Zukunft.";
     else if (w.eintritt < frueh && !w.dringend) f.eintritt = fristMeldung(frueh);
   }
-  if (w.dringend && !String(w.dringendGrund ?? "").trim()) {
+  if (w.dringend && !saeubern(w.dringendGrund)) {
     f.dringend_grund = "Bitte den Grund für die dringende Anmeldung angeben.";
   }
   if (w.geburtsdatum && w.geburtsdatum > heute) f.geburtsdatum = GEBURT_ZUKUNFT;
@@ -139,9 +152,9 @@ export function dienstzettelPruefen(w, regeln, auswahl, jetzt = new Date(), begr
     else if (alter > 80) f.geburtsdatum = "Bitte prüfen, das Alter wäre über 80.";
   }
 
-  // Kontakt und Adresse
-  for (const feld of ["plz", "telefon", "email"]) {
-    const m = w[feld] ? stammdatenFeldPruefen(feld, w[feld]) : null;
+  // Name, Kontakt und Adresse (leere Felder sind oben schon gemeldet)
+  for (const feld of ["plz", ...Object.keys(LAENGEN)]) {
+    const m = saeubern(w[feld]) ? stammdatenFeldPruefen(feld, w[feld]) : null;
     if (m) f[feld] = m;
   }
 
@@ -183,9 +196,8 @@ export function stundenanpassungPruefen(w, regeln, { eintritt, letzterStand, aus
 
 // Gleiche Schreibweise wie in der Datenbank (für den Vergleich alt/neu und zum Senden)
 export function normalisiert(feld, wert) {
-  const w = String(wert ?? "").trim();
-  if (feld === "iban") return w.replace(/\s+/g, "").toUpperCase();
-  if (feld === "bic") return w.toUpperCase();
+  const w = saeubern(wert);
+  if (feld === "iban" || feld === "bic") return w.replace(/\s+/g, "").toUpperCase();
   if (feld === "sv_nummer") return w.replace(/\s+/g, "");
   if (feld === "email") return w.toLowerCase();
   return w;
@@ -193,9 +205,12 @@ export function normalisiert(feld, wert) {
 
 // Ein einzelnes Stammdaten-Feld prüfen (Dienstzettel und „Änderung eintragen“). Meldung oder null.
 export function stammdatenFeldPruefen(feld, wert) {
-  const v = String(wert ?? "").trim();
-  if (feld === "bic") return null;
-  if (v === "") return "Darf nicht leer sein.";
+  const v = normalisiert(feld, wert);
+  if (v === "") return feld === "bic" ? null : "Darf nicht leer sein.";
+  if (feld in LAENGEN && !druckbar(v)) {
+    return feld === "email" ? "Bitte eine gültige E-Mail-Adresse." : "Bitte in lateinischen Buchstaben schreiben, wie im Reisepass.";
+  }
+  if (v.length > LAENGEN[feld]) return `Höchstens ${LAENGEN[feld]} Zeichen.`;
   if (feld === "plz" && !/^\d{4,5}$/.test(v)) return "4 oder 5 Ziffern.";
   if (feld === "telefon" && !/^\+?[0-9 /()-]{6,}$/.test(v)) return "Nur Ziffern, Leerzeichen und +.";
   if (feld === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return "Bitte eine gültige E-Mail-Adresse.";
